@@ -10,6 +10,7 @@ import { ShareButton } from '@/src/components/ui/share-button';
 import { LanguageSelector } from '@/src/components/ui/side-nav/language-selector';
 import PinLogin from './PinLogin';
 import AccountLogin from './AccountLogin';
+import OidcSignInButton from './OidcSignInButton';
 import './login-security.css';
 
 interface LoginSecurityProps {
@@ -283,6 +284,8 @@ export default function LoginSecurity({ onUnlock, familySlug, familyName }: Logi
               </button>
             </div>
           )}
+
+          <OidcSignInButton familySlug={familySlug} />
         </div>
       </div>
     </div>

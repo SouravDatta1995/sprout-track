@@ -10,6 +10,7 @@ import { useTheme } from '@/src/context/theme';
 import { DeploymentProvider } from '@/app/context/deployment';
 import { FamilyResponse } from '@/app/api/types';import { useLocalization } from '@/src/context/localization';
 import PageviewBeacon from '@/src/components/analytics/PageviewBeacon';
+import OidcSignInButton from '@/src/components/LoginSecurity/OidcSignInButton';
 
 import './family-select.css';
 
@@ -366,7 +367,7 @@ export default function FamilySelectPage() {
           </div>
           
           {/* Action Buttons */}
-          <div className="w-full max-w-[320px]">
+          <div className="w-full max-w-[320px] space-y-3">
             <Button
               onClick={handleProceed}
               disabled={!selectedFamily}
@@ -377,6 +378,7 @@ export default function FamilySelectPage() {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </span>
             </Button>
+            <OidcSignInButton familySlug={selectedFamily?.slug} />
           </div>
         </div>
       </div>
