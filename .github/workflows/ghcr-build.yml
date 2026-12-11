@@ -38,9 +38,7 @@ jobs:
           file: ./Dockerfile
           platforms: linux/arm64
           push: true
-          build-args: |
-            ENABLE_NOTIFICATIONS=true
-            DATABASE_PROVIDER=postgresql
+          build-args: ENABLE_NOTIFICATIONS=true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
