@@ -21,6 +21,7 @@ import { Contact } from '@/src/components/CalendarEvent/calendar-event.types';
 import ContactSelector from './ContactSelector';
 import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
+import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
 
 interface MedicineFormProps {
   isOpen: boolean;
@@ -72,7 +73,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   const [doseTimeValue, setDoseTimeValue] = useState<string>('');
   const [doseTimeUnit, setDoseTimeUnit] = useState<'hours' | 'days'>('hours');
   
-  // Helper function to parse doseMinTime from DD:HH:MM format
+  // Helper function to parse doseMinTime from DD:HH:MM or HH:MM format
   const parseDoseMinTime = (doseMinTime: string) => {  
 
     if (!doseMinTime) {
@@ -81,12 +82,10 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
       return;
     }
     
-    const timeRegex = /^([0-9]{1,2}):([0-1][0-9]|2[0-3]):([0-5][0-9])$/;
-    if (timeRegex.test(doseMinTime)) {
-      const [days, hours, minutes] = doseMinTime.split(':').map(Number);
-      
+    const totalMinutes = parseIntervalMinutes(doseMinTime);
+    if (totalMinutes !== null) {
       // Convert to total hours for easier handling
-      const totalHours = (days * 24) + hours + (minutes / 60);
+      const totalHours = totalMinutes / 60;
       
       // If less than 24 hours, show in hours, otherwise show in days
       if (totalHours < 24) {

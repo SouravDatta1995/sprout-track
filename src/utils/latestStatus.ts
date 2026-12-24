@@ -8,6 +8,7 @@ import type { SleepLogResponse } from '@/app/api/types';
 import { FeedTimerCategory, feedCountsForTimer, foodCountsForTimer } from './feedTimerConfig';
 import { groupBreastFeedSessions } from './feedSessionUtils';
 import { findLatestPumpTime } from './pumpTimer';
+import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
 
 /** Status bubbles/timers hide anything 24 h old or more (a likely-forgotten log). */
 export const STATUS_WINDOW_MINUTES = 24 * 60;
@@ -109,12 +110,9 @@ export function isWithinStatusWindow(minutes: number): boolean {
   return minutes < STATUS_WINDOW_MINUTES;
 }
 
-/** Baby warning times are stored as "hh:mm"; null when unset or malformed. */
+/** Baby warning times are stored as "hh:mm" (or "DD:HH:MM"); null when unset, zero, or malformed. */
 export function warningTimeToMinutes(warningTime: string | null | undefined): number | null {
-  if (!warningTime) return null;
-  const [hours, minutes] = warningTime.split(':').map(Number);
-  const total = hours * 60 + minutes;
-  return Number.isFinite(total) ? total : null;
+  return parseIntervalMinutes(warningTime);
 }
 
 /** True once `minutes` reaches the warning threshold (same rule as the status bubbles). */
