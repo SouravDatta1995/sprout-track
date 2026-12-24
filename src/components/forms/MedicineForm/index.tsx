@@ -39,12 +39,15 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   initialTime,
   onSuccess,
   activity,
+  initialMedicineId,
+  initialIsSupplement,
 }) => {
   const { t } = useLocalization();
   const [activeTab, setActiveTab] = useState<string>('active-doses');
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
   const [showGiveMedicineForm, setShowGiveMedicineForm] = useState(false);
   const [isSupplementMode, setIsSupplementMode] = useState(false);
+  const [preselectedMedicineId, setPreselectedMedicineId] = useState<string | undefined>(undefined);
 
   // Function to refresh data in all tabs
   const refreshData = useCallback(() => {
@@ -53,12 +56,14 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
 
   // Handle opening the Give Medicine form
   const handleOpenGiveMedicine = useCallback(() => {
+    setPreselectedMedicineId(undefined);
     setIsSupplementMode(false);
     setShowGiveMedicineForm(true);
   }, []);
 
   // Handle opening the Give Supplement form
   const handleOpenGiveSupplement = useCallback(() => {
+    setPreselectedMedicineId(undefined);
     setIsSupplementMode(true);
     setShowGiveMedicineForm(true);
   }, []);
@@ -66,6 +71,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   // Handle success from GiveMedicineForm
   const handleGiveMedicineSuccess = useCallback(() => {
     setShowGiveMedicineForm(false);
+    setPreselectedMedicineId(undefined);
     refreshData();
     
     // Call the original onSuccess if provided
@@ -79,12 +85,22 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
     if (isOpen) {
       // If we have an activity passed in, open the Give Medicine form for editing
       if (activity) {
+        setPreselectedMedicineId(undefined);
+        setShowGiveMedicineForm(true);
+      } else if (initialMedicineId) {
+        setPreselectedMedicineId(initialMedicineId);
+        setIsSupplementMode(Boolean(initialIsSupplement));
+        setActiveTab('active-doses');
         setShowGiveMedicineForm(true);
       } else {
+        setPreselectedMedicineId(undefined);
         setActiveTab('active-doses');
       }
+    } else {
+      setShowGiveMedicineForm(false);
+      setPreselectedMedicineId(undefined);
     }
-  }, [isOpen, activity]);
+  }, [isOpen, activity, initialMedicineId, initialIsSupplement]);
 
   // Define tabs using the form-page tabs system
   const tabs: FormPageTab[] = [
@@ -151,13 +167,17 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
       {/* Give Medicine Form - overlays the main form */}
       <GiveMedicineForm
         isOpen={showGiveMedicineForm}
-        onClose={() => setShowGiveMedicineForm(false)}
+        onClose={() => {
+          setShowGiveMedicineForm(false);
+          setPreselectedMedicineId(undefined);
+        }}
         babyId={babyId}
         initialTime={initialTime}
         onSuccess={handleGiveMedicineSuccess}
         refreshData={refreshData}
         activity={activity}
         isSupplement={isSupplementMode}
+        initialMedicineId={preselectedMedicineId}
       />
     </>
   );

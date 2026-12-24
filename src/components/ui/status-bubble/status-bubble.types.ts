@@ -8,7 +8,7 @@ export interface StatusBubbleProps {
   status: StatusType;
   /** Duration in minutes for the current status */
   durationInMinutes: number;
-  /** Warning threshold time in "hh:mm" format */
+  /** Warning threshold time in "hh:mm" (or "DD:HH:MM") format */
   warningTime?: string;
   /** Additional CSS classes */
   className?: string;

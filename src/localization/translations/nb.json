@@ -2757,5 +2757,17 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Betalingen din ble behandlet, men vi støtte på et problem ved aktivering av kontoen din. Kontakt støtte eller prøv å logge ut og inn igjen.",
   "Your Personal PIN (6-10 digits)": "Din personlige PIN (6–10 sifre)",
   "Your Personal Profile": "Din personlige profil",
-  "Zero “did anyone change him?” texts sent today.": "Null «har noen skiftet på ham?»-meldinger sendt i dag."
+  "Zero “did anyone change him?” texts sent today.": "Null «har noen skiftet på ham?»-meldinger sendt i dag.",
+  "Due in {time}": "Om {time}",
+  "Due now": "Nå",
+  "In progress": "Pågår",
+  "Log": "Loggfør",
+  "No doses yet": "Ingen doser ennå",
+  "No entries yet": "Ingen oppføringer ennå",
+  "No interval set": "Intet intervall satt",
+  "Overdue by {time}": "Forsinket med {time}",
+  "Reminders": "Påminnelser",
+  "Snoozed": "Utsatt",
+  "Snoozed until {time}": "Utsatt til {time}",
+  "Unable to load reminders": "Kunne ikke laste påminnelser"
 }

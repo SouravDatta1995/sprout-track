@@ -2757,5 +2757,17 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Ihre Zahlung wurde verarbeitet, aber beim Aktivieren Ihres Kontos ist ein Problem aufgetreten. Bitte kontaktieren Sie den Support oder versuchen Sie, sich ab- und wieder anzumelden.",
   "Your Personal PIN (6-10 digits)": "Ihre persönliche PIN (6-10 Ziffern)",
   "Your Personal Profile": "Ihr persönliches Profil",
-  "Zero “did anyone change him?” texts sent today.": "Null „Hat ihn schon jemand gewickelt?“-Nachrichten heute."
+  "Zero “did anyone change him?” texts sent today.": "Null „Hat ihn schon jemand gewickelt?“-Nachrichten heute.",
+  "Due in {time}": "Fällig in {time}",
+  "Due now": "Jetzt fällig",
+  "In progress": "Läuft",
+  "Log": "Erfassen",
+  "No doses yet": "Noch keine Dosen",
+  "No entries yet": "Noch keine Einträge",
+  "No interval set": "Kein Intervall festgelegt",
+  "Overdue by {time}": "Überfällig seit {time}",
+  "Reminders": "Erinnerungen",
+  "Snoozed": "Schlummert",
+  "Snoozed until {time}": "Schlummert bis {time}",
+  "Unable to load reminders": "Erinnerungen konnten nicht geladen werden"
 }

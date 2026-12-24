@@ -2761,5 +2761,17 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Płatność została przetworzona, ale napotkaliśmy problem z aktywacją konta. Skontaktuj się ze wsparciem lub spróbuj się wylogować i zalogować ponownie.",
   "Your Personal PIN (6-10 digits)": "Twój osobisty PIN (6-10 cyfr)",
   "Your Personal Profile": "Twój osobisty profil",
-  "Zero “did anyone change him?” texts sent today.": "Zero SMS-ów z pytaniem „czy ktoś go przewinął?” wysłanych dzisiaj."
+  "Zero “did anyone change him?” texts sent today.": "Zero SMS-ów z pytaniem „czy ktoś go przewinął?” wysłanych dzisiaj.",
+  "Due in {time}": "Za {time}",
+  "Due now": "Teraz",
+  "In progress": "W trakcie",
+  "Log": "Zapisz",
+  "No doses yet": "Brak dawek",
+  "No entries yet": "Brak wpisów",
+  "No interval set": "Nie ustawiono interwału",
+  "Overdue by {time}": "Opóźnione o {time}",
+  "Reminders": "Przypomnienia",
+  "Snoozed": "Drzemka",
+  "Snoozed until {time}": "Wstrzymane do {time}",
+  "Unable to load reminders": "Nie udało się załadować przypomnień"
 }
