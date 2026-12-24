@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolvePreferenceOwner } from '@/src/lib/notifications/preferenceOwner';
+import { canonicalOwnerKey, resolvePreferenceOwner } from '@/src/lib/notifications/preferenceOwner';
 
 describe('resolvePreferenceOwner', () => {
   it('prefers the subscription when present, even if the preference has its own (stale) owner columns', () => {
@@ -15,6 +15,28 @@ describe('resolvePreferenceOwner', () => {
       subscription: { caretakerId: 'care1', accountId: null, familyId: 'fam1' },
     });
     expect(owner).toEqual({ caretakerId: 'care1', accountId: null, familyId: 'fam1' });
+  });
+
+  it('prefers the subscription over ntfyEndpoint if both are somehow present', () => {
+    const owner = resolvePreferenceOwner({
+      caretakerId: 'pref-care',
+      accountId: null,
+      familyId: 'pref-fam',
+      subscription: { caretakerId: 'sub-care', accountId: null, familyId: 'sub-fam' },
+      ntfyEndpoint: { caretakerId: 'ntfy-care', accountId: null, familyId: 'ntfy-fam' },
+    });
+    expect(owner).toEqual({ caretakerId: 'sub-care', accountId: null, familyId: 'sub-fam' });
+  });
+
+  it('resolves from ntfyEndpoint right after subscription when subscription is absent', () => {
+    const owner = resolvePreferenceOwner({
+      caretakerId: 'stale-care',
+      accountId: 'stale-acct',
+      familyId: 'stale-fam',
+      subscription: null,
+      ntfyEndpoint: { caretakerId: null, accountId: 'acct1', familyId: 'fam1' },
+    });
+    expect(owner).toEqual({ caretakerId: null, accountId: 'acct1', familyId: 'fam1' });
   });
 
   it('falls back to the preference row\'s own owner columns when there is no subscription (native path)', () => {
@@ -50,3 +72,22 @@ describe('resolvePreferenceOwner', () => {
     expect(owner).toEqual({ caretakerId: null, accountId: null, familyId: null });
   });
 });
+
+describe('canonicalOwnerKey', () => {
+  it('returns account:<id> when accountId is present and caretakerId is null', () => {
+    expect(canonicalOwnerKey({ accountId: 'acc1', caretakerId: null, familyId: 'f1' })).toBe('account:acc1');
+  });
+
+  it('returns caretaker:<id> when accountId is null and caretakerId is present', () => {
+    expect(canonicalOwnerKey({ accountId: null, caretakerId: 'ct1', familyId: 'f1' })).toBe('caretaker:ct1');
+  });
+
+  it('pins account:<id> when both accountId and caretakerId are present', () => {
+    expect(canonicalOwnerKey({ accountId: 'acc1', caretakerId: 'ct1', familyId: 'f1' })).toBe('account:acc1');
+  });
+
+  it('returns null when both accountId and caretakerId are null', () => {
+    expect(canonicalOwnerKey({ accountId: null, caretakerId: null, familyId: 'f1' })).toBeNull();
+  });
+});
+
