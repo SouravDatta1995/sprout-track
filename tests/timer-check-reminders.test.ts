@@ -418,7 +418,7 @@ describe('checkTimerExpirations (upgraded reminder engine)', () => {
     const sentPayload = sendNotificationWithLogging.mock.calls[0][2];
     expect(sentPayload.title).toContain('Tylenol');
     expect(sentPayload.body).not.toContain('**');
-    expect(sentPayload.body).toMatch(/[▓░]/);
+    expect(sentPayload.body).not.toMatch(/[▓░]/);
     expect(sentPayload.requireInteraction).toBe(true);
     expect(sentPayload.renotify).toBe(true);
     expect(sentPayload.actions).toEqual([
@@ -426,7 +426,7 @@ describe('checkTimerExpirations (upgraded reminder engine)', () => {
       { action: 'snooze', title: expect.any(String) },
     ]);
     expect(sentPayload.reminder?.markGivenUrl).toContain('/api/notifications/action/mark-given?token=');
-    expect(sentPayload.image).toContain('/api/notifications/card/');
+    expect(sentPayload.image).toMatch(/\/api\/notifications\/card\/.+\.png$/);
     expect(sentPayload.reminder?.snoozeUrl).toContain('/api/notifications/action/snooze?token=');
     expect(sentPayload.reminder?.openUrl).toContain('/lee-family/log-entry?babyId=baby1&open=medicine&medicineId=A');
     expect(sentPayload.data?.url).toBe(sentPayload.reminder?.openUrl);

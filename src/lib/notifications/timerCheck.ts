@@ -16,7 +16,7 @@ import {
   PreferenceOwner,
 } from './preferenceOwner';
 import { getBabyReminders } from '../reminders/query';
-import { renderUnicodeBar, type ReminderItem } from '../reminders/status';
+import { type ReminderItem } from '../reminders/status';
 import { signActionToken } from './actionToken';
 import { isPublicReachableUrl } from './ntfyValidation';
 
@@ -186,7 +186,7 @@ function safeBuildCardUrl(
       state,
       subtitle: buildCardSubtitle(item, state, lang),
     });
-    const relativePath = `/api/notifications/card/${encodeURIComponent(token)}`;
+    const relativePath = `/api/notifications/card/${encodeURIComponent(token)}.png`;
     const resolved = publicBaseUrl ? `${publicBaseUrl}${relativePath}` : relativePath;
 
     if (isNtfyTarget) {
@@ -311,8 +311,6 @@ function buildReminderPayload(params: {
     item.dosesScheduledToday > 0
       ? ` (${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday} today)`
       : '';
-  const progressBar = renderUnicodeBar(item.progress);
-  const body = `${textBody}${dailySummary}\n${progressBar}`;
   const openUrl = item.openUrl;
   const snoozeUrl = safeBuildSnoozeUrl(
     baby.familyId,
@@ -337,6 +335,10 @@ function buildReminderPayload(params: {
     publicBaseUrl,
     isNtfyTarget,
   );
+  const pct = Math.round(Math.max(0, item.progress) * 100);
+  const body = image
+    ? `${textBody}${dailySummary}`
+    : `${textBody}${dailySummary} · ${pct}%`;
 
   const actions: Array<{ action: string; title: string }> = [];
   if (markGivenUrl) {

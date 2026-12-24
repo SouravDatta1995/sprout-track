@@ -173,7 +173,9 @@ describe('notification action routes', () => {
     });
     expect(okRes.status).toBe(200);
     expect(okRes.headers.get('Content-Type')).toBe('image/png');
-    expect(okRes.headers.get('Cache-Control')).toBe('private, max-age=3600');
+    expect(okRes.headers.get('Cache-Control')).toBe('public, max-age=3600, immutable');
+    expect(okRes.headers.get('Content-Disposition')).toBe('inline; filename="reminder.png"');
+    expect(Number(okRes.headers.get('Content-Length'))).toBeGreaterThan(0);
     const bytes = new Uint8Array(await okRes.arrayBuffer());
     expect(bytes[0]).toBe(0x89);
     expect(bytes[1]).toBe(0x50);

@@ -10,7 +10,6 @@ import {
 } from '@/src/lib/notifications/ntfyPush';
 import { canonicalOwnerKey } from '@/src/lib/notifications/preferenceOwner';
 import { sendNotificationWithLogging } from '@/src/lib/notifications/push';
-import { renderUnicodeBar } from '@/src/lib/reminders/status';
 
 function doesCallerOwnTarget(
   target: { familyId: string; accountId: string | null; caretakerId: string | null },
@@ -212,7 +211,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       state: 'approaching',
       subtitle: `${babyName} · 45m left (Test)`,
     });
-    const cardPath = `/api/notifications/card/${encodeURIComponent(cardToken)}`;
+    const cardPath = `/api/notifications/card/${encodeURIComponent(cardToken)}.png`;
 
     let snoozeUrl: string | null = null;
     if (baby) {
@@ -229,10 +228,9 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       snoozeUrl = `/api/notifications/action/snooze?token=${encodeURIComponent(snoozeToken)}`;
     }
 
-    const bar = renderUnicodeBar(0.75);
     const headline = `${babyName} · Feed in 45m`;
     const messageBody =
-      channel === 'web' ? `${headline}\n${bar}` : `**${headline}**\n${bar}`;
+      channel === 'ntfy' && publicBaseUrl ? headline : `${headline} · 75%`;
 
     const actions: Array<{ action: string; title: string }> = [
       { action: 'log', title: 'Log now' },
@@ -240,7 +238,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     ];
 
     const payload: NtfyNotificationPayload = {
-      title: `Test Reminder — ${babyName} Feed approaching`,
+      title: `${babyName} · Feed coming up`,
       body: messageBody,
       icon: '/sprout-128.png',
       badge: '/sprout-128.png',

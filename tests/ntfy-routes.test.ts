@@ -641,16 +641,16 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
         { action: 'log', title: 'Log now' },
         { action: 'snooze', title: 'Snooze 15m' },
       ]);
-      expect(payload.body).toContain('**');
-      expect(payload.body).toContain('▓');
-      expect(payload.body).toContain('75%');
+      expect(payload.body).not.toContain('**');
+      expect(payload.body).not.toMatch(/[▓░]/);
+      expect(payload.image).toMatch(/\.png$/);
       expect(payload.reminder.progress).toBe(0.75);
       expect(payload.reminder.state).toBe('approaching');
 
       const cardMatch = String(payload.image).match(/\/api\/notifications\/card\/([^/?]+)/);
       expect(cardMatch).not.toBeNull();
       const cardPayload = verifyActionToken<CardTokenPayload>(
-        decodeURIComponent(cardMatch![1]),
+        decodeURIComponent(cardMatch![1]).replace(/\.png$/, ''),
         'card',
       );
       expect(cardPayload).not.toBeNull();
@@ -795,7 +795,8 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
       expect(payload.renotify).toBe(true);
       expect(typeof payload.timestamp).toBe('number');
       expect(payload.body).not.toContain('**');
-      expect(payload.body).toContain('▓');
+      expect(payload.body).not.toMatch(/[▓░]/);
+      expect(payload.body).toContain('75%');
       expect(payload.actions).toEqual([
         { action: 'log', title: 'Log now' },
         { action: 'snooze', title: 'Snooze 15m' },
