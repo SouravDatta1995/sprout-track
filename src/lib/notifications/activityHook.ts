@@ -356,7 +356,10 @@ export async function notifyActivityCreated(
         if (preference.ntfyEndpoint.enabled !== false) {
           const config = await getNotificationConfig().catch(() => null);
           const publicBaseUrl =
-            config?.publicBaseUrl || process.env.NEXT_PUBLIC_APP_URL || null;
+            config?.publicBaseUrl ||
+            process.env.NEXT_PUBLIC_APP_URL ||
+            process.env.APP_URL ||
+            null;
           sendNtfyWithLogging(
             {
               id: preference.ntfyEndpoint.id,

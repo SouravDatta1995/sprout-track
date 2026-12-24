@@ -193,8 +193,14 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
 
     const config = await getNotificationConfig();
     const publicBaseUrl =
-      (config?.publicBaseUrl || process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '') ||
-      null;
+      (
+        config?.publicBaseUrl ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.APP_URL ||
+        ''
+      )
+        .trim()
+        .replace(/\/+$/, '') || null;
 
     const cardToken = signActionToken({
       action: 'card',

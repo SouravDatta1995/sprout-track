@@ -372,7 +372,7 @@ export async function checkTimerExpirations(): Promise<number> {
       getNotificationConfig().catch(() => null),
     ]);
     const publicBaseUrl = normalizeBaseUrl(
-      config?.publicBaseUrl || process.env.NEXT_PUBLIC_APP_URL,
+      config?.publicBaseUrl || process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL,
     );
 
     const timerPreferences = await prisma.notificationPreference.findMany({
