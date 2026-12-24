@@ -2773,5 +2773,8 @@
   "Reminders": "Przypomnienia",
   "Snoozed": "Drzemka",
   "Snoozed until {time}": "Wstrzymane do {time}",
-  "Unable to load reminders": "Nie udało się załadować przypomnień"
+  "Unable to load reminders": "Nie udało się załadować przypomnień",
+  "Medications": "Leki",
+  "Ready": "Gotowe",
+  "in {time}": "za {time}"
 }

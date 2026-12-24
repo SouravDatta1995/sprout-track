@@ -2769,5 +2769,8 @@
   "Reminders": "Recordatorios",
   "Snoozed": "Pospuesto",
   "Snoozed until {time}": "Pospuesto hasta las {time}",
-  "Unable to load reminders": "No se pudieron cargar los recordatorios"
+  "Unable to load reminders": "No se pudieron cargar los recordatorios",
+  "Medications": "Medicamentos",
+  "Ready": "Listo",
+  "in {time}": "en {time}"
 }

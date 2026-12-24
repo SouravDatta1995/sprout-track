@@ -7,9 +7,13 @@
  * Up to three equal-width blocks share one row at every width; each is capped
  * at a third of the row so one or two enabled blocks keep the same size, centered.
  */
+.nursery-timers-stack { gap: clamp(8px, 1.2vh, 12px); }
+.nursery-timers-stack:empty { display: none; }
 .nursery-timers { --tgap: clamp(10px, 1.4vw, 22px); gap: var(--tgap); width: min(1080px, 92vw); }
 
 .nursery-timer {
+  position: relative;
+  overflow: hidden;
   max-width: calc((100% - 2 * var(--tgap)) / 3);
   gap: clamp(4px, .7vh, 8px);
   border-radius: 20px;
@@ -28,6 +32,8 @@
 /* word in place of a duration ("Feeding") — smaller so it fits a third-width block */
 .nursery-timer-text { font-size: .62em; font-style: italic; }
 .nursery-timer-note { font-family: var(--font-newsreader), Georgia, serif; font-style: italic; font-size: clamp(12px, 1.1vw, 16px); line-height: 1.2; color: rgba(255,255,255,.6); }
+.nursery-timer-progress { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.nursery-timer-progress .reminder-progress-track { border-radius: 0; }
 
 /* asleep: dimmer, cooler — reads as "quiet" at a glance */
 .nursery-timer-sleeping { background: rgba(120,140,255,calc(var(--cardbg, .08) * .9)); border-color: rgba(160,175,255,.28); }
@@ -40,6 +46,50 @@
 
 .nursery-timer-empty .nursery-timer-value { color: rgba(255,255,255,.4); }
 
+/* compact low-light medication pill strip beneath the timer blocks */
+.nursery-meds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(1080px, 92vw);
+  flex-shrink: 0;
+}
+
+.nursery-med-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,var(--cardline, .14));
+  background: rgba(255,255,255,var(--cardbg, .08));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 20px rgba(0,0,0,.16);
+  color: rgba(255,255,255,.88);
+  font-size: clamp(11px, .95vw, 13px);
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background .25s, border-color .25s, color .25s;
+}
+.nursery-med-pill:hover { background: rgba(255,255,255,calc(var(--cardbg, .08) + .05)); color: #fff; }
+.nursery-med-pill:focus-visible { outline: 2px solid rgba(255,255,255,.65); outline-offset: 2px; }
+.nursery-med-icon { display: inline-flex; flex-shrink: 0; color: rgba(255,255,255,.72); }
+.nursery-med-name { max-width: 130px; font-weight: 600; color: rgba(255,255,255,.9); }
+.nursery-med-bar { width: 42px; flex-shrink: 0; }
+.nursery-med-status { flex-shrink: 0; font-variant-numeric: tabular-nums; font-weight: 600; color: rgba(153,214,207,.88); }
+.nursery-med-snooze { flex-shrink: 0; opacity: .65; }
+
+/* low-light semantic pill tints: soft teal / amber / coral / rose, no flashing red */
+.nursery-med-pill--approaching { border-color: rgba(196,138,58,.36); }
+.nursery-med-pill--approaching .nursery-med-status { color: #ebd0a0; }
+.nursery-med-pill--due { background: rgba(201,106,75,.12); border-color: rgba(201,106,75,.42); }
+.nursery-med-pill--due .nursery-med-status { color: #f2bfa9; }
+.nursery-med-pill--overdue { background: rgba(244,114,142,.12); border-color: rgba(251,146,170,.42); }
+.nursery-med-pill--overdue .nursery-med-status { color: #fecdd6; }
+
 /* phones in portrait: three ~100px columns on a 360px screen */
 @media (max-width: 680px) {
   .nursery-timers { --tgap: 8px; width: 100%; max-width: 520px; }
@@ -48,10 +98,15 @@
   .nursery-timer-value { font-size: clamp(20px, 6.4vw, 32px); }
   .nursery-timer-note { font-size: 11px; }
   .nursery-timer-badge { font-size: 9px; letter-spacing: .08em; padding: 2px 7px; }
+  .nursery-meds { width: 100%; max-width: 520px; gap: 6px; }
+  .nursery-med-pill { padding: 5px 10px; gap: 6px; font-size: 11px; }
+  .nursery-med-name { max-width: 96px; }
+  .nursery-med-bar { width: 32px; }
 }
 
 /* landscape phones: one-line blocks so the activity cards keep the height; the Overdue pill wraps */
 @media (orientation: landscape) and (max-height: 500px) {
   .nursery-timer { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 6px 10px; border-radius: 14px; }
   .nursery-timer-value { font-size: clamp(20px, 6vh, 30px); }
+  .nursery-med-pill { padding: 4px 10px; font-size: 11px; }
 }

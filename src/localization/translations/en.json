@@ -2769,5 +2769,8 @@
   "Reminders": "Reminders",
   "Snoozed": "Snoozed",
   "Snoozed until {time}": "Snoozed until {time}",
-  "Unable to load reminders": "Unable to load reminders"
+  "Unable to load reminders": "Unable to load reminders",
+  "Medications": "Medications",
+  "Ready": "Ready",
+  "in {time}": "in {time}"
 }

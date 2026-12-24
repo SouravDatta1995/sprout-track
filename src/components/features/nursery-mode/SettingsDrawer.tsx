@@ -69,6 +69,7 @@ const TIMER_ROWS: { id: keyof NurserySettings['timers']; icon: IconName; label: 
   { id: 'wake', icon: 'sun', label: 'Awake Time' },
   { id: 'feed', icon: 'bottle', label: 'Time since last feed' },
   { id: 'diaper', icon: 'diaper', label: 'Time since last diaper' },
+  { id: 'meds', icon: 'pill', label: 'Medications' },
 ];
 
 /** Flat gray thumb-drag track used by most contextual sliders (nursery.jsx:566 etc). */

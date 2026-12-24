@@ -2769,5 +2769,8 @@
   "Reminders": "Rappels",
   "Snoozed": "Reporté",
   "Snoozed until {time}": "Reporté jusqu'à {time}",
-  "Unable to load reminders": "Impossible de charger les rappels"
+  "Unable to load reminders": "Impossible de charger les rappels",
+  "Medications": "Médicaments",
+  "Ready": "Prêt",
+  "in {time}": "dans {time}"
 }

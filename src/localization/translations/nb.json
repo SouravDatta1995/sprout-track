@@ -2769,5 +2769,8 @@
   "Reminders": "Påminnelser",
   "Snoozed": "Utsatt",
   "Snoozed until {time}": "Utsatt til {time}",
-  "Unable to load reminders": "Kunne ikke laste påminnelser"
+  "Unable to load reminders": "Kunne ikke laste påminnelser",
+  "Medications": "Medisiner",
+  "Ready": "Klar",
+  "in {time}": "om {time}"
 }

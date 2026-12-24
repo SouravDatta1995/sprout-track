@@ -2769,5 +2769,8 @@
   "Reminders": "Promemoria",
   "Snoozed": "Posticipato",
   "Snoozed until {time}": "Posticipato fino alle {time}",
-  "Unable to load reminders": "Impossibile caricare i promemoria"
+  "Unable to load reminders": "Impossibile caricare i promemoria",
+  "Medications": "Farmaci",
+  "Ready": "Pronto",
+  "in {time}": "tra {time}"
 }

@@ -2769,5 +2769,8 @@
   "Reminders": "Herinneringen",
   "Snoozed": "Uitgesteld",
   "Snoozed until {time}": "Uitgesteld tot {time}",
-  "Unable to load reminders": "Kan herinneringen niet laden"
+  "Unable to load reminders": "Kan herinneringen niet laden",
+  "Medications": "Medicatie",
+  "Ready": "Klaar",
+  "in {time}": "over {time}"
 }

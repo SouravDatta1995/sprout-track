@@ -22,6 +22,7 @@ export const timerBlockVariants = cva(
 );
 
 export const timerBlocksStyles = {
+  stack: 'nursery-timers-stack flex w-full flex-shrink-0 flex-col items-center',
   row: 'nursery-timers flex w-full flex-shrink-0 justify-center',
   head: 'nursery-timer-head flex max-w-full min-w-0 items-center justify-center',
   value: 'nursery-timer-value nursery-serif flex items-baseline justify-center',
@@ -29,4 +30,5 @@ export const timerBlocksStyles = {
   text: 'nursery-timer-text',
   note: 'nursery-timer-note',
   badge: 'nursery-timer-badge',
+  progress: 'nursery-timer-progress',
 } as const;

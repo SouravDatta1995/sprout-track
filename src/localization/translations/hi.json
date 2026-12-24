@@ -2769,5 +2769,8 @@
   "Reminders": "रिमाइंडर",
   "Snoozed": "स्नूज़ किया गया",
   "Snoozed until {time}": "{time} तक स्नूज़",
-  "Unable to load reminders": "रिमाइंडर लोड नहीं हो सके"
+  "Unable to load reminders": "रिमाइंडर लोड नहीं हो सके",
+  "Medications": "दवाइयाँ",
+  "Ready": "तैयार",
+  "in {time}": "{time} में"
 }

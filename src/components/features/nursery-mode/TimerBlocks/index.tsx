@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useLocalization } from '@/src/context/localization';
 import { formatDurationLabel } from '@/src/utils/latestStatus';
-import { diaperTimer, feedTimer, SinceTimer, splitDuration, wakeTimer } from '@/src/utils/nursery/timerBlocks';
+import { diaperTimer, feedTimer, SinceTimer, splitDuration, timerProgress, wakeTimer } from '@/src/utils/nursery/timerBlocks';
+import { ReminderProgressBar } from '@/src/components/ui/reminder-progress';
 import type { IconName } from '../icons';
 import { Badge } from '../activities/Badge';
 import { timerBlockVariants, timerBlocksStyles as styles } from './timer-blocks.styles';
@@ -33,7 +34,20 @@ function useNow(): Date {
  * so the per-minute tick is never announced; the aria-label holds the full
  * reading for anyone who navigates to it.
  */
-export function TimerBlock({ icon, label, tone, minutes, text, note, badge, ariaLabel, iconColor, iconShape }: TimerBlockProps) {
+export function TimerBlock({
+  icon,
+  label,
+  tone,
+  minutes,
+  text,
+  note,
+  badge,
+  ariaLabel,
+  iconColor,
+  iconShape,
+  progress,
+  reminderState,
+}: TimerBlockProps) {
   const { t } = useLocalization();
   const { hours, minutes: mins } = splitDuration(minutes ?? 0);
   return (
@@ -52,6 +66,11 @@ export function TimerBlock({ icon, label, tone, minutes, text, note, badge, aria
       </div>
       {badge && <span className={styles.badge} aria-hidden="true">{badge}</span>}
       {note && <div className={styles.note} aria-hidden="true">{note}</div>}
+      {progress !== undefined && reminderState && (
+        <div className={styles.progress} aria-hidden="true">
+          <ReminderProgressBar progress={progress} state={reminderState} variant="nursery" size="sm" />
+        </div>
+      )}
     </div>
   );
 }
@@ -71,15 +90,28 @@ export function TimerBlocks({ status, baby, feeding, showWake, showFeed, showDia
   const wakeAria = wake.kind === 'none' ? t('Awake Time') : wakeLabel;
 
   /** A "time since" block (feed or diaper): duration with the Overdue warning, or the empty state. */
-  const since = (timer: SinceTimer, icon: IconName, label: string, fullLabel: string, emptyNote: string) =>
-    timer.kind === 'since' ? (
+  const since = (
+    timer: SinceTimer,
+    warningTime: string | null | undefined,
+    icon: IconName,
+    label: string,
+    fullLabel: string,
+    emptyNote: string
+  ) => {
+    if (timer.kind !== 'since') {
+      return (
+        <TimerBlock {...shared} icon={icon} label={label} tone="empty" minutes={null}
+          note={emptyNote} ariaLabel={`${fullLabel}, ${emptyNote}`} />
+      );
+    }
+    const bar = timerProgress(timer.minutes, warningTime);
+    return (
       <TimerBlock {...shared} icon={icon} label={label} tone={timer.warning ? 'warning' : 'normal'}
         minutes={timer.minutes} badge={timer.warning ? t('Overdue') : undefined}
+        progress={bar?.progress} reminderState={bar?.state}
         ariaLabel={[fullLabel, formatDurationLabel(timer.minutes, t), timer.warning ? t('Overdue') : ''].filter(Boolean).join(', ')} />
-    ) : (
-      <TimerBlock {...shared} icon={icon} label={label} tone="empty" minutes={null}
-        note={emptyNote} ariaLabel={`${fullLabel}, ${emptyNote}`} />
     );
+  };
 
   return (
     <div className={styles.row}>
@@ -94,8 +126,8 @@ export function TimerBlocks({ status, baby, feeding, showWake, showFeed, showDia
       {showFeed && (feed.kind === 'feeding' ? (
         <TimerBlock {...shared} icon="bottle" label={t('Feed')} tone="normal" minutes={null}
           text={t('Feeding')} ariaLabel={t('Feeding')} />
-      ) : since(feed, 'bottle', t('Feed'), t('Since last feed'), t('No recent feed')))}
-      {showDiaper && since(diaperTimer(status, baby, now), 'diaper', t('Diaper'), t('Since last diaper'), t('No recent diaper'))}
+      ) : since(feed, baby.feedWarningTime, 'bottle', t('Feed'), t('Since last feed'), t('No recent feed')))}
+      {showDiaper && since(diaperTimer(status, baby, now), baby.diaperWarningTime, 'diaper', t('Diaper'), t('Since last diaper'), t('No recent diaper'))}
     </div>
   );
 }

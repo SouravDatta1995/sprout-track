@@ -2769,5 +2769,8 @@
   "Reminders": "Mementouri",
   "Snoozed": "Amânat",
   "Snoozed until {time}": "Amânat până la {time}",
-  "Unable to load reminders": "Nu s-au putut încărca mementourile"
+  "Unable to load reminders": "Nu s-au putut încărca mementourile",
+  "Medications": "Medicamente",
+  "Ready": "Gata",
+  "in {time}": "în {time}"
 }

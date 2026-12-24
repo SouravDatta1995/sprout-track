@@ -5,6 +5,8 @@
  * threshold) match the log-entry page's status bubbles.
  */
 import type { LatestStatusData } from '@/src/components/Timeline/types';
+import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
+import { classifyReminderState, type ReminderItem, type ReminderState } from '@/src/lib/reminders/status';
 import { effectiveFeedTime, elapsedMinutes, isPastWarning, isWithinStatusWindow } from '@/src/utils/latestStatus';
 
 export type WakeTimer =
@@ -24,6 +26,11 @@ export interface FeedTimerBaby {
 
 export interface DiaperTimerBaby {
   diaperWarningTime?: string | null;
+}
+
+export interface TimerProgress {
+  progress: number;
+  state: ReminderState;
 }
 
 /** Minutes since `from`, or null when 24 h or older. Future times clamp to 0. */
@@ -65,4 +72,53 @@ function sinceTimer(from: Date | undefined, warningTime: string | null | undefin
 export function splitDuration(minutes: number): { hours: number; minutes: number } {
   const total = Math.max(0, minutes);
   return { hours: Math.floor(total / 60), minutes: total % 60 };
+}
+
+/**
+ * Compute unclamped completion ratio (`0..1+`) and semantic reminder state
+ * from elapsed minutes and a `"HH:MM"` / `"DD:HH:MM"` warning interval.
+ * Returns `null` when no valid interval is configured.
+ */
+export function timerProgress(
+  minutes: number,
+  warningTime: string | null | undefined,
+): TimerProgress | null {
+  const targetMinutes = parseIntervalMinutes(warningTime);
+  if (targetMinutes === null) return null;
+  const progress = Math.max(0, minutes) / targetMinutes;
+  return { progress, state: classifyReminderState(progress) };
+}
+
+/**
+ * In Nursery Mode, hide never-logged active medications (`lastTime === null`)
+ * so switching babies in a dark room never shows another baby's unlogged meds.
+ */
+export function filterLoggedMedications(
+  medications: readonly ReminderItem[],
+): ReminderItem[] {
+  return medications.filter((item) => item.lastTime !== null);
+}
+
+/**
+ * Concise dark-room status label for a Nursery Mode medication pill:
+ * `"in 35m"`, `"Ready"`, or `"Overdue"`.
+ */
+export function formatMedicationPillStatus(
+  item: ReminderItem,
+  t: (key: string) => string,
+): string {
+  if (item.state === 'overdue') return t('Overdue');
+  if (
+    item.state === 'due' ||
+    (item.remainingMinutes !== null && Math.round(item.remainingMinutes) <= 0)
+  ) {
+    return t('Ready');
+  }
+  if (item.remainingMinutes !== null) {
+    const { hours, minutes } = splitDuration(Math.round(Math.abs(item.remainingMinutes)));
+    const short =
+      hours === 0 ? `${minutes}m` : minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+    return t('in {time}').replace('{time}', short);
+  }
+  return '';
 }
