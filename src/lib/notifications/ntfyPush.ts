@@ -2,7 +2,7 @@ import net from 'node:net';
 import { NotificationEventType } from '@prisma/client';
 import prisma from '../../../app/api/db';
 import { decrypt, isEncrypted } from '../../../app/api/utils/encryption';
-import { renderUnicodeBar, type ReminderKind, type ReminderState } from '../reminders/status';
+import { type ReminderKind, type ReminderState } from '../reminders/status';
 import type { NotificationPayload, SendNotificationResult } from './push';
 import {
   assertPublicHostDns,
@@ -122,24 +122,37 @@ function getNtfyTags(payload: NtfyNotificationPayload): string[] {
   return tags;
 }
 
-function formatNtfyMessage(payload: NtfyNotificationPayload): string {
-  const baseBody = payload.body ?? '';
+function stripClutterLines(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => line.replace(/\*\*/g, '').trim())
+    .filter((line) => line.length > 0 && !/[▓░]/.test(line))
+    .join(' · ');
+}
+
+function formatNtfyMessage(
+  payload: NtfyNotificationPayload,
+  hasImageAttachment: boolean,
+): string {
+  const cleaned = stripClutterLines(payload.body ?? '');
   if (!payload.reminder) {
-    return baseBody;
+    return cleaned;
   }
 
-  const hasUnicodeBar = baseBody.includes('▓') || baseBody.includes('░');
-  if (hasUnicodeBar) {
-    return baseBody;
+  // Image mode: keep text ultra-minimal so the card is the star (ntfy would
+  // replace an empty message with "You received a file: reminder.png").
+  if (hasImageAttachment) {
+    return cleaned || payload.reminder.label;
   }
 
-  const bar = renderUnicodeBar(payload.reminder.progress);
-  return baseBody ? `**${baseBody}**\n${bar}` : bar;
+  // Text-only mode: crisp single line with percentage, no blocky Unicode bars.
+  const pct = `${Math.round(Math.max(0, payload.reminder.progress) * 100)}%`;
+  if (!cleaned) return `${payload.reminder.label} · ${pct}`;
+  return cleaned.includes('%') ? cleaned : `${cleaned} · ${pct}`;
 }
 
 /**
  * Builds an ntfy JSON publishing payload for POST to the server root URL.
- * Uses JSON body publishing to preserve UTF-8/Unicode progress bars cleanly.
  */
 export function buildNtfyPayload(
   topic: string,
@@ -186,28 +199,33 @@ export function buildNtfyPayload(
     });
   }
 
+  const includeImage = opts?.includeImage ?? true;
+  const resolvedImage =
+    includeImage && payload.image
+      ? resolveHttpUrl(payload.image, opts?.publicBaseUrl)
+      : null;
+  const attachUrl =
+    resolvedImage && isPublicReachableUrl(resolvedImage) ? resolvedImage : null;
+
   const body: Record<string, unknown> = {
     topic,
     title: payload.title,
-    message: formatNtfyMessage(payload),
+    message: formatNtfyMessage(payload, Boolean(attachUrl)),
     priority: getNtfyPriority(
       payload.reminder?.state,
       payload.reminder?.priorityOverride,
     ),
     tags: getNtfyTags(payload),
-    markdown: true,
+    markdown: false,
   };
 
   if (openUrl) {
     body.click = openUrl;
   }
 
-  const includeImage = opts?.includeImage ?? true;
-  if (includeImage && payload.image) {
-    const resolvedImage = resolveHttpUrl(payload.image, opts?.publicBaseUrl);
-    if (resolvedImage && isPublicReachableUrl(resolvedImage)) {
-      body.attach = resolvedImage;
-    }
+  if (attachUrl) {
+    body.attach = attachUrl;
+    body.filename = 'reminder.png';
   }
 
   if (actions.length > 0) {

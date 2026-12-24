@@ -141,9 +141,11 @@ describe('ntfyPush', () => {
 
       expect(json.topic).toBe('alerts');
       expect(json.title).toBe('Feed due');
-      expect(json.markdown).toBe(true);
+      expect(json.markdown).toBe(false);
       expect(Array.isArray(json.tags)).toBe(true);
       expect((json.tags as string[]).length).toBeGreaterThan(0);
+      expect(String(json.message)).not.toContain('**');
+      expect(String(json.message)).not.toMatch(/[▓░]/);
       expect(json.click).toBe(baseReminder.openUrl);
       expect(json.actions).toEqual([
         {
