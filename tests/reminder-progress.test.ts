@@ -4,6 +4,7 @@ import {
   formatReminderMeta,
   isReminderSnoozed,
 } from '@/src/components/ui/reminder-progress';
+import { statusBubbleStyles } from '@/src/components/ui/status-bubble/status-bubble.styles';
 
 const identityT = (key: string) => key;
 
@@ -128,5 +129,14 @@ describe('formatReminderMeta', () => {
       state: 'ok',
     });
     expect(formatReminderMeta(item, identityT, fixedNow)).toBe('No interval set');
+  });
+});
+
+describe('statusBubbleStyles.progressFill', () => {
+  it('uses block display so width and height apply to the span fill', () => {
+    const classes = statusBubbleStyles.progressFill.split(/\s+/);
+    expect(classes).toContain('block');
+    expect(classes).toContain('h-full');
+    expect(classes).toContain('motion-reduce:transition-none');
   });
 });

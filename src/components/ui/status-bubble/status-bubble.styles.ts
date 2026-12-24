@@ -2,7 +2,7 @@ export const statusBubbleStyles = {
   base: "absolute top-[-5px] right-0 max-w-full min-w-0 px-2 py-1 rounded-2xl flex items-center gap-1 text-xs font-medium z-50 drop-shadow-md overflow-hidden",
   withProgress: "pb-1.5",
   progressTrack: "absolute inset-x-0 bottom-0 h-[3px] bg-black/20 pointer-events-none",
-  progressFill: "h-full bg-white/85 transition-[width] duration-300",
+  progressFill: "block h-full bg-white/85 transition-[width] duration-300 motion-reduce:transition-none",
   icon: "h-3.5 w-3.5",
   statusStyles: {
     sleeping: {
