@@ -307,7 +307,18 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
         );
       }
 
-      if (subscription.familyId !== familyId) {
+      const hasSubscriptionOwner = Boolean(
+        subscription.accountId || subscription.caretakerId
+      );
+      const ownsSubscription =
+        subscription.familyId === familyId &&
+        (!hasSubscriptionOwner ||
+          Boolean(
+            (accountId && subscription.accountId === accountId) ||
+              (caretakerId && subscription.caretakerId === caretakerId)
+          ));
+
+      if (!ownsSubscription) {
         return NextResponse.json<ApiResponse<null>>(
           {
             success: false,
@@ -504,31 +515,33 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
         },
       });
     } else if (ntfyEndpointId) {
-      // ntfy path — find existing row for (ntfyEndpointId, babyId, eventType)
-      // before creating so nullable uniques never produce duplicates.
-      const existing = await prisma.notificationPreference.findFirst({
-        where: buildNtfyPreferenceFindWhere({
-          ntfyEndpointId,
-          babyId,
-          eventType,
-        }),
-      });
-
-      if (existing) {
-        preference = await prisma.notificationPreference.update({
-          where: { id: existing.id },
-          data: {
-            activityTypes: activityTypesJson !== undefined ? activityTypesJson : undefined,
-            timerIntervalMinutes: timerIntervalMinutes !== undefined ? timerIntervalMinutes : undefined,
-            enabled: enabled !== undefined ? enabled : undefined,
-            notifyApproaching: notifyApproaching !== undefined ? notifyApproaching : undefined,
-            caretakerId: ntfyEndpoint!.caretakerId,
-            accountId: ntfyEndpoint!.accountId,
-            familyId: ntfyEndpoint!.familyId,
-          },
+      // ntfy path — wrap findFirst + create/update in a transaction to guard
+      // against concurrent duplicate inserts on nullable ntfyEndpointId.
+      preference = await prisma.$transaction(async (tx) => {
+        const existing = await tx.notificationPreference.findFirst({
+          where: buildNtfyPreferenceFindWhere({
+            ntfyEndpointId,
+            babyId,
+            eventType,
+          }),
         });
-      } else {
-        preference = await prisma.notificationPreference.create({
+
+        if (existing) {
+          return tx.notificationPreference.update({
+            where: { id: existing.id },
+            data: {
+              activityTypes: activityTypesJson !== undefined ? activityTypesJson : undefined,
+              timerIntervalMinutes: timerIntervalMinutes !== undefined ? timerIntervalMinutes : undefined,
+              enabled: enabled !== undefined ? enabled : undefined,
+              notifyApproaching: notifyApproaching !== undefined ? notifyApproaching : undefined,
+              caretakerId: ntfyEndpoint!.caretakerId,
+              accountId: ntfyEndpoint!.accountId,
+              familyId: ntfyEndpoint!.familyId,
+            },
+          });
+        }
+
+        return tx.notificationPreference.create({
           data: {
             subscriptionId: null,
             ntfyEndpointId,
@@ -543,7 +556,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
             familyId: ntfyEndpoint!.familyId,
           },
         });
-      }
+      });
     } else {
       // Native path — ownership comes only from authContext (golden rule),
       // never from the request body.

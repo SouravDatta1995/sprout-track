@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
     baby: {
       findUnique: vi.fn(),
     },
+    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(mocks.prisma)),
   },
   isNotificationsEnabled: vi.fn(),
 }));
@@ -283,5 +284,102 @@ describe('preferences ntfy channel isolation', () => {
     );
 
     expect(res.status).toBe(503);
+  });
+
+  it('PUT with subscriptionId rejects a same-family subscription owned by another user with 403', async () => {
+    mocks.isNotificationsEnabled.mockResolvedValue(true);
+    mocks.prisma.pushSubscription.findUnique.mockResolvedValue({
+      id: 'sub-other',
+      familyId: 'fam-1',
+      accountId: 'acct-other',
+      caretakerId: 'care-other',
+    });
+
+    const res = await PUT(
+      makeRequest('http://localhost/api/notifications/preferences', {
+        method: 'PUT',
+        body: {
+          subscriptionId: 'sub-other',
+          babyId: 'baby-1',
+          eventType: NotificationEventType.FEED_TIMER_EXPIRED,
+        },
+      }),
+    );
+
+    expect(res.status).toBe(403);
+    expect(mocks.prisma.notificationPreference.upsert).not.toHaveBeenCalled();
+  });
+
+  it('PUT with subscriptionId allows an owned subscription and a legacy ownerless family subscription', async () => {
+    mocks.isNotificationsEnabled.mockResolvedValue(true);
+    mocks.prisma.notificationPreference.upsert.mockImplementation(async ({ create }) => ({
+      id: 'pref-web-1',
+      ...create,
+    }));
+
+    mocks.prisma.pushSubscription.findUnique.mockResolvedValueOnce({
+      id: 'sub-owned',
+      familyId: 'fam-1',
+      accountId: 'acct-1',
+      caretakerId: null,
+    });
+    const ownedRes = await PUT(
+      makeRequest('http://localhost/api/notifications/preferences', {
+        method: 'PUT',
+        body: {
+          subscriptionId: 'sub-owned',
+          babyId: 'baby-1',
+          eventType: NotificationEventType.FEED_TIMER_EXPIRED,
+        },
+      }),
+    );
+    expect(ownedRes.status).toBe(200);
+
+    mocks.prisma.pushSubscription.findUnique.mockResolvedValueOnce({
+      id: 'sub-legacy',
+      familyId: 'fam-1',
+      accountId: null,
+      caretakerId: null,
+    });
+    const legacyRes = await PUT(
+      makeRequest('http://localhost/api/notifications/preferences', {
+        method: 'PUT',
+        body: {
+          subscriptionId: 'sub-legacy',
+          babyId: 'baby-1',
+          eventType: NotificationEventType.FEED_TIMER_EXPIRED,
+        },
+      }),
+    );
+    expect(legacyRes.status).toBe(200);
+    expect(mocks.prisma.notificationPreference.upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('wraps ntfy preference check-and-write in prisma.$transaction', async () => {
+    mocks.prisma.ntfyEndpoint.findUnique.mockResolvedValue({
+      id: 'ep-tx',
+      familyId: 'fam-1',
+      accountId: 'acct-1',
+      caretakerId: 'care-1',
+    });
+    mocks.prisma.notificationPreference.findFirst.mockResolvedValue(null);
+    mocks.prisma.notificationPreference.create.mockImplementation(async ({ data }) => ({
+      id: 'pref-tx-1',
+      ...data,
+    }));
+
+    const res = await PUT(
+      makeRequest('http://localhost/api/notifications/preferences', {
+        method: 'PUT',
+        body: {
+          ntfyEndpointId: 'ep-tx',
+          babyId: 'baby-1',
+          eventType: NotificationEventType.FEED_TIMER_EXPIRED,
+        },
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mocks.prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });

@@ -504,7 +504,11 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
   });
 
   describe('POST /api/notifications/test', () => {
-    it('rejects non-owner ntfy target with 403', async () => {
+    it('rejects non-owner ntfy target with 403 before baby lookup, config read, or token signing', async () => {
+      delete process.env.NOTIFICATION_ACTION_SECRET;
+      delete process.env.ENCRYPTION_KEY;
+      delete process.env.JWT_SECRET;
+
       mocks.prisma.ntfyEndpoint.findUnique.mockResolvedValue({
         id: 'ep-other',
         familyId: 'fam-1',
@@ -514,11 +518,33 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
 
       const req = makeRequest('http://localhost/api/notifications/test', {
         method: 'POST',
-        body: { channel: 'ntfy', targetId: 'ep-other' },
+        body: { channel: 'ntfy', targetId: 'ep-other', babyId: 'baby-1' },
       });
       const res = await POST_TEST(req);
       expect(res.status).toBe(403);
+      expect(mocks.prisma.baby.findUnique).not.toHaveBeenCalled();
+      expect(mocks.prisma.baby.findFirst).not.toHaveBeenCalled();
+      expect(mocks.getNotificationConfig).not.toHaveBeenCalled();
       expect(mocks.sendNtfyWithLogging).not.toHaveBeenCalled();
+    });
+
+    it('rejects missing web target with 404 before baby lookup or config read', async () => {
+      delete process.env.NOTIFICATION_ACTION_SECRET;
+      delete process.env.ENCRYPTION_KEY;
+      delete process.env.JWT_SECRET;
+
+      mocks.prisma.pushSubscription.findUnique.mockResolvedValue(null);
+
+      const req = makeRequest('http://localhost/api/notifications/test', {
+        method: 'POST',
+        body: { channel: 'web', targetId: 'sub-missing' },
+      });
+      const res = await POST_TEST(req);
+      expect(res.status).toBe(404);
+      expect(mocks.prisma.baby.findUnique).not.toHaveBeenCalled();
+      expect(mocks.prisma.baby.findFirst).not.toHaveBeenCalled();
+      expect(mocks.getNotificationConfig).not.toHaveBeenCalled();
+      expect(mocks.sendNotificationWithLogging).not.toHaveBeenCalled();
     });
 
     it('sends a realistic 75% approaching test reminder with signed card URL, Unicode bar, and snooze token to ntfy', async () => {

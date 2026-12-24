@@ -89,6 +89,47 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       );
     }
 
+    let ntfyEndpoint: Awaited<ReturnType<typeof prisma.ntfyEndpoint.findUnique>> = null;
+    let subscription: Awaited<ReturnType<typeof prisma.pushSubscription.findUnique>> = null;
+
+    if (channel === 'ntfy') {
+      ntfyEndpoint = await prisma.ntfyEndpoint.findUnique({
+        where: { id: targetId },
+      });
+
+      if (!ntfyEndpoint) {
+        return NextResponse.json(
+          { success: false, error: 'ntfy endpoint not found' },
+          { status: 404 },
+        );
+      }
+
+      if (!doesCallerOwnTarget(ntfyEndpoint, authContext)) {
+        return NextResponse.json(
+          { success: false, error: 'Access denied' },
+          { status: 403 },
+        );
+      }
+    } else {
+      subscription = await prisma.pushSubscription.findUnique({
+        where: { id: targetId },
+      });
+
+      if (!subscription) {
+        return NextResponse.json(
+          { success: false, error: 'Subscription not found' },
+          { status: 404 },
+        );
+      }
+
+      if (!doesCallerOwnTarget(subscription, authContext)) {
+        return NextResponse.json(
+          { success: false, error: 'Access denied' },
+          { status: 403 },
+        );
+      }
+    }
+
     let baby: {
       id: string;
       familyId: string | null;
@@ -199,24 +240,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     };
 
     if (channel === 'ntfy') {
-      const endpoint = await prisma.ntfyEndpoint.findUnique({
-        where: { id: targetId },
-      });
-
-      if (!endpoint) {
-        return NextResponse.json(
-          { success: false, error: 'ntfy endpoint not found' },
-          { status: 404 },
-        );
-      }
-
-      if (!doesCallerOwnTarget(endpoint, authContext)) {
-        return NextResponse.json(
-          { success: false, error: 'Access denied' },
-          { status: 403 },
-        );
-      }
-
+      const endpoint = ntfyEndpoint!;
       const result = await sendNtfyWithLogging(
         {
           id: endpoint.id,
@@ -239,30 +263,13 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       });
     }
 
-    const subscription = await prisma.pushSubscription.findUnique({
-      where: { id: targetId },
-    });
-
-    if (!subscription) {
-      return NextResponse.json(
-        { success: false, error: 'Subscription not found' },
-        { status: 404 },
-      );
-    }
-
-    if (!doesCallerOwnTarget(subscription, authContext)) {
-      return NextResponse.json(
-        { success: false, error: 'Access denied' },
-        { status: 403 },
-      );
-    }
-
+    const webSubscription = subscription!;
     const result = await sendNotificationWithLogging(
-      subscription.id,
+      webSubscription.id,
       {
-        endpoint: subscription.endpoint,
-        p256dh: subscription.p256dh,
-        auth: subscription.auth,
+        endpoint: webSubscription.endpoint,
+        p256dh: webSubscription.p256dh,
+        auth: webSubscription.auth,
       },
       payload,
       NotificationEventType.FEED_TIMER_EXPIRED,
