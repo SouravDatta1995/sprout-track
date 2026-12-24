@@ -9,6 +9,7 @@ import {
   ReminderProgressBar,
   formatReminderMeta,
   isReminderSnoozed,
+  sortRemindersByRemainingTime,
 } from '@/src/components/ui/reminder-progress';
 import { cn } from '@/src/lib/utils';
 import './reminders-strip.css';
@@ -105,12 +106,15 @@ export function RemindersStrip({
 
         if (activeBabyIdRef.current !== babyId) return;
 
-        // Show feed, diaper, and every active medicine/supplement (even with no doses yet).
-        const visible = payload.data.items.filter(
-          (item) =>
-            item.kind === 'feed' ||
-            item.kind === 'diaper' ||
-            item.kind === 'medicine',
+        // Show feed, diaper, and every active medicine/supplement (even with no doses yet),
+        // ordered by remaining time ascending (most overdue / soonest due first).
+        const visible = sortRemindersByRemainingTime(
+          payload.data.items.filter(
+            (item) =>
+              item.kind === 'feed' ||
+              item.kind === 'diaper' ||
+              item.kind === 'medicine',
+          ),
         );
 
         setItems(visible);

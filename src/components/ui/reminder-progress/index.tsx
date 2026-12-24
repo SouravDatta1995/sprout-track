@@ -58,6 +58,41 @@ export function formatSnoozeLabel(
   return t('Snoozed until {time}').replace('{time}', formattedTime);
 }
 
+function untimedReminderRank(item: ReminderItem): number {
+  if (item.courseEnded) return 3;
+  if (item.state === 'active') return 0;
+  if (item.state === 'ok') return 1;
+  return 2;
+}
+
+/**
+ * Sort reminder items by remaining time ascending (most overdue / soonest due
+ * first). Items without a numeric `remainingMinutes` follow in order: active,
+ * ok (no interval), none (no entries/doses yet), and ended courses last.
+ */
+export function sortRemindersByRemainingTime(
+  items: readonly ReminderItem[],
+): ReminderItem[] {
+  return [...items].sort((a, b) => {
+    const aHasTime =
+      !a.courseEnded &&
+      typeof a.remainingMinutes === 'number' &&
+      Number.isFinite(a.remainingMinutes);
+    const bHasTime =
+      !b.courseEnded &&
+      typeof b.remainingMinutes === 'number' &&
+      Number.isFinite(b.remainingMinutes);
+
+    if (aHasTime && bHasTime) {
+      return a.remainingMinutes! - b.remainingMinutes!;
+    }
+    if (aHasTime) return -1;
+    if (bHasTime) return 1;
+
+    return untimedReminderRank(a) - untimedReminderRank(b);
+  });
+}
+
 /**
  * Pure, client-safe status meta formatter shared by `RemindersStrip`,
  * Nursery Mode, and unit tests.
