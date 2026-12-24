@@ -751,6 +751,92 @@ describe('checkTimerExpirations (upgraded reminder engine)', () => {
       error: 'DB down',
     });
   });
+
+  it('rolls back ReminderNotificationState and does not increment notificationsSent on transient ntfy 503/timeout failure', async () => {
+    isNotificationsEnabled.mockResolvedValue(false);
+    isAnyReminderChannelEnabled.mockResolvedValue(true);
+    sendNtfyWithLogging.mockResolvedValueOnce({
+      success: false,
+      httpStatus: 503,
+      error: 'Service Unavailable',
+    });
+
+    const baby = makeBaby({ diaperWarningTime: '02:00' });
+    mockDb.baby.findFirst.mockResolvedValue(baby);
+    mockDb.diaperLog.findFirst.mockResolvedValue({
+      id: 'd1',
+      condition: 'WET',
+      time: new Date(NOW.getTime() - 130 * 60_000),
+    });
+
+    mockDb.__setPrefs([
+      {
+        id: 'pref-ntfy-503',
+        babyId: 'baby1',
+        eventType: NotificationEventType.DIAPER_TIMER_EXPIRED,
+        enabled: true,
+        timerIntervalMinutes: null,
+        notifyApproaching: false,
+        accountId: 'acct1',
+        caretakerId: null,
+        familyId: 'fam1',
+        subscription: null,
+        ntfyEndpoint: makeNtfyEndpoint('ntfy-503', 'acct1'),
+        baby,
+      },
+    ]);
+
+    const sent = await checkTimerExpirations();
+
+    expect(sent).toBe(0);
+    expect(sendNtfyWithLogging).toHaveBeenCalledOnce();
+    expect(stateRows).toHaveLength(0);
+    expect(recordCronHealth).toHaveBeenCalledWith({ sentCount: 0, error: null });
+  });
+
+  it('keeps ReminderNotificationState and does not increment notificationsSent on permanent ntfy 401 failure', async () => {
+    isNotificationsEnabled.mockResolvedValue(false);
+    isAnyReminderChannelEnabled.mockResolvedValue(true);
+    sendNtfyWithLogging.mockResolvedValueOnce({
+      success: false,
+      httpStatus: 401,
+      error: 'Unauthorized',
+    });
+
+    const baby = makeBaby({ diaperWarningTime: '02:00' });
+    mockDb.baby.findFirst.mockResolvedValue(baby);
+    mockDb.diaperLog.findFirst.mockResolvedValue({
+      id: 'd1',
+      condition: 'WET',
+      time: new Date(NOW.getTime() - 130 * 60_000),
+    });
+
+    mockDb.__setPrefs([
+      {
+        id: 'pref-ntfy-401',
+        babyId: 'baby1',
+        eventType: NotificationEventType.DIAPER_TIMER_EXPIRED,
+        enabled: true,
+        timerIntervalMinutes: null,
+        notifyApproaching: false,
+        accountId: 'acct1',
+        caretakerId: null,
+        familyId: 'fam1',
+        subscription: null,
+        ntfyEndpoint: makeNtfyEndpoint('ntfy-401', 'acct1'),
+        baby,
+      },
+    ]);
+
+    const sent = await checkTimerExpirations();
+
+    expect(sent).toBe(0);
+    expect(sendNtfyWithLogging).toHaveBeenCalledOnce();
+    expect(stateRows).toHaveLength(1);
+    expect(stateRows[0].preferenceId).toBe('pref-ntfy-401');
+    expect(stateRows[0].lastMilestone).toBe('due');
+    expect(recordCronHealth).toHaveBeenCalledWith({ sentCount: 0, error: null });
+  });
 });
 
 describe('resetTimerNotificationState targeted reset', () => {

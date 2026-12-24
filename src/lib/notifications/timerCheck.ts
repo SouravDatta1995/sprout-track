@@ -603,33 +603,7 @@ export async function checkTimerExpirations(): Promise<number> {
                 },
               });
 
-              try {
-                await dispatchTimerPush({
-                  subscription: preference.subscription,
-                  ntfyEndpoint: ntfyEndpoint
-                    ? {
-                        id: ntfyEndpoint.id,
-                        serverUrl: ntfyEndpoint.serverUrl,
-                        topic: ntfyEndpoint.topic,
-                        authToken: ntfyEndpoint.authToken,
-                        includeImage: ntfyEndpoint.includeImage,
-                      }
-                    : null,
-                  webPushEnabled,
-                  publicBaseUrl,
-                  payload,
-                  eventType,
-                  activityType: item.kind,
-                  babyId: baby.id,
-                  familyId: baby.familyId,
-                  owner,
-                  nativeSent,
-                });
-                notificationsSent++;
-              } catch (sendError) {
-                console.error(
-                  `[TimerCheck] Send failed, rolling back state for preference ${preference.id}, target ${item.key}`,
-                );
+              const rollbackState = async () => {
                 if (prevState) {
                   await prisma.reminderNotificationState.update({
                     where: {
@@ -653,6 +627,48 @@ export async function checkTimerExpirations(): Promise<number> {
                     },
                   });
                 }
+              };
+
+              try {
+                const dispatchResult = await dispatchTimerPush({
+                  subscription: preference.subscription,
+                  ntfyEndpoint: ntfyEndpoint
+                    ? {
+                        id: ntfyEndpoint.id,
+                        serverUrl: ntfyEndpoint.serverUrl,
+                        topic: ntfyEndpoint.topic,
+                        authToken: ntfyEndpoint.authToken,
+                        includeImage: ntfyEndpoint.includeImage,
+                      }
+                    : null,
+                  webPushEnabled,
+                  publicBaseUrl,
+                  payload,
+                  eventType,
+                  activityType: item.kind,
+                  babyId: baby.id,
+                  familyId: baby.familyId,
+                  owner,
+                  nativeSent,
+                });
+
+                if (hasNtfy) {
+                  if (dispatchResult?.delivered) {
+                    notificationsSent++;
+                  } else if (dispatchResult?.retryableFailure) {
+                    console.warn(
+                      `[TimerCheck] Transient ntfy failure, rolling back state for preference ${preference.id}, target ${item.key}`,
+                    );
+                    await rollbackState();
+                  }
+                } else {
+                  notificationsSent++;
+                }
+              } catch (sendError) {
+                console.error(
+                  `[TimerCheck] Send failed, rolling back state for preference ${preference.id}, target ${item.key}`,
+                );
+                await rollbackState();
                 throw sendError;
               }
             } catch (error) {

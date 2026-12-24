@@ -49,10 +49,15 @@ export interface TimerDispatchArgs {
   nativeSent: Set<string>;
 }
 
+export interface TimerDispatchResult {
+  delivered: boolean;
+  retryableFailure: boolean;
+}
+
 export async function dispatchTimerPush(
   args: TimerDispatchArgs,
   depsOverride?: Partial<TimerDispatchDeps>
-): Promise<void> {
+): Promise<TimerDispatchResult | void> {
   const deps: TimerDispatchDeps = {
     sendWeb: sendNotificationWithLogging,
     sendNtfy: sendNtfyWithLogging,
@@ -63,7 +68,7 @@ export async function dispatchTimerPush(
   // ntfy preference rows are strictly ntfy-only: never fan out to Web Push or FCM/APNs.
   if (args.ntfyEndpoint) {
     try {
-      await deps.sendNtfy(
+      const result = await deps.sendNtfy(
         args.ntfyEndpoint,
         args.payload,
         args.eventType,
@@ -71,10 +76,16 @@ export async function dispatchTimerPush(
         args.babyId,
         { publicBaseUrl: args.publicBaseUrl },
       );
+      if (result?.success) {
+        return { delivered: true, retryableFailure: false };
+      }
+      const status = result?.httpStatus;
+      const retryableFailure = !status || status >= 500 || status === 429;
+      return { delivered: false, retryableFailure };
     } catch (error) {
       console.error('[TimerCheck] ntfy push failed:', error);
+      return { delivered: false, retryableFailure: true };
     }
-    return;
   }
 
   // Web push: requires a real subscription (endpoint/keys) and Web Push enabled.
