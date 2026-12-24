@@ -1,0 +1,327 @@
+import { NotificationEventType } from '@prisma/client';
+import prisma from '../../../app/api/db';
+import { decrypt, isEncrypted } from '../../../app/api/utils/encryption';
+import { renderUnicodeBar, type ReminderKind, type ReminderState } from '../reminders/status';
+import type { NotificationPayload, SendNotificationResult } from './push';
+import {
+  isPublicReachableUrl,
+  validateNtfyServerUrl,
+  validateNtfyTopic,
+} from './ntfyValidation';
+
+export interface ReminderPayloadMeta {
+  kind: ReminderKind;
+  targetKey: string;
+  progress: number;
+  state: ReminderState;
+  elapsedMinutes: number | null;
+  targetMinutes: number | null;
+  remainingMinutes: number | null;
+  label: string;
+  snoozeUrl?: string | null;
+  openUrl?: string | null;
+}
+
+export interface NtfyNotificationPayload extends NotificationPayload {
+  image?: string;
+  renotify?: boolean;
+  requireInteraction?: boolean;
+  actions?: Array<{ action: string; title: string }>;
+  timestamp?: number;
+  reminder?: ReminderPayloadMeta;
+}
+
+export interface NtfyEndpointTarget {
+  id: string;
+  serverUrl: string;
+  topic: string;
+  authToken?: string | null;
+  includeImage?: boolean;
+}
+
+function resolveHttpUrl(
+  rawUrl: string | null | undefined,
+  publicBaseUrl?: string | null,
+): string | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/') && publicBaseUrl && /^https?:\/\//i.test(publicBaseUrl)) {
+    return `${publicBaseUrl.replace(/\/+$/, '')}${trimmed}`;
+  }
+  return null;
+}
+
+function getNtfyPriority(state?: ReminderState): number {
+  switch (state) {
+    case 'overdue':
+      return 5;
+    case 'due':
+      return 4;
+    case 'approaching':
+    default:
+      return 3;
+  }
+}
+
+function getNtfyTags(payload: NtfyNotificationPayload): string[] {
+  const tags: string[] = [];
+  const kind = payload.reminder?.kind ?? payload.data?.activityType?.toLowerCase();
+
+  switch (kind) {
+    case 'feed':
+      tags.push('baby_bottle');
+      break;
+    case 'diaper':
+      tags.push('baby');
+      break;
+    case 'medicine':
+      tags.push('pill');
+      break;
+    case 'pump':
+      tags.push('milk_glass');
+      break;
+    case 'sleep':
+      tags.push('sleeping');
+      break;
+    default:
+      tags.push('bell');
+      break;
+  }
+
+  switch (payload.reminder?.state) {
+    case 'overdue':
+      tags.push('warning');
+      break;
+    case 'due':
+      tags.push('alarm_clock');
+      break;
+    case 'approaching':
+      tags.push('hourglass_flowing_sand');
+      break;
+    default:
+      break;
+  }
+
+  return tags;
+}
+
+function formatNtfyMessage(payload: NtfyNotificationPayload): string {
+  const baseBody = payload.body ?? '';
+  if (!payload.reminder) {
+    return baseBody;
+  }
+
+  const hasUnicodeBar = baseBody.includes('▓') || baseBody.includes('░');
+  if (hasUnicodeBar) {
+    return baseBody;
+  }
+
+  const bar = renderUnicodeBar(payload.reminder.progress);
+  return baseBody ? `**${baseBody}**\n${bar}` : bar;
+}
+
+/**
+ * Builds an ntfy JSON publishing payload for POST to the server root URL.
+ * Uses JSON body publishing to preserve UTF-8/Unicode progress bars cleanly.
+ */
+export function buildNtfyPayload(
+  topic: string,
+  payload: NtfyNotificationPayload,
+  opts?: { includeImage?: boolean; publicBaseUrl?: string | null },
+): Record<string, unknown> {
+  const openUrl = resolveHttpUrl(
+    payload.reminder?.openUrl ?? payload.data?.url,
+    opts?.publicBaseUrl,
+  );
+  const snoozeUrl = resolveHttpUrl(
+    payload.reminder?.snoozeUrl,
+    opts?.publicBaseUrl,
+  );
+
+  const actions: Array<Record<string, unknown>> = [];
+  if (openUrl) {
+    actions.push({
+      action: 'view',
+      label: 'Log now',
+      url: openUrl,
+    });
+  }
+  if (snoozeUrl) {
+    actions.push({
+      action: 'http',
+      label: 'Snooze 15m',
+      url: snoozeUrl,
+      method: 'POST',
+      clear: true,
+    });
+  }
+
+  const body: Record<string, unknown> = {
+    topic,
+    title: payload.title,
+    message: formatNtfyMessage(payload),
+    priority: getNtfyPriority(payload.reminder?.state),
+    tags: getNtfyTags(payload),
+    markdown: true,
+  };
+
+  if (openUrl) {
+    body.click = openUrl;
+  }
+
+  const includeImage = opts?.includeImage ?? true;
+  if (includeImage && payload.image) {
+    const resolvedImage = resolveHttpUrl(payload.image, opts?.publicBaseUrl);
+    if (resolvedImage && isPublicReachableUrl(resolvedImage)) {
+      body.attach = resolvedImage;
+    }
+  }
+
+  if (actions.length > 0) {
+    body.actions = actions;
+  }
+
+  return body;
+}
+
+function resolveBearerToken(authToken?: string | null): string | null {
+  if (!authToken) return null;
+  if (isEncrypted(authToken)) {
+    return decrypt(authToken);
+  }
+  return authToken;
+}
+
+/**
+ * Sends a single notification to an ntfy endpoint using ntfy's JSON root API.
+ */
+export async function sendNtfyNotification(
+  endpoint: {
+    serverUrl: string;
+    topic: string;
+    authToken?: string | null;
+    includeImage?: boolean;
+  },
+  payload: NtfyNotificationPayload,
+  opts?: { publicBaseUrl?: string | null },
+): Promise<SendNotificationResult> {
+  const urlValidation = validateNtfyServerUrl(endpoint.serverUrl);
+  if (!urlValidation.ok) {
+    return {
+      success: false,
+      httpStatus: 400,
+      error: urlValidation.error,
+    };
+  }
+
+  const topicValidation = validateNtfyTopic(endpoint.topic);
+  if (!topicValidation.ok) {
+    return {
+      success: false,
+      httpStatus: 400,
+      error: topicValidation.error,
+    };
+  }
+
+  try {
+    const bearerToken = resolveBearerToken(endpoint.authToken);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (bearerToken) {
+      headers.Authorization = `Bearer ${bearerToken}`;
+    }
+
+    const jsonPayload = buildNtfyPayload(topicValidation.topic, payload, {
+      includeImage: endpoint.includeImage ?? true,
+      publicBaseUrl: opts?.publicBaseUrl,
+    });
+
+    const response = await fetch(urlValidation.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(jsonPayload),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (response.ok) {
+      return {
+        success: true,
+        httpStatus: response.status,
+      };
+    }
+
+    const errorText = await response.text().catch(() => '');
+    return {
+      success: false,
+      httpStatus: response.status,
+      error: errorText || `HTTP ${response.status}`,
+    };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      httpStatus: 500,
+      error: error instanceof Error ? error.message : 'Unknown ntfy error',
+    };
+  }
+}
+
+/**
+ * Sends a notification to an ntfy endpoint, logs to NotificationLog (with
+ * subscriptionId: null), and updates NtfyEndpoint delivery health stats.
+ */
+export async function sendNtfyWithLogging(
+  endpoint: NtfyEndpointTarget,
+  payload: NtfyNotificationPayload,
+  eventType: NotificationEventType,
+  activityType: string | null,
+  babyId: string,
+  opts?: { publicBaseUrl?: string | null },
+): Promise<SendNotificationResult> {
+  const result = await sendNtfyNotification(endpoint, payload, opts);
+
+  try {
+    await prisma.notificationLog.create({
+      data: {
+        subscriptionId: null,
+        ntfyEndpointId: endpoint.id,
+        eventType,
+        activityType,
+        babyId,
+        success: result.success,
+        errorMessage: result.error ? result.error : null,
+        httpStatus: result.httpStatus ?? null,
+        payload: JSON.stringify(payload),
+      },
+    });
+  } catch (logError) {
+    console.error('[ntfyPush] Error logging notification attempt:', logError);
+  }
+
+  try {
+    if (result.success) {
+      await prisma.ntfyEndpoint.update({
+        where: { id: endpoint.id },
+        data: {
+          failureCount: 0,
+          lastSuccessAt: new Date(),
+          lastError: null,
+        },
+      });
+    } else {
+      await prisma.ntfyEndpoint.update({
+        where: { id: endpoint.id },
+        data: {
+          failureCount: { increment: 1 },
+          lastFailureAt: new Date(),
+          lastError: result.error ? result.error.slice(0, 500) : 'Unknown error',
+        },
+      });
+    }
+  } catch (updateError) {
+    console.error('[ntfyPush] Error updating ntfy endpoint stats:', updateError);
+  }
+
+  return result;
+}
