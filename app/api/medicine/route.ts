@@ -4,6 +4,82 @@ import { ApiResponse, MedicineCreate, MedicineResponse, MedicineUpdate } from '.
 import { withAuthContext, AuthResult } from '../utils/auth';
 import { formatForResponse } from '../utils/timezone';
 import { checkWritePermission } from '../utils/writeProtection';
+import {
+  getCourseEndDateKey,
+  normalizeAlertPriority,
+  parseScheduleTimes,
+} from '@/src/lib/reminders/schedules';
+
+function formatCourseEndDateForResponse(value: Date | null | undefined): string | null {
+  return value ? value.toISOString().slice(0, 10) : null;
+}
+
+async function normalizeAndValidateMedicineFields(
+  input: Record<string, unknown>,
+  userFamilyId: string,
+): Promise<{ ok: true; fields: Record<string, unknown> } | { ok: false; error: string; status: number }> {
+  const fields: Record<string, unknown> = {};
+
+  if ('babyId' in input) {
+    const rawBabyId = input.babyId;
+    if (rawBabyId === null || rawBabyId === undefined || rawBabyId === '') {
+      fields.babyId = null;
+    } else if (typeof rawBabyId === 'string') {
+      const baby = await prisma.baby.findFirst({
+        where: { id: rawBabyId, familyId: userFamilyId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!baby) {
+        return { ok: false, error: 'Assigned baby not found in this family', status: 400 };
+      }
+      fields.babyId = baby.id;
+    } else {
+      return { ok: false, error: 'Invalid babyId', status: 400 };
+    }
+  }
+
+  if ('scheduleTimes' in input) {
+    const rawSchedule = input.scheduleTimes;
+    if (rawSchedule === null || rawSchedule === undefined || rawSchedule === '') {
+      fields.scheduleTimes = null;
+    } else if (typeof rawSchedule === 'string' || Array.isArray(rawSchedule)) {
+      const parsed = parseScheduleTimes(rawSchedule as string | string[]);
+      fields.scheduleTimes = parsed.length > 0 ? JSON.stringify(parsed) : null;
+    } else {
+      return { ok: false, error: 'Invalid scheduleTimes', status: 400 };
+    }
+  }
+
+  if ('courseEndDate' in input) {
+    const rawEnd = input.courseEndDate;
+    if (rawEnd === null || rawEnd === undefined || rawEnd === '') {
+      fields.courseEndDate = null;
+    } else if (typeof rawEnd === 'string') {
+      const dateKey = getCourseEndDateKey(rawEnd);
+      if (!dateKey) {
+        return { ok: false, error: 'Invalid courseEndDate', status: 400 };
+      }
+      fields.courseEndDate = new Date(`${dateKey}T23:59:59.999Z`);
+    } else {
+      return { ok: false, error: 'Invalid courseEndDate', status: 400 };
+    }
+  }
+
+  if ('alertPriority' in input) {
+    const rawPriority = input.alertPriority;
+    if (rawPriority === null || rawPriority === undefined || rawPriority === '') {
+      fields.alertPriority = null;
+    } else {
+      const normalized = normalizeAlertPriority(rawPriority);
+      if (normalized === null) {
+        return { ok: false, error: 'alertPriority must be an integer between 1 and 5', status: 400 };
+      }
+      fields.alertPriority = normalized;
+    }
+  }
+
+  return { ok: true, fields };
+}
 
 /**
  * Handle POST request to create a new medicine
@@ -24,13 +100,29 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     const body: MedicineCreate = await req.json();
     const { 
       contactIds, 
+      babyId: _babyId,
+      scheduleTimes: _scheduleTimes,
+      courseEndDate: _courseEndDate,
+      alertPriority: _alertPriority,
       ...medicineData
     } = body;
+
+    const validated = await normalizeAndValidateMedicineFields(
+      body as unknown as Record<string, unknown>,
+      userFamilyId,
+    );
+    if (!validated.ok) {
+      return NextResponse.json<ApiResponse<null>>(
+        { success: false, error: validated.error },
+        { status: validated.status },
+      );
+    }
     
     // Create the medicine
     const medicine = await prisma.medicine.create({
       data: {
         ...medicineData,
+        ...validated.fields,
         familyId: userFamilyId,
       },
     });
@@ -71,6 +163,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     const response: MedicineResponse = {
       ...medicineWithContacts,
       unitAbbr: medicineWithContacts.unit?.unitAbbr || null, // Ensure unitAbbr is included in response
+      courseEndDate: formatCourseEndDateForResponse(medicineWithContacts.courseEndDate) as unknown as Date | null,
       createdAt: formatForResponse(medicineWithContacts.createdAt) || '',
       updatedAt: formatForResponse(medicineWithContacts.updatedAt) || '',
       deletedAt: formatForResponse(medicineWithContacts.deletedAt),
@@ -141,10 +234,28 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     // Prevent changing the family or creator
     delete (updateData as any).familyId;
     delete (updateData as any).createdById;
+    delete (updateData as any).babyId;
+    delete (updateData as any).scheduleTimes;
+    delete (updateData as any).courseEndDate;
+    delete (updateData as any).alertPriority;
+
+    const validated = await normalizeAndValidateMedicineFields(
+      body as unknown as Record<string, unknown>,
+      userFamilyId,
+    );
+    if (!validated.ok) {
+      return NextResponse.json<ApiResponse<null>>(
+        { success: false, error: validated.error },
+        { status: validated.status },
+      );
+    }
 
     const medicine = await prisma.medicine.update({
       where: { id },
-      data: updateData,
+      data: {
+        ...updateData,
+        ...validated.fields,
+      },
     });
 
     // Update contact associations
@@ -183,6 +294,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     const response: MedicineResponse = {
       ...medicineWithContacts,
       unitAbbr: medicineWithContacts.unit?.unitAbbr || null, // Ensure unitAbbr is included in response
+      courseEndDate: formatCourseEndDateForResponse(medicineWithContacts.courseEndDate) as unknown as Date | null,
       createdAt: formatForResponse(medicineWithContacts.createdAt) || '',
       updatedAt: formatForResponse(medicineWithContacts.updatedAt) || '',
       deletedAt: formatForResponse(medicineWithContacts.deletedAt),
@@ -219,6 +331,7 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
     const active = searchParams.get('active');
     const isSupplement = searchParams.get('isSupplement');
     const contactId = searchParams.get('contactId');
+    const babyId = searchParams.get('babyId');
 
     // Build where clause
     const where: any = {
@@ -237,6 +350,10 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
 
     if (isSupplement !== null) {
       where.isSupplement = isSupplement === 'true';
+    }
+
+    if (babyId) {
+      where.OR = [{ babyId: null }, { babyId }];
     }
 
     // If ID is provided, fetch a single medicine
@@ -267,6 +384,7 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
       const response: MedicineResponse = {
         ...medicine,
         unitAbbr: medicine.unit?.unitAbbr || null, // Ensure unitAbbr is included in response
+        courseEndDate: formatCourseEndDateForResponse(medicine.courseEndDate) as unknown as Date | null,
         createdAt: formatForResponse(medicine.createdAt) || '',
         updatedAt: formatForResponse(medicine.updatedAt) || '',
         deletedAt: formatForResponse(medicine.deletedAt),
@@ -287,6 +405,7 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
             deletedAt: null,
             ...(active !== null ? { active: active === 'true' } : {}),
             ...(userFamilyId && { familyId: userFamilyId }),
+            ...(babyId ? { OR: [{ babyId: null }, { babyId }] } : {}),
           },
         },
         include: {
@@ -304,6 +423,7 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
       const response = medicines.map(medicine => ({
         ...medicine,
         unitAbbr: medicine.unit?.unitAbbr || null, // Ensure unitAbbr is included in response
+        courseEndDate: formatCourseEndDateForResponse(medicine.courseEndDate) as unknown as Date | null,
         createdAt: formatForResponse(medicine.createdAt) || '',
         updatedAt: formatForResponse(medicine.updatedAt) || '',
         deletedAt: formatForResponse(medicine.deletedAt),
@@ -333,6 +453,7 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
     const response = medicines.map(medicine => ({
       ...medicine,
       unitAbbr: medicine.unit?.unitAbbr || null, // Ensure unitAbbr is included in response
+      courseEndDate: formatCourseEndDateForResponse(medicine.courseEndDate) as unknown as Date | null,
       createdAt: formatForResponse(medicine.createdAt) || '',
       updatedAt: formatForResponse(medicine.updatedAt) || '',
       deletedAt: formatForResponse(medicine.deletedAt),

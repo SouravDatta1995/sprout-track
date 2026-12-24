@@ -278,6 +278,7 @@ model Baby {
   measurements Measurement[]
   events       BabyEvent[] // New relationship for calendar events
   medicineLogs MedicineLog[] // New relationship for medicine logs
+  medicines    Medicine[]    // Optional per-baby medication assignments
   notificationPreferences NotificationPreference[]
   reminderSnoozes ReminderSnooze[]
   breastMilkAdjustments BreastMilkAdjustment[]
@@ -934,8 +935,11 @@ model Medicine {
   name            String
   typicalDoseSize Float?
   unitAbbr        String?
-  doseMinTime     String? // Minimum time between doses ("DD:HH:MM" or "HH:MM")
-  notes           String? // Additional notes about the medicine
+  doseMinTime     String?   // Minimum time between doses ("DD:HH:MM" or "HH:MM")
+  scheduleTimes   String?   // Optional JSON array of daily "HH:mm" times (e.g. ["08:00","20:00"])
+  courseEndDate   DateTime? // Optional final date for short courses (e.g. antibiotics)
+  alertPriority   Int?      // Optional ntfy priority override (1-5)
+  notes           String?   // Additional notes about the medicine
   active          Boolean   @default(true)
   isSupplement    Boolean   @default(false)
   createdAt       DateTime  @default(now())
@@ -945,6 +949,10 @@ model Medicine {
   // Add family relation
   family   Family? @relation(fields: [familyId], references: [id])
   familyId String? // Nullable initially for migration
+
+  // Optional per-baby assignment (null = shared across family)
+  baby   Baby?   @relation(fields: [babyId], references: [id], onDelete: SetNull)
+  babyId String?
 
   // Relationships
   medicineLogs MedicineLog[] // Logs of medicine administration
@@ -957,6 +965,7 @@ model Medicine {
   @@index([unitAbbr])
   @@index([deletedAt])
   @@index([familyId])
+  @@index([babyId])
 }
 
 // Medicine log table to track medicine administration

@@ -223,7 +223,11 @@ export function RemindersStrip({
           const snoozed = isReminderSnoozed(item.snoozedUntil, nowMs);
           const subtitle =
             item.kind === 'medicine'
-              ? [item.doseLabel, item.isSupplement ? t('Supplement') : null]
+              ? [
+                  item.doseLabel,
+                  item.isSupplement ? t('Supplement') : null,
+                  item.alertPriority === 5 ? t('Urgent') : null,
+                ]
                   .filter(Boolean)
                   .join(' · ')
               : null;
@@ -249,14 +253,16 @@ export function RemindersStrip({
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="reminder-card__log-btn"
-                  aria-label={`${t('Log')} ${displayLabel}`}
-                  onClick={() => onLogReminder(item)}
-                >
-                  {t('Log')}
-                </button>
+                {!item.courseEnded && (
+                  <button
+                    type="button"
+                    className="reminder-card__log-btn"
+                    aria-label={`${t('Log')} ${displayLabel}`}
+                    onClick={() => onLogReminder(item)}
+                  >
+                    {t('Log')}
+                  </button>
+                )}
               </div>
 
               <div className="reminder-card__meta">

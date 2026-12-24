@@ -228,6 +228,45 @@ function safeBuildSnoozeUrl(
   }
 }
 
+function safeBuildMarkGivenUrl(
+  item: ReminderItem,
+  familyId: string,
+  babyId: string,
+  owner: PreferenceOwner,
+  ownerKey: string | null,
+  publicBaseUrl: string | null,
+): string | null {
+  if (
+    !ownerKey ||
+    item.kind !== 'medicine' ||
+    !item.medicineId ||
+    typeof item.typicalDoseSize !== 'number' ||
+    !Number.isFinite(item.typicalDoseSize) ||
+    item.typicalDoseSize <= 0
+  ) {
+    return null;
+  }
+
+  try {
+    const token = signActionToken({
+      action: 'mark_given',
+      familyId,
+      babyId,
+      medicineId: item.medicineId,
+      doseAmount: item.typicalDoseSize,
+      unitAbbr: item.unitAbbr ?? null,
+      ownerKey,
+      accountId: owner.accountId,
+      caretakerId: owner.caretakerId,
+    });
+    const relativePath = `/api/notifications/action/mark-given?token=${encodeURIComponent(token)}`;
+    return publicBaseUrl ? `${publicBaseUrl}${relativePath}` : relativePath;
+  } catch (error) {
+    console.warn('[TimerCheck] Could not sign mark_given action token:', error);
+    return null;
+  }
+}
+
 function buildTag(babyId: string, eventType: NotificationEventType, item: ReminderItem): string {
   if (item.kind === 'medicine' && item.medicineId) {
     return `timer-${babyId}-medicine-${item.medicineId}`;
@@ -266,13 +305,27 @@ function buildReminderPayload(params: {
   } = params;
 
   const textBody = buildBodyText(item, alertState, baby.firstName, userLanguage);
+  const dailySummary =
+    item.kind === 'medicine' &&
+    typeof item.dosesScheduledToday === 'number' &&
+    item.dosesScheduledToday > 0
+      ? ` (${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday} today)`
+      : '';
   const progressBar = renderUnicodeBar(item.progress);
-  const body = `${textBody}\n${progressBar}`;
+  const body = `${textBody}${dailySummary}\n${progressBar}`;
   const openUrl = item.openUrl;
   const snoozeUrl = safeBuildSnoozeUrl(
     baby.familyId,
     baby.id,
     item.key,
+    owner,
+    ownerKey,
+    publicBaseUrl,
+  );
+  const markGivenUrl = safeBuildMarkGivenUrl(
+    item,
+    baby.familyId,
+    baby.id,
     owner,
     ownerKey,
     publicBaseUrl,
@@ -285,9 +338,18 @@ function buildReminderPayload(params: {
     isNtfyTarget,
   );
 
-  const actions: Array<{ action: string; title: string }> = [
-    { action: 'log', title: t('notification.timer.action.log', userLanguage) },
-  ];
+  const actions: Array<{ action: string; title: string }> = [];
+  if (markGivenUrl) {
+    actions.push({
+      action: 'mark_given',
+      title: t('notification.timer.action.markGiven', userLanguage),
+    });
+  } else {
+    actions.push({
+      action: 'log',
+      title: t('notification.timer.action.log', userLanguage),
+    });
+  }
   if (snoozeUrl) {
     actions.push({
       action: 'snooze',
@@ -303,7 +365,7 @@ function buildReminderPayload(params: {
     ...(image ? { image } : {}),
     tag: buildTag(baby.id, eventType, item),
     renotify: true,
-    requireInteraction: alertState === 'overdue',
+    requireInteraction: alertState === 'overdue' || item.alertPriority === 5,
     actions,
     timestamp: now.getTime(),
     reminder: {
@@ -316,6 +378,8 @@ function buildReminderPayload(params: {
       remainingMinutes: item.remainingMinutes,
       label: item.label,
       snoozeUrl,
+      markGivenUrl,
+      priorityOverride: item.alertPriority ?? null,
       openUrl,
     },
     data: {
@@ -327,6 +391,7 @@ function buildReminderPayload(params: {
       route: routeForNotification(item.kind),
       targetKey: item.key,
       snoozeUrl,
+      markGivenUrl,
     },
   };
 }

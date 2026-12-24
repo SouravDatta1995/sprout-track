@@ -64,7 +64,12 @@ export function MedicationStrip({ medications, show, iconColor }: MedicationStri
               />
             </span>
             {statusText && (
-              <span className="nursery-med-status">{statusText}</span>
+              <span className="nursery-med-status">
+                {statusText}
+                {typeof item.dosesScheduledToday === 'number' && item.dosesScheduledToday > 0
+                  ? ` · ${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday}`
+                  : ''}
+              </span>
             )}
             {snoozed && (
               <BellOff size={11} className="nursery-med-snooze" aria-hidden="true" />

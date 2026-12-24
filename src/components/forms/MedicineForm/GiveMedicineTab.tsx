@@ -129,7 +129,10 @@ const GiveMedicineTab: React.FC<GiveMedicineTabProps> = ({
       const authToken = localStorage.getItem('authToken');
       try {
         const fetchOptions = { headers: { 'Authorization': `Bearer ${authToken}` } };
-        const medicinesResponse = await fetch('/api/medicine?active=true', fetchOptions);
+        const query = babyId
+          ? `/api/medicine?active=true&babyId=${encodeURIComponent(babyId)}`
+          : '/api/medicine?active=true';
+        const medicinesResponse = await fetch(query, fetchOptions);
         if (!medicinesResponse.ok) throw new Error('Failed to load medicines');
         const medicinesData = await medicinesResponse.json();
         if (medicinesData.success) {

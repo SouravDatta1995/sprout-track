@@ -25,9 +25,28 @@ export interface SnoozeTokenPayload {
   exp: number;
 }
 
+export interface MarkGivenTokenPayload {
+  action: 'mark_given';
+  familyId: string;
+  babyId: string;
+  medicineId: string;
+  doseAmount: number;
+  unitAbbr?: string | null;
+  ownerKey: string;
+  accountId?: string | null;
+  caretakerId?: string | null;
+  exp: number;
+}
+
+export type ActionTokenPayload =
+  | CardTokenPayload
+  | SnoozeTokenPayload
+  | MarkGivenTokenPayload;
+
 const DEFAULT_TTL_SECONDS = {
   card: 86400,
   snooze: 7200,
+  mark_given: 7200,
 } as const;
 
 function getActionSecret(): string | null {
@@ -41,7 +60,10 @@ function getActionSecret(): string | null {
 }
 
 export function signActionToken(
-  payload: Omit<CardTokenPayload, 'exp'> | Omit<SnoozeTokenPayload, 'exp'>,
+  payload:
+    | Omit<CardTokenPayload, 'exp'>
+    | Omit<SnoozeTokenPayload, 'exp'>
+    | Omit<MarkGivenTokenPayload, 'exp'>,
   ttlSeconds?: number,
 ): string {
   const secret = getActionSecret();
@@ -70,7 +92,7 @@ export function signActionToken(
   return `${encodedPayload}.${signature}`;
 }
 
-export function verifyActionToken<T extends CardTokenPayload | SnoozeTokenPayload>(
+export function verifyActionToken<T extends ActionTokenPayload>(
   token: string,
   expectedAction: T['action'],
 ): T | null {

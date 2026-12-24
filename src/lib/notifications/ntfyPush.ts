@@ -22,6 +22,8 @@ export interface ReminderPayloadMeta {
   remainingMinutes: number | null;
   label: string;
   snoozeUrl?: string | null;
+  markGivenUrl?: string | null;
+  priorityOverride?: number | null;
   openUrl?: string | null;
 }
 
@@ -55,7 +57,18 @@ function resolveHttpUrl(
   return null;
 }
 
-function getNtfyPriority(state?: ReminderState): number {
+function getNtfyPriority(
+  state?: ReminderState,
+  priorityOverride?: number | null,
+): number {
+  if (
+    typeof priorityOverride === 'number' &&
+    Number.isInteger(priorityOverride) &&
+    priorityOverride >= 1 &&
+    priorityOverride <= 5
+  ) {
+    return priorityOverride;
+  }
   switch (state) {
     case 'overdue':
       return 5;
@@ -141,8 +154,21 @@ export function buildNtfyPayload(
     payload.reminder?.snoozeUrl,
     opts?.publicBaseUrl,
   );
+  const markGivenUrl = resolveHttpUrl(
+    payload.reminder?.markGivenUrl,
+    opts?.publicBaseUrl,
+  );
 
   const actions: Array<Record<string, unknown>> = [];
+  if (markGivenUrl) {
+    actions.push({
+      action: 'http',
+      label: 'Mark Given',
+      url: markGivenUrl,
+      method: 'POST',
+      clear: true,
+    });
+  }
   if (openUrl) {
     actions.push({
       action: 'view',
@@ -164,7 +190,10 @@ export function buildNtfyPayload(
     topic,
     title: payload.title,
     message: formatNtfyMessage(payload),
-    priority: getNtfyPriority(payload.reminder?.state),
+    priority: getNtfyPriority(
+      payload.reminder?.state,
+      payload.reminder?.priorityOverride,
+    ),
     tags: getNtfyTags(payload),
     markdown: true,
   };

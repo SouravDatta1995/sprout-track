@@ -393,6 +393,10 @@ export interface MedicineCreate {
   typicalDoseSize?: number;
   unitAbbr?: string;
   doseMinTime?: string;
+  babyId?: string | null;
+  scheduleTimes?: string | null;
+  courseEndDate?: string | null;
+  alertPriority?: number | null;
   notes?: string;
   active?: boolean;
   isSupplement?: boolean;

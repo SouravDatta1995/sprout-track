@@ -96,7 +96,11 @@ export function timerProgress(
 export function filterLoggedMedications(
   medications: readonly ReminderItem[],
 ): ReminderItem[] {
-  return medications.filter((item) => item.lastTime !== null);
+  return medications.filter((item) => {
+    if (item.courseEnded) return false;
+    if (item.lastTime !== null) return true;
+    return Boolean(item.babyId) && Boolean(item.scheduleTimes && item.scheduleTimes.length > 0);
+  });
 }
 
 /**

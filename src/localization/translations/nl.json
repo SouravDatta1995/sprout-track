@@ -2802,5 +2802,16 @@
   "Failed to save ntfy topic": "Opslaan van ntfy-onderwerp mislukt",
   "Failed to update ntfy topic": "Bijwerken van ntfy-onderwerp mislukt",
   "Failed to remove ntfy topic": "Verwijderen van ntfy-onderwerp mislukt",
-  "Image": "Afbeelding"
+  "Image": "Afbeelding",
+  "Course ended": "Kuur afgerond",
+  "Assigned Baby": "Toegewezen baby",
+  "All babies (shared)": "Alle baby's (gedeeld)",
+  "Daily Schedule Times": "Dagelijkse tijden",
+  "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.": "Optionele vaste tijden per dag (bijv. 08:00 en 20:00). Overschrijft het minimuminterval voor herinneringen.",
+  "Course End Date": "Einddatum kuur",
+  "Alert Priority": "Meldingsprioriteit",
+  "Auto (escalate)": "Auto (escaleren)",
+  "Urgent": "Urgent",
+  "High": "Hoog",
+  "Low": "Laag"
 }

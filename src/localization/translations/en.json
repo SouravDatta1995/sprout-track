@@ -2802,5 +2802,16 @@
   "Failed to save ntfy topic": "Failed to save ntfy topic",
   "Failed to update ntfy topic": "Failed to update ntfy topic",
   "Failed to remove ntfy topic": "Failed to remove ntfy topic",
-  "Image": "Image"
+  "Image": "Image",
+  "Course ended": "Course ended",
+  "Assigned Baby": "Assigned Baby",
+  "All babies (shared)": "All babies (shared)",
+  "Daily Schedule Times": "Daily Schedule Times",
+  "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.": "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.",
+  "Course End Date": "Course End Date",
+  "Alert Priority": "Alert Priority",
+  "Auto (escalate)": "Auto (escalate)",
+  "Urgent": "Urgent",
+  "High": "High",
+  "Low": "Low"
 }

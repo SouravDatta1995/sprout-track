@@ -2802,5 +2802,16 @@
   "Failed to save ntfy topic": "Salvarea subiectului ntfy a eșuat",
   "Failed to update ntfy topic": "Actualizarea subiectului ntfy a eșuat",
   "Failed to remove ntfy topic": "Eliminarea subiectului ntfy a eșuat",
-  "Image": "Imagine"
+  "Image": "Imagine",
+  "Course ended": "Tratament încheiat",
+  "Assigned Baby": "Bebeluş atribuit",
+  "All babies (shared)": "Toți bebelușii (partajat)",
+  "Daily Schedule Times": "Ore zilnice",
+  "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.": "Ore fixe opționale în fiecare zi (ex. 08:00 și 20:00). Înlocuiește intervalul minim pentru mementouri.",
+  "Course End Date": "Data de încheiere a tratamentului",
+  "Alert Priority": "Prioritate alertă",
+  "Auto (escalate)": "Auto (escaladare)",
+  "Urgent": "Urgent",
+  "High": "Ridicată",
+  "Low": "Scăzută"
 }

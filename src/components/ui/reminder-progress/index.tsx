@@ -69,7 +69,9 @@ export function formatReminderMeta(
 ): string {
   let base = '';
 
-  if (item.state === 'active') {
+  if (item.courseEnded) {
+    base = t('Course ended');
+  } else if (item.state === 'active') {
     base = t('In progress');
   } else if (item.state === 'none') {
     base =
@@ -88,6 +90,16 @@ export function formatReminderMeta(
     }
   } else if (item.targetMinutes === null && item.elapsedMinutes !== null) {
     base = t('No interval set');
+  }
+
+  if (
+    !item.courseEnded &&
+    item.kind === 'medicine' &&
+    typeof item.dosesScheduledToday === 'number' &&
+    item.dosesScheduledToday > 0
+  ) {
+    const countLabel = `${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday}`;
+    base = base ? `${base} · ${countLabel}` : countLabel;
   }
 
   if (isReminderSnoozed(item.snoozedUntil, nowMs)) {
