@@ -64,6 +64,7 @@ const DEFAULT_REMINDER_COPY: Record<string, string> = {
   'notification.timer.medicine.approaching.body': '{babyName} can have {medicineName} in {timeRemaining}',
   'notification.timer.action.log': 'Log now',
   'notification.timer.action.snooze': 'Snooze 15m',
+  'notification.timer.action.markGiven': 'Mark Given',
   'notification.timer.card.subtitle.approaching': 'Due in {timeRemaining}',
   'notification.timer.card.subtitle.due': 'Due now · {timeElapsed} ago',
   'notification.timer.card.subtitle.overdue': 'Overdue · {timeElapsed} ago',

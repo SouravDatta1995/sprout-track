@@ -6,6 +6,13 @@ import {
   isWithinStatusWindow,
 } from '@/src/utils/latestStatus';
 import { parseIntervalMinutes } from './intervals';
+import {
+  computeScheduleStatus,
+  getCourseEndDateKey,
+  isCourseEnded,
+  normalizeAlertPriority,
+  parseScheduleTimes,
+} from './schedules';
 
 export type ReminderKind = 'feed' | 'diaper' | 'pump' | 'medicine';
 export type ReminderState =
@@ -23,6 +30,16 @@ export interface ReminderItem {
   isSupplement?: boolean;
   doseLabel?: string;
   medicineId?: string;
+  babyId?: string | null;
+  typicalDoseSize?: number | null;
+  unitAbbr?: string | null;
+  scheduleTimes?: string[];
+  dosesGivenToday?: number;
+  dosesScheduledToday?: number;
+  nextScheduledAt?: string | null;
+  courseEndDate?: string | null;
+  courseEnded?: boolean;
+  alertPriority?: number | null;
   lastTime: string | null;
   targetMinutes: number | null;
   elapsedMinutes: number | null;
@@ -52,13 +69,18 @@ export interface ReminderBabyInput {
 export interface ReminderMedicineInput {
   id: string;
   name: string;
+  babyId?: string | null;
   isSupplement?: boolean | null;
   typicalDoseSize?: number | null;
   unitAbbr?: string | null;
   doseMinTime?: string | null;
+  scheduleTimes?: string | readonly string[] | null;
+  courseEndDate?: Date | string | null;
+  alertPriority?: number | null;
   active?: boolean | null;
   deletedAt?: Date | string | null;
   lastDoseTime?: Date | string | null;
+  recentDoseTimes?: readonly (Date | string)[];
 }
 
 export interface ReminderSnoozeInput {
@@ -72,6 +94,7 @@ export interface BuildReminderItemsInput {
   hasActiveBreastFeed?: boolean;
   medicines: readonly ReminderMedicineInput[];
   snoozes?: readonly ReminderSnoozeInput[];
+  timeZone?: string | null;
   now?: Date;
 }
 
@@ -305,54 +328,114 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
   const medications: ReminderItem[] = [];
   for (const med of medicines) {
     if (med.deletedAt != null || med.active === false) continue;
+    // Per-baby assignment: skip medicines assigned to a different baby.
+    if (med.babyId && med.babyId !== baby.id) continue;
 
-    const targetMinutes = parseIntervalMinutes(med.doseMinTime);
-    if (targetMinutes === null) continue;
+    const scheduleTimes = parseScheduleTimes(med.scheduleTimes);
+    const intervalMinutes = parseIntervalMinutes(med.doseMinTime);
+    if (scheduleTimes.length === 0 && intervalMinutes === null) continue;
 
     const key = `medicine:${med.id}`;
     const lastDate = toValidDate(med.lastDoseTime);
     const doseLabel = formatDoseLabel(med.typicalDoseSize, med.unitAbbr);
     const snoozedUntil = activeSnoozes.get(key) ?? null;
     const openUrl = buildOpenUrl(baby.familySlug, baby.id, 'medicine', med.id);
+    const courseEndDateKey = getCourseEndDateKey(med.courseEndDate);
+    const courseEnded = isCourseEnded(med.courseEndDate, now, input.timeZone);
+    const alertPriority = normalizeAlertPriority(med.alertPriority);
+    const typicalDoseSize =
+      typeof med.typicalDoseSize === 'number' &&
+      Number.isFinite(med.typicalDoseSize) &&
+      med.typicalDoseSize > 0
+        ? med.typicalDoseSize
+        : null;
+    const unitAbbr = med.unitAbbr ?? null;
+
+    const recentDoseDates = (med.recentDoseTimes ?? [])
+      .map((d) => toValidDate(d))
+      .filter((d): d is Date => d !== null);
+    if (lastDate && !recentDoseDates.some((d) => d.getTime() === lastDate.getTime())) {
+      recentDoseDates.push(lastDate);
+    }
+
+    const baseMedFields = {
+      key,
+      kind: 'medicine' as const,
+      label: med.name,
+      isSupplement: Boolean(med.isSupplement),
+      doseLabel,
+      medicineId: med.id,
+      babyId: med.babyId ?? null,
+      typicalDoseSize,
+      unitAbbr,
+      scheduleTimes: scheduleTimes.length > 0 ? scheduleTimes : undefined,
+      courseEndDate: courseEndDateKey,
+      courseEnded,
+      alertPriority,
+      snoozedUntil,
+      openUrl,
+    };
+
+    if (courseEnded) {
+      medications.push({
+        ...baseMedFields,
+        dosesScheduledToday: scheduleTimes.length > 0 ? scheduleTimes.length : undefined,
+        lastTime: lastDate ? lastDate.toISOString() : null,
+        targetMinutes: intervalMinutes,
+        elapsedMinutes: null,
+        remainingMinutes: null,
+        progress: 1,
+        state: 'none',
+      });
+      continue;
+    }
+
+    if (scheduleTimes.length > 0) {
+      const sched = computeScheduleStatus({
+        scheduleTimes,
+        doseTimes: recentDoseDates,
+        now,
+        timeZone: input.timeZone,
+      });
+      medications.push({
+        ...baseMedFields,
+        dosesGivenToday: sched.dosesGivenToday,
+        dosesScheduledToday: sched.dosesScheduledToday,
+        nextScheduledAt: sched.nextScheduledAt,
+        lastTime: lastDate ? lastDate.toISOString() : null,
+        targetMinutes: sched.targetMinutes,
+        elapsedMinutes: sched.elapsedMinutes,
+        remainingMinutes: sched.remainingMinutes,
+        progress: sched.progress,
+        state: classifyReminderState(sched.progress),
+      });
+      continue;
+    }
 
     if (!lastDate) {
       medications.push({
-        key,
-        kind: 'medicine',
-        label: med.name,
-        isSupplement: Boolean(med.isSupplement),
-        doseLabel,
-        medicineId: med.id,
+        ...baseMedFields,
         lastTime: null,
-        targetMinutes,
+        targetMinutes: intervalMinutes,
         elapsedMinutes: null,
         remainingMinutes: null,
         progress: 0,
         state: 'none',
-        snoozedUntil,
-        openUrl,
       });
       continue;
     }
 
     // No 24h cutoff for medicines/supplements so multi-day regimens stay visible.
     const elapsed = Math.max(0, computeElapsedMinutes(lastDate, now));
-    const progress = elapsed / targetMinutes;
+    const progress = elapsed / intervalMinutes!;
     medications.push({
-      key,
-      kind: 'medicine',
-      label: med.name,
-      isSupplement: Boolean(med.isSupplement),
-      doseLabel,
-      medicineId: med.id,
+      ...baseMedFields,
       lastTime: lastDate.toISOString(),
-      targetMinutes,
+      targetMinutes: intervalMinutes,
       elapsedMinutes: elapsed,
-      remainingMinutes: targetMinutes - elapsed,
+      remainingMinutes: intervalMinutes! - elapsed,
       progress,
       state: classifyReminderState(progress),
-      snoozedUntil,
-      openUrl,
     });
   }
 

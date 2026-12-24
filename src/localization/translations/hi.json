@@ -2802,5 +2802,16 @@
   "Failed to save ntfy topic": "ntfy विषय सहेजने में विफल",
   "Failed to update ntfy topic": "ntfy विषय अपडेट करने में विफल",
   "Failed to remove ntfy topic": "ntfy विषय हटाने में विफल",
-  "Image": "छवि"
+  "Image": "छवि",
+  "Course ended": "कोर्स समाप्त हो गया",
+  "Assigned Baby": "निर्दिष्ट शिशु",
+  "All babies (shared)": "सभी शिशु (साझा)",
+  "Daily Schedule Times": "दैनिक समय-सारणी",
+  "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.": "प्रत्येक दिन के वैकल्पिक निश्चित समय (जैसे 08:00 और 20:00)। रिमाइंडर के लिए न्यूनतम अंतराल को बदलता है।",
+  "Course End Date": "कोर्स समाप्ति तिथि",
+  "Alert Priority": "अलर्ट प्राथमिकता",
+  "Auto (escalate)": "स्वतः (बढ़ती हुई)",
+  "Urgent": "अत्यावश्यक",
+  "High": "उच्च",
+  "Low": "निम्न"
 }

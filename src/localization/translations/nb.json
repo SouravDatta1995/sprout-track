@@ -2802,5 +2802,16 @@
   "Failed to save ntfy topic": "Kunne ikke lagre ntfy-emne",
   "Failed to update ntfy topic": "Kunne ikke oppdatere ntfy-emne",
   "Failed to remove ntfy topic": "Kunne ikke fjerne ntfy-emne",
-  "Image": "Bilde"
+  "Image": "Bilde",
+  "Course ended": "Kur avsluttet",
+  "Assigned Baby": "Tildelt baby",
+  "All babies (shared)": "Alle babyer (delt)",
+  "Daily Schedule Times": "Daglige tidspunkter",
+  "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.": "Valgfrie faste tider hver dag (f.eks. 08:00 og 20:00). Overstyrer minimumsintervall for påminnelser.",
+  "Course End Date": "Sluttdato for kur",
+  "Alert Priority": "Varselprioritet",
+  "Auto (escalate)": "Auto (eskaler)",
+  "Urgent": "Haster",
+  "High": "Høy",
+  "Low": "Lav"
 }

@@ -422,9 +422,10 @@ describe('checkTimerExpirations (upgraded reminder engine)', () => {
     expect(sentPayload.requireInteraction).toBe(true);
     expect(sentPayload.renotify).toBe(true);
     expect(sentPayload.actions).toEqual([
-      { action: 'log', title: expect.any(String) },
+      { action: 'mark_given', title: expect.any(String) },
       { action: 'snooze', title: expect.any(String) },
     ]);
+    expect(sentPayload.reminder?.markGivenUrl).toContain('/api/notifications/action/mark-given?token=');
     expect(sentPayload.image).toContain('/api/notifications/card/');
     expect(sentPayload.reminder?.snoozeUrl).toContain('/api/notifications/action/snooze?token=');
     expect(sentPayload.reminder?.openUrl).toContain('/lee-family/log-entry?babyId=baby1&open=medicine&medicineId=A');

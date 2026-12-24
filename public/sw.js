@@ -58,7 +58,7 @@ function resolveSameOriginUrl(rawUrl) {
   }
 }
 
-function resolveSnoozeUrl(rawUrl) {
+function resolveActionUrl(rawUrl, expectedPathname) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
     return null;
   }
@@ -71,7 +71,7 @@ function resolveSnoozeUrl(rawUrl) {
     const parsed = new URL(resolved, appOrigin);
     if (
       parsed.origin === appOrigin &&
-      parsed.pathname === '/api/notifications/action/snooze'
+      parsed.pathname === expectedPathname
     ) {
       return resolved;
     }
@@ -138,10 +138,28 @@ self.addEventListener('notificationclick', (event) => {
   if (event.action === 'snooze') {
     const rawSnoozeUrl =
       (data.reminder && data.reminder.snoozeUrl) || data.snoozeUrl || null;
-    const snoozeUrl = resolveSnoozeUrl(rawSnoozeUrl);
+    const snoozeUrl = resolveActionUrl(
+      rawSnoozeUrl,
+      '/api/notifications/action/snooze',
+    );
     if (snoozeUrl) {
       event.waitUntil(
         fetch(snoozeUrl, { method: 'POST' }).catch(() => {})
+      );
+    }
+    return;
+  }
+
+  if (event.action === 'mark_given') {
+    const rawMarkUrl =
+      (data.reminder && data.reminder.markGivenUrl) || data.markGivenUrl || null;
+    const markUrl = resolveActionUrl(
+      rawMarkUrl,
+      '/api/notifications/action/mark-given',
+    );
+    if (markUrl) {
+      event.waitUntil(
+        fetch(markUrl, { method: 'POST' }).catch(() => {})
       );
     }
     return;

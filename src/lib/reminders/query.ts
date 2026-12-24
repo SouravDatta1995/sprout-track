@@ -133,16 +133,23 @@ export async function getBabyReminders(
         familyId,
         active: true,
         deletedAt: null,
-        doseMinTime: { not: null },
+        AND: [
+          { OR: [{ babyId: null }, { babyId }] },
+          { OR: [{ doseMinTime: { not: null } }, { scheduleTimes: { not: null } }] },
+        ],
       },
       orderBy: { name: 'asc' },
       select: {
         id: true,
         name: true,
+        babyId: true,
         isSupplement: true,
         typicalDoseSize: true,
         unitAbbr: true,
         doseMinTime: true,
+        scheduleTimes: true,
+        courseEndDate: true,
+        alertPriority: true,
         active: true,
         deletedAt: true,
       },
@@ -164,18 +171,39 @@ export async function getBabyReminders(
   ]);
 
   const latestDoseByMedicineId = new Map<string, Date | null>();
+  const recentDosesByMedicineId = new Map<string, Date[]>();
   if (medicines.length > 0) {
-    const grouped = await prisma.medicineLog.groupBy({
-      by: ['medicineId'],
-      where: {
-        babyId,
-        medicineId: { in: medicines.map((m) => m.id) },
-        deletedAt: null,
-      },
-      _max: { time: true },
-    });
+    const medIds = medicines.map((m) => m.id);
+    const [grouped, recentLogs] = await Promise.all([
+      prisma.medicineLog.groupBy({
+        by: ['medicineId'],
+        where: {
+          babyId,
+          medicineId: { in: medIds },
+          deletedAt: null,
+        },
+        _max: { time: true },
+      }),
+      medicines.some((m) => Boolean(m.scheduleTimes))
+        ? prisma.medicineLog.findMany({
+            where: {
+              babyId,
+              medicineId: { in: medIds },
+              deletedAt: null,
+              time: { gte: lookback },
+            },
+            orderBy: { time: 'asc' },
+            select: { medicineId: true, time: true },
+          })
+        : Promise.resolve([]),
+    ]);
     for (const row of grouped) {
       latestDoseByMedicineId.set(row.medicineId, row._max.time);
+    }
+    for (const log of recentLogs) {
+      const list = recentDosesByMedicineId.get(log.medicineId) ?? [];
+      list.push(log.time);
+      recentDosesByMedicineId.set(log.medicineId, list);
     }
   }
 
@@ -222,6 +250,7 @@ export async function getBabyReminders(
     medicines: medicines.map((med) => ({
       ...med,
       lastDoseTime: latestDoseByMedicineId.get(med.id) ?? null,
+      recentDoseTimes: recentDosesByMedicineId.get(med.id) ?? [],
     })),
     snoozes,
     now,

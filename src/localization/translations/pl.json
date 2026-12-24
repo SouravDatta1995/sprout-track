@@ -2806,5 +2806,16 @@
   "Failed to save ntfy topic": "Nie udało się zapisać tematu ntfy",
   "Failed to update ntfy topic": "Nie udało się zaktualizować tematu ntfy",
   "Failed to remove ntfy topic": "Nie udało się usunąć tematu ntfy",
-  "Image": "Obraz"
+  "Image": "Obraz",
+  "Course ended": "Kuracja zakończona",
+  "Assigned Baby": "Przypisane dziecko",
+  "All babies (shared)": "Wszystkie dzieci (wspólne)",
+  "Daily Schedule Times": "Codzienne godziny",
+  "Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.": "Opcjonalne stałe godziny dziennie (np. 08:00 i 20:00). Zastępuje minimalny odstęp w przypomnieniach.",
+  "Course End Date": "Data zakończenia kuracji",
+  "Alert Priority": "Priorytet alertu",
+  "Auto (escalate)": "Auto (eskaluj)",
+  "Urgent": "Pilne",
+  "High": "Wysoki",
+  "Low": "Niski"
 }

@@ -52,6 +52,7 @@ export interface NotificationPayload {
     familySlug?: string; // For native deep-link routing to the right family
     route?: string; // Allow-listed target screen, see notifications/routes.ts
     snoozeUrl?: string | null;
+    markGivenUrl?: string | null;
     targetKey?: string;
   };
 }

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useId } from 'react';
 import { medicineFormStyles as styles } from './medicine-form.styles';
 import { MedicineFormData } from './medicine-form.types';
-import { PillBottle, Loader2, AlertCircle, Clock, FileText } from 'lucide-react';
+import { PillBottle, Loader2, AlertCircle, Clock, FileText, Plus, X, Calendar, Bell } from 'lucide-react';
 import { FormPage, FormPageContent, FormPageFooter } from '@/src/components/ui/form-page';
 import { Input } from '@/src/components/ui/input';
 import { Textarea } from '@/src/components/ui/textarea';
@@ -22,6 +22,10 @@ import ContactSelector from './ContactSelector';
 import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
 import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
+import {
+  getCourseEndDateKey,
+  parseScheduleTimes,
+} from '@/src/lib/reminders/schedules';
 
 interface MedicineFormProps {
   isOpen: boolean;
@@ -72,6 +76,40 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   // State for dose minimum time selector
   const [doseTimeValue, setDoseTimeValue] = useState<string>('');
   const [doseTimeUnit, setDoseTimeUnit] = useState<'hours' | 'days'>('hours');
+  const [babies, setBabies] = useState<Array<{ id: string; firstName: string; lastName: string }>>([]);
+  const [scheduleTimeInput, setScheduleTimeInput] = useState<string>('08:00');
+  const [scheduleTimesList, setScheduleTimesList] = useState<string[]>(() =>
+    parseScheduleTimes(medicine?.scheduleTimes),
+  );
+
+  // Fetch family babies once when modal opens for optional per-baby assignment
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    const authToken =
+      typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+    fetch('/api/baby', {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.success && Array.isArray(data.data)) {
+          setBabies(
+            data.data
+              .filter((b: any) => !b.inactive)
+              .map((b: any) => ({
+                id: b.id,
+                firstName: b.firstName,
+                lastName: b.lastName ?? '',
+              })),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
   
   // Helper function to parse doseMinTime from DD:HH:MM or HH:MM format
   const parseDoseMinTime = (doseMinTime: string) => {  
@@ -129,6 +167,10 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         typicalDoseSize: medicine.typicalDoseSize,
         unitAbbr: medicine.unitAbbr || '',
         doseMinTime: medicine.doseMinTime || '',
+        babyId: medicine.babyId ?? null,
+        scheduleTimes: medicine.scheduleTimes ?? null,
+        courseEndDate: getCourseEndDateKey(medicine.courseEndDate),
+        alertPriority: medicine.alertPriority ?? null,
         notes: medicine.notes || '',
         active: medicine.active,
         contactIds: medicine.contacts?.map((c: any) => c.contact.id) || [],
@@ -141,6 +183,10 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
       typicalDoseSize: undefined,
       unitAbbr: '',
       doseMinTime: '',
+      babyId: null,
+      scheduleTimes: null,
+      courseEndDate: null,
+      alertPriority: null,
       notes: '',
       active: true,
       isSupplement,
@@ -157,11 +203,16 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         typicalDoseSize: medicine.typicalDoseSize,
         unitAbbr: medicine.unitAbbr || '',
         doseMinTime: medicine.doseMinTime || '',
+        babyId: medicine.babyId ?? null,
+        scheduleTimes: medicine.scheduleTimes ?? null,
+        courseEndDate: getCourseEndDateKey(medicine.courseEndDate),
+        alertPriority: medicine.alertPriority ?? null,
         notes: medicine.notes || '',
         active: medicine.active,
         contactIds: medicine.contacts?.map((c: any) => c.contact.id) || [],
       };
       setFormData(medicineData);
+      setScheduleTimesList(parseScheduleTimes(medicine.scheduleTimes));
       // Parse the existing doseMinTime for the time selector
       parseDoseMinTime(medicine.doseMinTime || '');
     } else {
@@ -170,11 +221,16 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         typicalDoseSize: undefined,
         unitAbbr: '',
         doseMinTime: '',
+        babyId: null,
+        scheduleTimes: null,
+        courseEndDate: null,
+        alertPriority: null,
         notes: '',
         active: true,
         isSupplement,
         contactIds: [],
       });
+      setScheduleTimesList([]);
       // Reset time selector for new medicine
       setDoseTimeValue('');
       setDoseTimeUnit('hours');
@@ -389,9 +445,14 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
     
     setIsLoading(true);
     
+    const normalizedTimes = parseScheduleTimes(scheduleTimesList);
     // Create a copy of the form data to ensure all fields are included
     const dataToSubmit = {
       ...formData,
+      babyId: formData.babyId || null,
+      scheduleTimes: normalizedTimes.length > 0 ? JSON.stringify(normalizedTimes) : null,
+      courseEndDate: formData.courseEndDate || null,
+      alertPriority: formData.alertPriority ?? null,
       // Explicitly include typicalDoseSize even if it's undefined
       typicalDoseSize: formData.typicalDoseSize,
       // Ensure contactIds has no duplicates
@@ -561,6 +622,143 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
                 </div>
               )}
             </div>}
+
+            {/* Assigned Baby (optional per-baby scoping) */}
+            {babies.length > 0 && (
+              <div className={styles.formGroup}>
+                <Label htmlFor="medicine-baby-id">{t('Assigned Baby')}</Label>
+                <Select
+                  value={formData.babyId || '__all__'}
+                  onValueChange={(value) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      babyId: value === '__all__' ? null : value,
+                    }))
+                  }
+                >
+                  <SelectTrigger id="medicine-baby-id">
+                    <SelectValue placeholder={t('All babies (shared)')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">{t('All babies (shared)')}</SelectItem>
+                    {babies.map((baby) => (
+                      <SelectItem key={baby.id} value={baby.id}>
+                        {baby.firstName} {baby.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Fixed Daily Schedule Times */}
+            <div className={styles.formGroup}>
+              <Label htmlFor="medicine-schedule-time">{t('Daily Schedule Times')}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="medicine-schedule-time"
+                  type="time"
+                  value={scheduleTimeInput}
+                  onChange={(e) => setScheduleTimeInput(e.target.value)}
+                  className="w-36"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const next = parseScheduleTimes([
+                      ...scheduleTimesList,
+                      scheduleTimeInput,
+                    ]);
+                    setScheduleTimesList(next);
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
+                  {t('Add')}
+                </Button>
+              </div>
+              {scheduleTimesList.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {scheduleTimesList.map((hhmm) => (
+                    <span
+                      key={hhmm}
+                      className="inline-flex items-center gap-1 rounded-full bg-teal-50 dark:bg-teal-900/40 px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800"
+                    >
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {hhmm}
+                      <button
+                        type="button"
+                        aria-label={`${t('Remove')} ${hhmm}`}
+                        className="ml-0.5 hover:text-red-600"
+                        onClick={() =>
+                          setScheduleTimesList((prev) =>
+                            prev.filter((tItem) => tItem !== hhmm),
+                          )
+                        }
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-gray-500 mt-1">
+                {t('Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.')}
+              </p>
+            </div>
+
+            {/* Course End Date & Alert Priority */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className={styles.formGroup}>
+                <Label htmlFor="medicine-course-end">
+                  <Calendar className="h-3.5 w-3.5 inline mr-1" aria-hidden="true" />
+                  {t('Course End Date')}
+                </Label>
+                <Input
+                  id="medicine-course-end"
+                  type="date"
+                  value={formData.courseEndDate || ''}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      courseEndDate: e.target.value || null,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className={styles.formGroup}>
+                <Label htmlFor="medicine-alert-priority">
+                  <Bell className="h-3.5 w-3.5 inline mr-1" aria-hidden="true" />
+                  {t('Alert Priority')}
+                </Label>
+                <Select
+                  value={
+                    formData.alertPriority != null
+                      ? String(formData.alertPriority)
+                      : 'auto'
+                  }
+                  onValueChange={(value) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      alertPriority: value === 'auto' ? null : Number(value),
+                    }))
+                  }
+                >
+                  <SelectTrigger id="medicine-alert-priority">
+                    <SelectValue placeholder={t('Auto (escalate)')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t('Auto (escalate)')}</SelectItem>
+                    <SelectItem value="2">{t('Low')}</SelectItem>
+                    <SelectItem value="3">{t('Normal')}</SelectItem>
+                    <SelectItem value="4">{t('High')}</SelectItem>
+                    <SelectItem value="5">{t('Urgent')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
             {/* Active Status */}
             <div className="flex items-center space-x-2 py-2">
