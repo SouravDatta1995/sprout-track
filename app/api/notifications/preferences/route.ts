@@ -255,6 +255,20 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
       );
     }
 
+    if (
+      ntfyEndpointId !== undefined &&
+      ntfyEndpointId !== null &&
+      (typeof ntfyEndpointId !== 'string' || ntfyEndpointId.trim().length === 0)
+    ) {
+      return NextResponse.json<ApiResponse<null>>(
+        {
+          success: false,
+          error: 'ntfyEndpointId must be a non-empty string or null',
+        },
+        { status: 400 }
+      );
+    }
+
     if (subscriptionId && ntfyEndpointId) {
       return NextResponse.json<ApiResponse<null>>(
         {

@@ -11,6 +11,7 @@ describe('actionToken', () => {
 
   beforeEach(() => {
     process.env.NOTIFICATION_ACTION_SECRET = 'test-action-secret-32-bytes-minimum!!';
+    delete process.env.ENC_HASH;
     delete process.env.ENCRYPTION_KEY;
     delete process.env.JWT_SECRET;
   });
@@ -142,8 +143,32 @@ describe('actionToken', () => {
     expect(verifyActionToken<SnoozeTokenPayload>(cardToken, 'snooze')).toBeNull();
   });
 
-  it('falls back to ENCRYPTION_KEY and JWT_SECRET when NOTIFICATION_ACTION_SECRET is unset', () => {
+  it('falls back to ENC_HASH before ENCRYPTION_KEY and JWT_SECRET when NOTIFICATION_ACTION_SECRET is unset', () => {
     delete process.env.NOTIFICATION_ACTION_SECRET;
+    process.env.ENC_HASH = 'fallback-enc-hash';
+
+    const token = signActionToken({
+      action: 'card',
+      label: 'Diaper',
+      kind: 'diaper',
+      elapsedMinutes: 60,
+      targetMinutes: 120,
+      progress: 0.5,
+      state: 'ok',
+      subtitle: '1h ago',
+    });
+
+    expect(verifyActionToken<CardTokenPayload>(token, 'card')?.label).toBe('Diaper');
+
+    // Setting ENCRYPTION_KEY/JWT_SECRET does not override ENC_HASH.
+    process.env.ENCRYPTION_KEY = 'other-encryption-key';
+    process.env.JWT_SECRET = 'other-jwt-secret';
+    expect(verifyActionToken<CardTokenPayload>(token, 'card')?.label).toBe('Diaper');
+  });
+
+  it('falls back to ENCRYPTION_KEY and JWT_SECRET when NOTIFICATION_ACTION_SECRET and ENC_HASH are unset', () => {
+    delete process.env.NOTIFICATION_ACTION_SECRET;
+    delete process.env.ENC_HASH;
     process.env.JWT_SECRET = 'fallback-jwt-secret';
 
     const token = signActionToken({

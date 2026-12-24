@@ -33,6 +33,7 @@ const DEFAULT_TTL_SECONDS = {
 function getActionSecret(): string | null {
   return (
     process.env.NOTIFICATION_ACTION_SECRET ||
+    process.env.ENC_HASH ||
     process.env.ENCRYPTION_KEY ||
     process.env.JWT_SECRET ||
     null
@@ -46,7 +47,7 @@ export function signActionToken(
   const secret = getActionSecret();
   if (!secret) {
     throw new Error(
-      'Missing action token secret: set NOTIFICATION_ACTION_SECRET, ENCRYPTION_KEY, or JWT_SECRET',
+      'Missing action token secret: set NOTIFICATION_ACTION_SECRET, ENC_HASH, ENCRYPTION_KEY, or JWT_SECRET',
     );
   }
 

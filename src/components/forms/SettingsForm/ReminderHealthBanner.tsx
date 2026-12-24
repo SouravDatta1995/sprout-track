@@ -11,6 +11,7 @@ export interface NotificationHealthStatus {
   lastCronRunAt: string | null;
   lastCronSentCount: number | null;
   lastCronError: string | null;
+  hasCronError?: boolean;
   cronStale: boolean;
   publicBaseUrl: string | null;
 }
@@ -45,7 +46,7 @@ export default function ReminderHealthBanner({ health }: ReminderHealthBannerPro
     return null;
   }
 
-  const hasError = Boolean(health.lastCronError);
+  const hasError = Boolean(health.hasCronError ?? health.lastCronError);
   const isHealthy = Boolean(health.lastCronRunAt) && !health.cronStale && !hasError;
   const elapsed = health.lastCronRunAt ? formatElapsed(health.lastCronRunAt) : null;
 

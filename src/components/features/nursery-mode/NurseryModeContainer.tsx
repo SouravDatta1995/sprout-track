@@ -324,9 +324,9 @@ export function NurseryModeContainer() {
 
   // Poll /api/reminders every 30s (plus on visibilitychange) for the active medication strip.
   useEffect(() => {
+    setMedications([]);
     const babyId = selectedBaby?.id;
     if (!babyId || !settings.timers.meds) {
-      setMedications([]);
       return;
     }
 

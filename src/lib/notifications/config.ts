@@ -35,6 +35,7 @@ export interface NotificationHealthStatus {
   lastCronRunAt: string | null;
   lastCronSentCount: number | null;
   lastCronError: string | null;
+  hasCronError?: boolean;
   cronStale: boolean;
   publicBaseUrl: string | null;
 }

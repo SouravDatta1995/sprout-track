@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     ntfyEndpoint: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
+      count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -426,14 +427,58 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
   });
 
   describe('GET /api/notifications/health', () => {
-    it('returns notification health even when web push is disabled', async () => {
+    it('returns caller-scoped ntfyEndpointCount and hides raw lastCronError for non-sysadmin users', async () => {
       const health = {
         webPushEnabled: false,
         vapidConfigured: false,
-        ntfyEndpointCount: 2,
+        ntfyEndpointCount: 9,
         lastCronRunAt: '2026-12-24T01:00:00.000Z',
         lastCronSentCount: 3,
-        lastCronError: null,
+        lastCronError: 'internal db error for tenant-2',
+        cronStale: false,
+        publicBaseUrl: 'https://sprout.example.com',
+      };
+      mocks.getNotificationHealth.mockResolvedValue(health);
+      mocks.prisma.ntfyEndpoint.count.mockResolvedValue(1);
+
+      const req = makeRequest('http://localhost/api/notifications/health');
+      const res = await GET_HEALTH(req);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toEqual({
+        success: true,
+        data: {
+          ...health,
+          ntfyEndpointCount: 1,
+          lastCronError: null,
+          hasCronError: true,
+        },
+      });
+      expect(mocks.prisma.ntfyEndpoint.count).toHaveBeenCalledWith({
+        where: {
+          familyId: 'fam-1',
+          enabled: true,
+          OR: [{ accountId: 'acct-1' }, { caretakerId: 'care-1' }],
+        },
+      });
+    });
+
+    it('returns full raw health diagnostics to sysadmin users', async () => {
+      mocks.authContext = {
+        authenticated: true,
+        familyId: 'fam-1',
+        familySlug: 'smith-family',
+        accountId: 'acct-1',
+        caretakerId: 'care-1',
+        isSysAdmin: true,
+      };
+      const health = {
+        webPushEnabled: false,
+        vapidConfigured: false,
+        ntfyEndpointCount: 9,
+        lastCronRunAt: '2026-12-24T01:00:00.000Z',
+        lastCronSentCount: 3,
+        lastCronError: 'internal db error',
         cronStale: false,
         publicBaseUrl: 'https://sprout.example.com',
       };
@@ -444,6 +489,7 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body).toEqual({ success: true, data: health });
+      expect(mocks.prisma.ntfyEndpoint.count).not.toHaveBeenCalled();
     });
   });
 
@@ -506,6 +552,7 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
   describe('POST /api/notifications/test', () => {
     it('rejects non-owner ntfy target with 403 before baby lookup, config read, or token signing', async () => {
       delete process.env.NOTIFICATION_ACTION_SECRET;
+      delete process.env.ENC_HASH;
       delete process.env.ENCRYPTION_KEY;
       delete process.env.JWT_SECRET;
 
@@ -530,6 +577,7 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
 
     it('rejects missing web target with 404 before baby lookup or config read', async () => {
       delete process.env.NOTIFICATION_ACTION_SECRET;
+      delete process.env.ENC_HASH;
       delete process.env.ENCRYPTION_KEY;
       delete process.env.JWT_SECRET;
 
@@ -585,6 +633,15 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
       expect(babyId).toBe('baby-1');
       expect(opts).toEqual({ publicBaseUrl: 'https://sprout.example.com' });
 
+      expect(payload.icon).toBe('/sprout-128.png');
+      expect(payload.badge).toBe('/sprout-128.png');
+      expect(payload.renotify).toBe(true);
+      expect(typeof payload.timestamp).toBe('number');
+      expect(payload.actions).toEqual([
+        { action: 'log', title: 'Log now' },
+        { action: 'snooze', title: 'Snooze 15m' },
+      ]);
+      expect(payload.body).toContain('**');
       expect(payload.body).toContain('▓');
       expect(payload.body).toContain('75%');
       expect(payload.reminder.progress).toBe(0.75);
@@ -607,7 +664,96 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
       expect(snoozePayload!.babyId).toBe('baby-1');
     });
 
-    it('sends test reminder to owned web push subscription', async () => {
+    it('falls back to NEXT_PUBLIC_APP_URL (trimmed) when config.publicBaseUrl is absent', async () => {
+      mocks.getNotificationConfig.mockResolvedValue({
+        id: 'cfg-1',
+        enabled: false,
+        publicBaseUrl: null,
+      });
+      process.env.NEXT_PUBLIC_APP_URL = 'https://env.example.com///';
+      mocks.prisma.ntfyEndpoint.findUnique.mockResolvedValue({
+        id: 'ep-1',
+        familyId: 'fam-1',
+        accountId: 'acct-1',
+        caretakerId: 'care-1',
+        serverUrl: 'https://ntfy.sh',
+        topic: 'topic-1',
+        authToken: null,
+        includeImage: true,
+      });
+      mocks.prisma.baby.findFirst.mockResolvedValue({
+        id: 'baby-1',
+        familyId: 'fam-1',
+        firstName: 'Mia',
+        deletedAt: null,
+        family: { slug: 'smith-family' },
+      });
+      mocks.sendNtfyWithLogging.mockResolvedValue({ success: true, httpStatus: 200 });
+
+      const req = makeRequest('http://localhost/api/notifications/test', {
+        method: 'POST',
+        body: { channel: 'ntfy', targetId: 'ep-1' },
+      });
+      const res = await POST_TEST(req);
+      expect(res.status).toBe(200);
+      expect(mocks.sendNtfyWithLogging.mock.calls[0][5]).toEqual({
+        publicBaseUrl: 'https://env.example.com',
+      });
+    });
+
+    it('omits snoozeUrl and snooze action when the family has no baby', async () => {
+      mocks.prisma.ntfyEndpoint.findUnique.mockResolvedValue({
+        id: 'ep-1',
+        familyId: 'fam-1',
+        accountId: 'acct-1',
+        caretakerId: 'care-1',
+        serverUrl: 'https://ntfy.sh',
+        topic: 'topic-1',
+        authToken: null,
+        includeImage: true,
+      });
+      mocks.prisma.baby.findFirst.mockResolvedValue(null);
+      mocks.sendNtfyWithLogging.mockResolvedValue({ success: true, httpStatus: 200 });
+
+      const req = makeRequest('http://localhost/api/notifications/test', {
+        method: 'POST',
+        body: { channel: 'ntfy', targetId: 'ep-1' },
+      });
+      const res = await POST_TEST(req);
+      expect(res.status).toBe(200);
+      const payload = mocks.sendNtfyWithLogging.mock.calls[0][1];
+      expect(payload.reminder.snoozeUrl).toBeUndefined();
+      expect(payload.actions).toEqual([{ action: 'log', title: 'Log now' }]);
+    });
+
+    it('returns 503 for web push test when Web Push is globally disabled', async () => {
+      mocks.isNotificationsEnabled.mockResolvedValue(false);
+      mocks.prisma.pushSubscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        familyId: 'fam-1',
+        accountId: 'acct-1',
+        caretakerId: 'care-1',
+        endpoint: 'https://push.example.com/sub-1',
+        p256dh: 'p256dh-key',
+        auth: 'auth-key',
+      });
+
+      const req = makeRequest('http://localhost/api/notifications/test', {
+        method: 'POST',
+        body: { channel: 'web', targetId: 'sub-1' },
+      });
+      const res = await POST_TEST(req);
+      expect(res.status).toBe(503);
+      const body = await res.json();
+      expect(body).toEqual({
+        success: false,
+        error: 'Push notifications are disabled',
+      });
+      expect(mocks.sendNotificationWithLogging).not.toHaveBeenCalled();
+    });
+
+    it('sends test reminder with plain-text body, valid icon/badge, and actions to owned web push subscription', async () => {
+      mocks.isNotificationsEnabled.mockResolvedValue(true);
       mocks.prisma.pushSubscription.findUnique.mockResolvedValue({
         id: 'sub-1',
         familyId: 'fam-1',
@@ -643,6 +789,17 @@ describe('ntfy, health, test, reminders, and cron APIs', () => {
         httpStatus: 500,
       });
       expect(mocks.sendNotificationWithLogging).toHaveBeenCalledTimes(1);
+      const payload = mocks.sendNotificationWithLogging.mock.calls[0][2];
+      expect(payload.icon).toBe('/sprout-128.png');
+      expect(payload.badge).toBe('/sprout-128.png');
+      expect(payload.renotify).toBe(true);
+      expect(typeof payload.timestamp).toBe('number');
+      expect(payload.body).not.toContain('**');
+      expect(payload.body).toContain('▓');
+      expect(payload.actions).toEqual([
+        { action: 'log', title: 'Log now' },
+        { action: 'snooze', title: 'Snooze 15m' },
+      ]);
     });
   });
 

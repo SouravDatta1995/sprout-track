@@ -3,7 +3,7 @@ import { NotificationEventType } from '@prisma/client';
 import prisma from '../../db';
 import { withAuthContext, AuthResult } from '../../utils/auth';
 import { signActionToken } from '@/src/lib/notifications/actionToken';
-import { getNotificationConfig } from '@/src/lib/notifications/config';
+import { getNotificationConfig, isNotificationsEnabled } from '@/src/lib/notifications/config';
 import {
   sendNtfyWithLogging,
   type NtfyNotificationPayload,
@@ -128,6 +128,13 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
           { status: 403 },
         );
       }
+
+      if (!(await isNotificationsEnabled())) {
+        return NextResponse.json(
+          { success: false, error: 'Push notifications are disabled' },
+          { status: 503 },
+        );
+      }
     }
 
     let baby: {
@@ -185,7 +192,9 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       : '/';
 
     const config = await getNotificationConfig();
-    const publicBaseUrl = config?.publicBaseUrl ?? null;
+    const publicBaseUrl =
+      (config?.publicBaseUrl || process.env.NEXT_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '') ||
+      null;
 
     const cardToken = signActionToken({
       action: 'card',
@@ -199,25 +208,41 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     });
     const cardPath = `/api/notifications/card/${encodeURIComponent(cardToken)}`;
 
-    const snoozeToken = signActionToken({
-      action: 'snooze',
-      familyId,
-      babyId: targetBabyId,
-      targetKey: 'feed',
-      ownerKey,
-      accountId: accountId ?? null,
-      caretakerId: caretakerId ?? null,
-      minutes: 15,
-    });
-    const snoozePath = `/api/notifications/action/snooze?token=${encodeURIComponent(snoozeToken)}`;
+    let snoozeUrl: string | null = null;
+    if (baby) {
+      const snoozeToken = signActionToken({
+        action: 'snooze',
+        familyId,
+        babyId: baby.id,
+        targetKey: 'feed',
+        ownerKey,
+        accountId: accountId ?? null,
+        caretakerId: caretakerId ?? null,
+        minutes: 15,
+      });
+      snoozeUrl = `/api/notifications/action/snooze?token=${encodeURIComponent(snoozeToken)}`;
+    }
 
     const bar = renderUnicodeBar(0.75);
+    const headline = `${babyName} · Feed in 45m`;
+    const messageBody =
+      channel === 'web' ? `${headline}\n${bar}` : `**${headline}**\n${bar}`;
+
+    const actions: Array<{ action: string; title: string }> = [
+      { action: 'log', title: 'Log now' },
+      ...(snoozeUrl ? [{ action: 'snooze', title: 'Snooze 15m' }] : []),
+    ];
+
     const payload: NtfyNotificationPayload = {
       title: `Test Reminder — ${babyName} Feed approaching`,
-      body: `**${babyName} · Feed in 45m**\n${bar}`,
-      icon: '/icons/icon-192x192.png',
+      body: messageBody,
+      icon: '/sprout-128.png',
+      badge: '/sprout-128.png',
       image: cardPath,
       tag: `test-reminder-${targetBabyId}`,
+      renotify: true,
+      timestamp: Date.now(),
+      actions,
       data: {
         eventType: NotificationEventType.FEED_TIMER_EXPIRED,
         babyId: targetBabyId,
@@ -235,7 +260,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
         remainingMinutes: 45,
         label: 'Feed',
         openUrl,
-        snoozeUrl: snoozePath,
+        ...(snoozeUrl ? { snoozeUrl } : {}),
       },
     };
 

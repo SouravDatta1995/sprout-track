@@ -269,6 +269,27 @@ describe('preferences ntfy channel isolation', () => {
     expect(res.status).toBe(400);
   });
 
+  it('PUT rejects empty, whitespace, or non-string ntfyEndpointId with 400', async () => {
+    for (const invalidId of ['', '   ', 123, { id: 'ep-1' }, true]) {
+      const res = await PUT(
+        makeRequest('http://localhost/api/notifications/preferences', {
+          method: 'PUT',
+          body: {
+            ntfyEndpointId: invalidId,
+            babyId: 'baby-1',
+            eventType: NotificationEventType.FEED_TIMER_EXPIRED,
+          },
+        }),
+      );
+
+      expect(res.status).toBe(400);
+    }
+
+    expect(mocks.prisma.ntfyEndpoint.findUnique).not.toHaveBeenCalled();
+    expect(mocks.prisma.notificationPreference.create).not.toHaveBeenCalled();
+    expect(mocks.prisma.notificationPreference.update).not.toHaveBeenCalled();
+  });
+
   it('PUT with subscriptionId still returns 503 when Web Push is disabled', async () => {
     mocks.isNotificationsEnabled.mockResolvedValue(false);
 

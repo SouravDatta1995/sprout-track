@@ -592,7 +592,7 @@ export default function NotificationSettings({
           <div className="space-y-2">
             {subscriptions.map((subscription) => {
               const isTesting = testingKey === `web:${subscription.id}`;
-              const canTestWeb = Boolean(health?.vapidConfigured || webPushEnabled);
+              const canTestWeb = webPushEnabled;
               return (
                 <Card key={subscription.id}>
                   <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3">
