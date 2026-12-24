@@ -13,6 +13,8 @@ import {
   validateFoodItemInputs,
   type FoodLogItem,
 } from '@/src/utils/foodLogUtils';
+import { resetTimerNotificationState } from '@/src/lib/notifications/activityHook';
+import { foodCountsForTimer, parseFeedTimerTypes } from '@/src/utils/feedTimerConfig';
 
 // Joined food fields returned with every food log
 const foodInclude = {
@@ -197,6 +199,10 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       },
       include: foodInclude,
     });
+
+    if (foodCountsForTimer(parseFeedTimerTypes(baby.feedTimerTypes))) {
+      resetTimerNotificationState(foodLog.babyId, 'feed').catch(console.error);
+    }
 
     const catalog = await loadCatalogMap(
       userFamilyId,

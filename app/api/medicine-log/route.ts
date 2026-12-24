@@ -60,7 +60,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     // Notify subscribers about activity creation (non-blocking)
     const activityType = medicine?.isSupplement ? 'supplement' : 'medicine';
     notifyActivityCreated(medicineLog.babyId, activityType, { accountId: authContext.accountId, caretakerId: authContext.caretakerId }, { medicineId: body.medicineId, medicineName: medicine?.name }).catch(console.error);
-    resetTimerNotificationState(medicineLog.babyId, 'medicine').catch(console.error);
+    resetTimerNotificationState(medicineLog.babyId, 'medicine', { medicineId: body.medicineId }).catch(console.error);
 
     return NextResponse.json<ApiResponse<MedicineLogResponse>>({
       success: true,

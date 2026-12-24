@@ -2,6 +2,7 @@ import * as webPush from 'web-push';
 import prisma from '../../../app/api/db';
 import { NotificationEventType } from '@prisma/client';
 import { getDecryptedNotificationConfig, isWebPushInitialized, setWebPushInitialized } from './config';
+import type { ReminderPayloadMeta } from './ntfyPush';
 
 /**
  * Initialize web-push with VAPID credentials from database
@@ -36,7 +37,13 @@ export interface NotificationPayload {
   body: string;
   icon?: string;
   badge?: string;
+  image?: string;
   tag?: string; // For deduplication - same tag replaces previous notification
+  renotify?: boolean;
+  requireInteraction?: boolean;
+  actions?: Array<{ action: string; title: string }>;
+  timestamp?: number;
+  reminder?: ReminderPayloadMeta;
   data?: {
     eventType: NotificationEventType;
     babyId: string;
@@ -44,6 +51,8 @@ export interface NotificationPayload {
     url?: string; // For deep linking
     familySlug?: string; // For native deep-link routing to the right family
     route?: string; // Allow-listed target screen, see notifications/routes.ts
+    snoozeUrl?: string | null;
+    targetKey?: string;
   };
 }
 
