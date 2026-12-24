@@ -1,4 +1,5 @@
 import type { LatestStatusData } from '@/src/components/Timeline/types';
+import type { ReminderState } from '@/src/lib/reminders/status';
 import type { DiaperTimerBaby, FeedTimerBaby } from '@/src/utils/nursery/timerBlocks';
 import type { IconName } from '../icons';
 
@@ -34,4 +35,8 @@ export interface TimerBlockProps {
   readonly ariaLabel: string;
   readonly iconColor: string;
   readonly iconShape: 'circle' | 'square';
+  /** Optional completion ratio (0..1+) rendered as a thin progress bar at the bottom edge. */
+  readonly progress?: number;
+  /** Semantic reminder state controlling the progress bar's low-light color. */
+  readonly reminderState?: ReminderState;
 }

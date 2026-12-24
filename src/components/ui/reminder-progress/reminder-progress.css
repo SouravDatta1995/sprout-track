@@ -1,0 +1,126 @@
+/* Shared calm, modern reminder progress track and bar styles */
+
+.reminder-progress-track {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: rgba(15, 23, 42, 0.08);
+}
+
+.reminder-progress-track--sm {
+  height: 4px;
+}
+
+.reminder-progress-track--md {
+  height: 5px;
+}
+
+.reminder-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 300ms ease, background-color 200ms ease;
+}
+
+/* Light mode semantic tokens */
+.reminder-progress-fill--ok {
+  background-color: #0d9488; /* calm teal */
+}
+
+.reminder-progress-fill--approaching {
+  background-color: #d97706; /* soft amber */
+}
+
+.reminder-progress-fill--due {
+  background-color: #ea580c; /* warm coral */
+}
+
+.reminder-progress-fill--overdue {
+  background-color: #e11d48; /* soft rose */
+}
+
+.reminder-progress-fill--active {
+  background-color: #0d9488;
+  animation: reminder-progress-pulse 2.2s ease-in-out infinite;
+}
+
+.reminder-progress-fill--none {
+  background-color: rgba(148, 163, 184, 0.45);
+}
+
+/* Dark mode semantic tokens */
+.dark .reminder-progress-track {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark .reminder-progress-fill--ok {
+  background-color: #2dd4bf;
+}
+
+.dark .reminder-progress-fill--approaching {
+  background-color: #fbbf24;
+}
+
+.dark .reminder-progress-fill--due {
+  background-color: #fb923c;
+}
+
+.dark .reminder-progress-fill--overdue {
+  background-color: #fb7185;
+}
+
+.dark .reminder-progress-fill--active {
+  background-color: #2dd4bf;
+}
+
+.dark .reminder-progress-fill--none {
+  background-color: rgba(148, 163, 184, 0.35);
+}
+
+/* Nursery Mode dark-room muted low-glare tokens */
+.reminder-progress-track--nursery {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.reminder-progress-track--nursery .reminder-progress-fill--ok {
+  background-color: #2f8f85;
+}
+
+.reminder-progress-track--nursery .reminder-progress-fill--approaching {
+  background-color: #c48a3a;
+}
+
+.reminder-progress-track--nursery .reminder-progress-fill--due {
+  background-color: #c96a4b;
+}
+
+.reminder-progress-track--nursery .reminder-progress-fill--overdue {
+  background-color: #be5668;
+}
+
+.reminder-progress-track--nursery .reminder-progress-fill--active {
+  background-color: #2f8f85;
+}
+
+.reminder-progress-track--nursery .reminder-progress-fill--none {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+@keyframes reminder-progress-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reminder-progress-fill {
+    transition: none;
+  }
+  .reminder-progress-fill--active {
+    animation: none;
+  }
+}

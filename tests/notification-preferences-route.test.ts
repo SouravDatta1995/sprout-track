@@ -41,6 +41,7 @@ describe('buildPreferencesWhere', () => {
       OR: [
         { familyId: 'fam1', OR: [{ caretakerId: 'care1' }] },
         { familyId: null, subscription: { familyId: 'fam1', OR: [{ caretakerId: 'care1' }] } },
+        { ntfyEndpoint: { familyId: 'fam1', OR: [{ caretakerId: 'care1' }] } },
       ],
     });
   });
@@ -97,7 +98,7 @@ describe('nativeOwnerFromAuthContext', () => {
 });
 
 describe('buildNativePreferenceFindWhere', () => {
-  it('always scopes to subscriptionId: null so it can never match a web-owned row', () => {
+  it('always scopes to subscriptionId: null and ntfyEndpointId: null so it can never match web or ntfy rows', () => {
     const where = buildNativePreferenceFindWhere({
       familyId: 'fam1',
       babyId: 'baby1',
@@ -106,8 +107,10 @@ describe('buildNativePreferenceFindWhere', () => {
       accountId: null,
     });
     expect(where.subscriptionId).toBeNull();
+    expect(where.ntfyEndpointId).toBeNull();
     expect(where).toEqual({
       subscriptionId: null,
+      ntfyEndpointId: null,
       familyId: 'fam1',
       babyId: 'baby1',
       eventType: NotificationEventType.ACTIVITY_CREATED,

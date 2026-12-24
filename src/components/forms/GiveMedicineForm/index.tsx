@@ -36,6 +36,7 @@ interface GiveMedicineFormProps {
   refreshData?: () => void;
   activity?: any;
   isSupplement?: boolean;
+  initialMedicineId?: string;
 }
 
 /**
@@ -53,6 +54,7 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
   refreshData,
   activity,
   isSupplement = false,
+  initialMedicineId,
 }) => {
 
   const { t } = useLocalization();
@@ -62,6 +64,7 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
   const { showToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
+  const [resolvedIsSupplement, setResolvedIsSupplement] = useState(isSupplement);
   const [error, setError] = useState<string | null>(null);
   const [medicines, setMedicines] = useState<MedicineWithContacts[]>([]);
   const [units, setUnits] = useState<{unitAbbr: string, unitName: string}[]>([]);
@@ -160,6 +163,9 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      let cancelled = false;
+      setResolvedIsSupplement(isSupplement);
+
       const fetchData = async () => {
         setIsFetching(true);
         setError(null);
@@ -170,30 +176,68 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
           if (!medicinesResponse.ok) throw new Error('Failed to load medicines');
           const medicinesData = await medicinesResponse.json();
           if (medicinesData.success) {
-            setMedicines(medicinesData.data);
-            if (activity?.medicineId) {
-              const currentMedicine = medicinesData.data.find((m: MedicineWithContacts) => m.id === activity.medicineId);
-              setSelectedMedicine(currentMedicine || null);
+            let list: MedicineWithContacts[] = medicinesData.data;
+            let effectiveIsSupplement = isSupplement;
+            const targetId = activity?.medicineId || initialMedicineId;
+
+            if (targetId && !activity && !list.some((m) => m.id === targetId)) {
+              const fallbackRes = await fetch(`/api/medicine?active=true&isSupplement=${!isSupplement}`, fetchOptions);
+              if (fallbackRes.ok) {
+                const fallbackData = await fallbackRes.json();
+                if (fallbackData.success && Array.isArray(fallbackData.data) && fallbackData.data.some((m: MedicineWithContacts) => m.id === targetId)) {
+                  list = fallbackData.data;
+                  effectiveIsSupplement = !isSupplement;
+                }
+              }
             }
-          } else {
+
+            if (cancelled) return;
+            setMedicines(list);
+            setResolvedIsSupplement(effectiveIsSupplement);
+
+            if (activity?.medicineId) {
+              const currentMedicine = list.find((m) => m.id === activity.medicineId);
+              setSelectedMedicine(currentMedicine || null);
+            } else if (initialMedicineId) {
+              const presetMedicine = list.find((m) => m.id === initialMedicineId);
+              if (presetMedicine) {
+                setSelectedMedicine(presetMedicine);
+                setFormData(prev => ({
+                  ...prev,
+                  medicineId: presetMedicine.id,
+                  unitAbbr: presetMedicine.unitAbbr || prev.unitAbbr,
+                  doseAmount: presetMedicine.typicalDoseSize || prev.doseAmount,
+                }));
+              }
+            }
+          } else if (!cancelled) {
             setError(medicinesData.error || 'Failed to load medicines');
           }
 
           const unitsResponse = await fetch('/api/units?activityType=medicine', fetchOptions);
           if (!unitsResponse.ok) throw new Error('Failed to load units');
           const unitsData = await unitsResponse.json();
-          if (unitsData.success) setUnits(unitsData.data);
-          else setError(unitsData.error || 'Failed to load units');
+          if (!cancelled) {
+            if (unitsData.success) setUnits(unitsData.data);
+            else setError(unitsData.error || 'Failed to load units');
+          }
 
         } catch (err) {
-          setError(err instanceof Error ? err.message : 'An unknown error occurred.');
+          if (!cancelled) {
+            setError(err instanceof Error ? err.message : 'An unknown error occurred.');
+          }
         } finally {
-          setIsFetching(false);
+          if (!cancelled) {
+            setIsFetching(false);
+          }
         }
       };
       fetchData();
+      return () => {
+        cancelled = true;
+      };
     }
-  }, [isOpen, activity]);
+  }, [isOpen, activity, isSupplement, initialMedicineId]);
   
   const handleDateTimeChange = (date: Date) => {  
 
@@ -255,7 +299,7 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
   
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
-    if (!formData.medicineId) newErrors.medicineId = isSupplement ? t('Please select a supplement') : t('Please select a medicine');
+    if (!formData.medicineId) newErrors.medicineId = resolvedIsSupplement ? t('Please select a supplement') : t('Please select a medicine');
     if (!formData.time) newErrors.time = t('Please select a time');
     if (formData.doseAmount < 0) newErrors.doseAmount = t('Dose cannot be negative');
     if (formData.doseAmount > 0 && !formData.unitAbbr) newErrors.unitAbbr = t('Please select a unit');
@@ -356,8 +400,8 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
     <FormPage
       isOpen={isOpen}
       onClose={onClose}
-      title={activity ? (isSupplement ? t('Edit Supplement Log') : t('Edit Medicine Log')) : (isSupplement ? t('Give Supplement') : t('Give Medicine'))}
-      description={activity ? (isSupplement ? t('Update supplement administration details') : t('Update medicine administration details')) : (isSupplement ? t('Record supplement administration') : t('Record medicine administration'))}
+      title={activity ? (resolvedIsSupplement ? t('Edit Supplement Log') : t('Edit Medicine Log')) : (resolvedIsSupplement ? t('Give Supplement') : t('Give Medicine'))}
+      description={activity ? (resolvedIsSupplement ? t('Update supplement administration details') : t('Update medicine administration details')) : (resolvedIsSupplement ? t('Record supplement administration') : t('Record medicine administration'))}
     >
       <form id="give-medicine-form" onSubmit={handleSubmit} className="h-full flex flex-col">
         <FormPageContent>
@@ -376,16 +420,16 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
               )}
               
               <div>
-                <Label htmlFor="medicine">{isSupplement ? t('Supplement') : t('Medicine')}</Label>
+                <Label htmlFor="medicine">{resolvedIsSupplement ? t('Supplement') : t('Medicine')}</Label>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="w-full justify-between" aria-invalid={errors.medicineId ? true : undefined} aria-describedby={errors.medicineId ? `${formId}-medicineId-error` : undefined}>
-                      {selectedMedicine ? selectedMedicine.name : (isSupplement ? t('Select a supplement') : t('Select a medicine'))}
+                      {selectedMedicine ? selectedMedicine.name : (resolvedIsSupplement ? t('Select a supplement') : t('Select a medicine'))}
                       <ChevronDown className="ml-2 h-4 w-4" aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-56">
-                    <DropdownMenuLabel>{isSupplement ? t('Available Supplements') : t('Available Medicines')}</DropdownMenuLabel>
+                    <DropdownMenuLabel>{resolvedIsSupplement ? t('Available Supplements') : t('Available Medicines')}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {medicines.map(med => (
                       <DropdownMenuItem key={med.id} onSelect={() => handleMedicineChange(med.id)}>

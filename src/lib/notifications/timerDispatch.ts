@@ -1,26 +1,31 @@
 import { NotificationEventType } from '@prisma/client';
 import { NotificationPayload, sendNotificationWithLogging } from './push';
 import { sendToDeviceTokens } from './nativePush';
+import { NtfyEndpointTarget, sendNtfyWithLogging } from './ntfyPush';
 import { nativeOwnerKey, PreferenceOwner } from './preferenceOwner';
 
 /**
- * Fires both notification channels for one timer preference row.
+ * Fires notification channels for one timer preference row.
  *
- * The two channels are independent and neither may block the other. Web push
- * used to be awaited unguarded with the native dispatch below it, so a rejected
- * web send - VAPID keys absent, undecryptable or malformed - skipped the native
- * send entirely. Because the caller rolls `lastTimerNotifiedAt` back when this
- * throws, every subsequent cron pass retried and failed identically: the app
- * never received another timer notification, and the only trace was a line in
- * the cron log.
+ * When `ntfyEndpoint` is present the row is strictly ntfy-only: we send to
+ * ntfy and return without fanning out to Web Push or FCM/APNs.
  *
- * The web send is still awaited (this runs in a cron, and the caller counts
- * completed notifications) but its failure is contained here. `activityHook`
- * deliberately does NOT share this helper: it runs on the activity-creation
- * request path and must not await either transport.
+ * For non-ntfy rows, web push and native push are independent and neither may
+ * block the other. Web push used to be awaited unguarded with the native
+ * dispatch below it, so a rejected web send - VAPID keys absent, undecryptable
+ * or malformed - skipped the native send entirely. Because the caller rolls
+ * reminder state back when this throws, every subsequent cron pass retried and
+ * failed identically: the app never received another timer notification, and
+ * the only trace was a line in the cron log.
+ *
+ * The web and ntfy sends are awaited (this runs in a cron, and the caller
+ * counts completed notifications) but their failures are contained here.
+ * `activityHook` deliberately does NOT share this helper: it runs on the
+ * activity-creation request path and must not await any transport.
  */
 export interface TimerDispatchDeps {
   sendWeb: typeof sendNotificationWithLogging;
+  sendNtfy: typeof sendNtfyWithLogging;
   sendNative: typeof sendToDeviceTokens;
 }
 
@@ -31,6 +36,9 @@ export interface TimerDispatchArgs {
     p256dh: string;
     auth: string;
   } | null;
+  ntfyEndpoint?: NtfyEndpointTarget | null;
+  webPushEnabled?: boolean;
+  publicBaseUrl?: string | null;
   payload: NotificationPayload;
   eventType: NotificationEventType;
   activityType: string | null;
@@ -41,18 +49,47 @@ export interface TimerDispatchArgs {
   nativeSent: Set<string>;
 }
 
+export interface TimerDispatchResult {
+  delivered: boolean;
+  retryableFailure: boolean;
+}
+
 export async function dispatchTimerPush(
   args: TimerDispatchArgs,
   depsOverride?: Partial<TimerDispatchDeps>
-): Promise<void> {
+): Promise<TimerDispatchResult | void> {
   const deps: TimerDispatchDeps = {
     sendWeb: sendNotificationWithLogging,
+    sendNtfy: sendNtfyWithLogging,
     sendNative: sendToDeviceTokens,
     ...depsOverride,
   };
 
-  // Web push: unchanged, still requires a real subscription (endpoint/keys).
-  if (args.subscription) {
+  // ntfy preference rows are strictly ntfy-only: never fan out to Web Push or FCM/APNs.
+  if (args.ntfyEndpoint) {
+    try {
+      const result = await deps.sendNtfy(
+        args.ntfyEndpoint,
+        args.payload,
+        args.eventType,
+        args.activityType,
+        args.babyId,
+        { publicBaseUrl: args.publicBaseUrl },
+      );
+      if (result?.success) {
+        return { delivered: true, retryableFailure: false };
+      }
+      const status = result?.httpStatus;
+      const retryableFailure = !status || status >= 500 || status === 429;
+      return { delivered: false, retryableFailure };
+    } catch (error) {
+      console.error('[TimerCheck] ntfy push failed:', error);
+      return { delivered: false, retryableFailure: true };
+    }
+  }
+
+  // Web push: requires a real subscription (endpoint/keys) and Web Push enabled.
+  if (args.subscription && args.webPushEnabled !== false) {
     try {
       await deps.sendWeb(
         args.subscription.id,

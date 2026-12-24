@@ -849,7 +849,7 @@ async function handlePost(req: NextRequest, ctx: ApiKeyContext, routeContext: an
           data: { time, doseAmount: doseAmount.value, unitAbbr: unitAbbr || medicine.unitAbbr || null, notes: notes || null, medicineId: medicine.id, babyId, caretakerId, familyId },
         });
         notifyActivityCreated(babyId, 'medicine', { caretakerId }, { medicineId: medicine.id, medicineName: medicine.name }).catch(console.error);
-        resetTimerNotificationState(babyId, 'medicine').catch(console.error);
+        resetTimerNotificationState(babyId, 'medicine', { medicineId: medicine.id }).catch(console.error);
         return hookSuccess({ activityType: 'medicine', id: result.id, time: result.time.toISOString(), details: { medicineName: medicine.name, doseAmount: result.doseAmount, unitAbbr: result.unitAbbr, notes: result.notes } }, { familyId, babyId }, rl.headers);
       }
 
@@ -893,7 +893,7 @@ async function handlePost(req: NextRequest, ctx: ApiKeyContext, routeContext: an
           data: { time, doseAmount: supplementDoseAmount.value, unitAbbr: unitAbbr || supplement.unitAbbr || null, notes: notes || null, medicineId: supplement.id, babyId, caretakerId, familyId },
         });
         notifyActivityCreated(babyId, 'supplement', { caretakerId }, { medicineId: supplement.id, medicineName: supplement.name }).catch(console.error);
-        resetTimerNotificationState(babyId, 'medicine').catch(console.error);
+        resetTimerNotificationState(babyId, 'medicine', { medicineId: supplement.id }).catch(console.error);
         return hookSuccess({ activityType: 'supplement', id: result.id, time: result.time.toISOString(), details: { supplementName: supplement.name, doseAmount: result.doseAmount, unitAbbr: result.unitAbbr, notes: result.notes } }, { familyId, babyId }, rl.headers);
       }
 

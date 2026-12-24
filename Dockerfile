@@ -11,9 +11,10 @@ ARG DATABASE_PROVIDER=sqlite
 # - dcron: notification cron jobs
 # - curl: healthcheck
 # - postgresql-client: pg_isready for PostgreSQL healthchecks
+# - fontconfig font-dejavu: fonts for sharp/librsvg PNG progress card rendering
 # - python3 make g++: build tools for better-sqlite3 native module
 RUN apk add --no-cache tzdata openssl dcron curl postgresql-client \
-    python3 make g++
+    fontconfig font-dejavu python3 make g++
 
 # Set working directory
 WORKDIR /app

@@ -7,11 +7,11 @@
  */
 
 import type { ReactElement } from 'react';
-import { Moon, Sun, LampWallDown, Image, Star, Pause, Play, Square, ArrowLeftRight, ArrowLeft, ArrowRight, Apple, Icon as LucideLabIcon } from 'lucide-react';
+import { Moon, Sun, LampWallDown, Image, Star, Pause, Play, Square, ArrowLeftRight, ArrowLeft, ArrowRight, Apple, Pill, Icon as LucideLabIcon } from 'lucide-react';
 import { diaper, bottleBaby } from '@lucide/lab';
 
 export type IconName =
-  | 'bottle' | 'pump' | 'diaper' | 'moon' | 'sun' | 'image' | 'star' | 'food'
+  | 'bottle' | 'pump' | 'diaper' | 'moon' | 'sun' | 'image' | 'star' | 'food' | 'pill'
   | 'switch' | 'pause' | 'resume' | 'stop' | 'resumeLeft' | 'resumeRight';
 
 export function Icon({ n, s = 24 }: { n: IconName; s?: number }): ReactElement {
@@ -33,6 +33,8 @@ export function Icon({ n, s = 24 }: { n: IconName; s?: number }): ReactElement {
       return <Star {...shared} />;
     case 'food':
       return <Apple {...shared} />;
+    case 'pill':
+      return <Pill {...shared} />;
     case 'switch':
       return <ArrowLeftRight {...shared} />;
     case 'pause':

@@ -1,5 +1,9 @@
 import prisma from '../../../app/api/db';
-import { isNotificationsEnabled, getNotificationConfig } from './config';
+import {
+  isNotificationsEnabled,
+  isAnyReminderChannelEnabled,
+  getNotificationConfig,
+} from './config';
 
 /**
  * Cleanup failed push subscriptions
@@ -7,9 +11,9 @@ import { isNotificationsEnabled, getNotificationConfig } from './config';
  * @returns Number of subscriptions deleted
  */
 export async function cleanupFailedSubscriptions(): Promise<number> {
-  // Check if notifications are enabled
+  // Check if Web Push notifications are enabled
   if (!(await isNotificationsEnabled())) {
-    console.log('[Cleanup] Notifications disabled, skipping subscription cleanup');
+    console.log('[Cleanup] Web Push disabled, skipping subscription cleanup');
     return 0; // No-op if disabled
   }
 
@@ -53,16 +57,17 @@ export async function cleanupFailedSubscriptions(): Promise<number> {
 
 /**
  * Cleanup old notification logs
- * Deletes logs older than the retention period (default 30 days)
+ * Deletes logs older than the retention period (default 30 days), including
+ * ntfy delivery logs where subscriptionId is null.
  * @param retentionDays - Number of days to retain logs (default: 30)
  * @returns Number of logs deleted
  */
 export async function cleanupOldNotificationLogs(
   retentionDays: number = 30
 ): Promise<number> {
-  // Check if notifications are enabled
-  if (!(await isNotificationsEnabled())) {
-    console.log('[Cleanup] Notifications disabled, skipping log cleanup');
+  // Check if any reminder/notification channel is enabled
+  if (!(await isAnyReminderChannelEnabled())) {
+    console.log('[Cleanup] All notification channels disabled, skipping log cleanup');
     return 0; // No-op if disabled
   }
 
@@ -72,7 +77,7 @@ export async function cleanupOldNotificationLogs(
     cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
     console.log(`[Cleanup] Deleting logs older than ${cutoffDate.toISOString()}`);
 
-    // First, count how many will be deleted
+    // Filter only by createdAt so both Web Push and ntfy (subscriptionId: null) logs are cleaned
     const countToDelete = await prisma.notificationLog.count({
       where: {
         createdAt: {
@@ -121,9 +126,9 @@ export interface CleanupResult {
  * @returns Summary of cleanup operations
  */
 export async function runCleanup(): Promise<CleanupResult> {
-  // Check if notifications are enabled
-  if (!(await isNotificationsEnabled())) {
-    console.log('[Cleanup] Notifications disabled, skipping cleanup');
+  // Check if any notification channel (Web Push or ntfy) is enabled
+  if (!(await isAnyReminderChannelEnabled())) {
+    console.log('[Cleanup] All notification channels disabled, skipping cleanup');
     return {
       subscriptionsCleaned: 0,
       logsCleaned: 0,

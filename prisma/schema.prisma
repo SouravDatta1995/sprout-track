@@ -168,6 +168,8 @@ model Account {
   pushSubscriptions PushSubscription[]
   deviceTokens DeviceToken[]
   notificationPreferences NotificationPreference[]
+  ntfyEndpoints NtfyEndpoint[]
+  reminderSnoozes ReminderSnooze[]
   redeemedGiftCodes GiftCode[]
 
   @@index([email])
@@ -214,6 +216,8 @@ model Family {
   pushSubscriptions PushSubscription[]
   deviceTokens   DeviceToken[]
   notificationPreferences NotificationPreference[]
+  ntfyEndpoints  NtfyEndpoint[]
+  reminderSnoozes ReminderSnooze[]
   breastMilkAdjustments BreastMilkAdjustment[]
   activeBreastFeeds ActiveBreastFeed[]
   activeActivities  ActiveActivity[]
@@ -275,6 +279,7 @@ model Baby {
   events       BabyEvent[] // New relationship for calendar events
   medicineLogs MedicineLog[] // New relationship for medicine logs
   notificationPreferences NotificationPreference[]
+  reminderSnoozes ReminderSnooze[]
   breastMilkAdjustments BreastMilkAdjustment[]
   activeBreastFeed ActiveBreastFeed?
   activeActivity   ActiveActivity?
@@ -332,6 +337,8 @@ model Caretaker {
   pushSubscriptions PushSubscription[]
   deviceTokens  DeviceToken[]
   notificationPreferences NotificationPreference[]
+  ntfyEndpoints NtfyEndpoint[]
+  reminderSnoozes ReminderSnooze[]
   breastMilkAdjustments BreastMilkAdjustment[]
   activeBreastFeeds ActiveBreastFeed[]
   activeActivities  ActiveActivity[]
@@ -927,7 +934,7 @@ model Medicine {
   name            String
   typicalDoseSize Float?
   unitAbbr        String?
-  doseMinTime     String? // Minimum time between doses (format: "HH:MM")
+  doseMinTime     String? // Minimum time between doses ("DD:HH:MM" or "HH:MM")
   notes           String? // Additional notes about the medicine
   active          Boolean   @default(true)
   isSupplement    Boolean   @default(false)
@@ -1349,13 +1356,17 @@ model EmailConfig {
 
 // Push notification configuration (managed via App Configuration UI)
 model NotificationConfig {
-  id               String   @id @default(cuid())
-  enabled          Boolean  @default(false)
-  vapidPublicKey   String?
-  vapidPrivateKey  String?  // Encrypted with AES-256-GCM
-  vapidSubject     String?  // Default generated at seed time: mailto:notify_<8-char-hex>@sprout-track.com
-  logRetentionDays Int      @default(30)
-  updatedAt        DateTime @updatedAt
+  id                String    @id @default(cuid())
+  enabled           Boolean   @default(false)
+  vapidPublicKey    String?
+  vapidPrivateKey   String?   // Encrypted with AES-256-GCM
+  vapidSubject      String?   // Default generated at seed time: mailto:notify_<8-char-hex>@sprout-track.com
+  logRetentionDays  Int       @default(30)
+  lastCronRunAt     DateTime?
+  lastCronSentCount Int?
+  lastCronError     String?
+  publicBaseUrl     String?
+  updatedAt         DateTime  @updatedAt
 }
 
 // Demo family tracking for automated demo regeneration
@@ -1690,12 +1701,14 @@ model DeviceToken {
 model NotificationPreference {
   id                    String                @id @default(cuid())
   subscriptionId        String?
+  ntfyEndpointId        String?
   babyId                String
   eventType             NotificationEventType
   activityTypes         String? // JSON string array of activity types (null = all)
   timerIntervalMinutes  Int? // Minutes between repeat notifications (null = once per expiration)
   lastTimerNotifiedAt   DateTime?
   enabled               Boolean                @default(true)
+  notifyApproaching     Boolean?               @default(false)
   caretakerId           String?
   accountId             String?
   // Nullable, not required: a required column with no default cannot be
@@ -1710,14 +1723,17 @@ model NotificationPreference {
   updatedAt             DateTime              @updatedAt
 
   // Relations
-  subscription PushSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  baby         Baby              @relation(fields: [babyId], references: [id], onDelete: Cascade)
-  caretaker    Caretaker?        @relation(fields: [caretakerId], references: [id], onDelete: SetNull)
-  account      Account?          @relation(fields: [accountId], references: [id], onDelete: SetNull)
-  family       Family?           @relation(fields: [familyId], references: [id])
+  subscription   PushSubscription?           @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  ntfyEndpoint   NtfyEndpoint?               @relation(fields: [ntfyEndpointId], references: [id], onDelete: Cascade)
+  baby           Baby                        @relation(fields: [babyId], references: [id], onDelete: Cascade)
+  caretaker      Caretaker?                  @relation(fields: [caretakerId], references: [id], onDelete: SetNull)
+  account        Account?                    @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  family         Family?                     @relation(fields: [familyId], references: [id])
+  reminderStates ReminderNotificationState[]
 
   @@unique([subscriptionId, babyId, eventType])
   @@index([subscriptionId])
+  @@index([ntfyEndpointId])
   @@index([babyId])
   @@index([eventType])
   @@index([enabled])
@@ -1728,23 +1744,93 @@ model NotificationPreference {
 
 // Notification log for debugging and failure tracking
 model NotificationLog {
-  id            String                @id @default(cuid())
-  subscriptionId String
-  eventType     NotificationEventType
-  activityType  String? // Specific activity type (for ACTIVITY_CREATED)
-  babyId        String
-  success       Boolean
-  errorMessage  String?
-  httpStatus    Int?
-  payload       String? // JSON of notification content sent
-  createdAt     DateTime              @default(now())
+  id             String                @id @default(cuid())
+  subscriptionId String?
+  ntfyEndpointId String?
+  eventType      NotificationEventType
+  activityType   String? // Specific activity type (for ACTIVITY_CREATED)
+  babyId         String
+  success        Boolean
+  errorMessage   String?
+  httpStatus     Int?
+  payload        String? // JSON of notification content sent
+  createdAt      DateTime              @default(now())
 
   // Relations
-  subscription PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscription PushSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  ntfyEndpoint NtfyEndpoint?     @relation(fields: [ntfyEndpointId], references: [id], onDelete: Cascade)
 
   @@index([subscriptionId])
+  @@index([ntfyEndpointId])
   @@index([createdAt])
   @@index([success])
+}
+
+// User/caretaker-configured ntfy notification destination
+model NtfyEndpoint {
+  id            String    @id @default(cuid())
+  familyId      String
+  accountId     String?
+  caretakerId   String?
+  label         String
+  serverUrl     String    @default("https://ntfy.sh")
+  topic         String
+  authToken     String? // Encrypted with AES-256-GCM
+  enabled       Boolean   @default(true)
+  includeImage  Boolean   @default(true)
+  failureCount  Int       @default(0)
+  lastFailureAt DateTime?
+  lastSuccessAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  family                  Family                   @relation(fields: [familyId], references: [id])
+  account                 Account?                 @relation(fields: [accountId], references: [id])
+  caretaker               Caretaker?               @relation(fields: [caretakerId], references: [id])
+  notificationPreferences NotificationPreference[]
+  notificationLogs        NotificationLog[]
+
+  @@index([familyId])
+  @@index([accountId])
+  @@index([caretakerId])
+}
+
+// Per-target timer notification state (prevents multi-medicine collisions)
+model ReminderNotificationState {
+  id             String    @id @default(cuid())
+  preferenceId   String
+  targetKey      String // e.g. "feed", "diaper", "medicine:<id>"
+  lastNotifiedAt DateTime?
+  lastMilestone  String? // "approaching" | "due" | "overdue"
+  updatedAt      DateTime  @updatedAt
+
+  preference NotificationPreference @relation(fields: [preferenceId], references: [id], onDelete: Cascade)
+
+  @@unique([preferenceId, targetKey])
+}
+
+// Per-owner cross-channel reminder snooze state
+model ReminderSnooze {
+  id           String   @id @default(cuid())
+  familyId     String
+  babyId       String
+  targetKey    String
+  accountId    String?
+  caretakerId  String?
+  ownerKey     String // Canonical owner key ("account:<id>" or "caretaker:<id>")
+  snoozedUntil DateTime
+  updatedAt    DateTime @updatedAt
+
+  family    Family     @relation(fields: [familyId], references: [id])
+  baby      Baby       @relation(fields: [babyId], references: [id], onDelete: Cascade)
+  account   Account?   @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  caretaker Caretaker? @relation(fields: [caretakerId], references: [id], onDelete: SetNull)
+
+  @@unique([ownerKey, babyId, targetKey])
+  @@index([babyId, targetKey])
+  @@index([familyId])
 }
 
 // Active breastfeeding session tracking (persistent across devices)

@@ -77,6 +77,7 @@ export function buildPreferencesWhere(args: {
     OR: [
       { familyId: args.familyId, OR: ownerFilter },
       { familyId: null, subscription: { familyId: args.familyId, OR: ownerFilter } },
+      { ntfyEndpoint: { familyId: args.familyId, OR: ownerFilter } },
     ],
   };
 }
@@ -84,21 +85,11 @@ export function buildPreferencesWhere(args: {
 /**
  * GET handler for notification preferences
  * Returns all preferences owned by the authenticated user in their family —
- * both web-push preferences (subscriptionId set) and native-push preferences
- * (subscriptionId null, owned directly via caretakerId/accountId).
+ * web-push preferences (subscriptionId set), ntfy preferences
+ * (ntfyEndpointId set), and native-push preferences (both null, owned directly
+ * via caretakerId/accountId).
  */
 async function handleGet(req: NextRequest, authContext: AuthResult) {
-  // Check if notifications are enabled
-  if (!(await isNotificationsEnabled())) {
-    return NextResponse.json<ApiResponse<null>>(
-      {
-        success: false,
-        error: 'Push notifications are disabled',
-      },
-      { status: 503 }
-    );
-  }
-
   try {
     const { familyId, accountId, caretakerId } = authContext;
 
@@ -120,6 +111,15 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
             id: true,
             deviceLabel: true,
             endpoint: true,
+          },
+        },
+        ntfyEndpoint: {
+          select: {
+            id: true,
+            label: true,
+            serverUrl: true,
+            topic: true,
+            enabled: true,
           },
         },
         baby: {
@@ -184,6 +184,7 @@ export function buildNativePreferenceFindWhere(args: {
 }) {
   return {
     subscriptionId: null,
+    ntfyEndpointId: null,
     familyId: args.familyId,
     babyId: args.babyId,
     eventType: args.eventType,
@@ -193,24 +194,32 @@ export function buildNativePreferenceFindWhere(args: {
 }
 
 /**
+ * Where-clause for looking up an existing ntfy preference to update.
+ * Because ntfyEndpointId is nullable, SQL unique constraints cannot prevent
+ * duplicate rows across SQLite and Postgres, so handlePut performs an explicit
+ * findFirst on (ntfyEndpointId, babyId, eventType) before creating.
+ */
+export function buildNtfyPreferenceFindWhere(args: {
+  ntfyEndpointId: string;
+  babyId: string;
+  eventType: NotificationEventType;
+}) {
+  return {
+    ntfyEndpointId: args.ntfyEndpointId,
+    babyId: args.babyId,
+    eventType: args.eventType,
+  };
+}
+
+/**
  * PUT handler for updating notification preferences
- * Creates or updates a NotificationPreference record. `subscriptionId` is
- * optional: when present this is the original web-push path (byte-identical
- * behavior); when absent this is the native-push path, where ownership is
- * taken only from authContext (golden rule) rather than a PushSubscription.
+ * Creates or updates a NotificationPreference record across three isolated
+ * paths:
+ *  - `subscriptionId` set: web-push path (requires Web Push enabled)
+ *  - `ntfyEndpointId` set: ntfy path (independent of Web Push enabled state)
+ *  - neither set: native-push path (owned directly from authContext)
  */
 async function handlePut(req: NextRequest, authContext: AuthResult) {
-  // Check if notifications are enabled
-  if (!(await isNotificationsEnabled())) {
-    return NextResponse.json<ApiResponse<null>>(
-      {
-        success: false,
-        error: 'Push notifications are disabled',
-      },
-      { status: 503 }
-    );
-  }
-
   try {
     const { familyId, accountId, caretakerId } = authContext;
 
@@ -227,11 +236,13 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     const body = await req.json();
     const {
       subscriptionId,
+      ntfyEndpointId,
       babyId,
       eventType,
       activityTypes,
       timerIntervalMinutes,
       enabled,
+      notifyApproaching,
     } = body;
 
     if (!babyId || !eventType) {
@@ -244,12 +255,58 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
       );
     }
 
-    // Web path only: verify the subscription belongs to the user's family.
-    // Native (subscription-less) preferences skip this — there is no
-    // PushSubscription to verify, and ownership is asserted from authContext
-    // instead (below).
+    if (
+      ntfyEndpointId !== undefined &&
+      ntfyEndpointId !== null &&
+      (typeof ntfyEndpointId !== 'string' || ntfyEndpointId.trim().length === 0)
+    ) {
+      return NextResponse.json<ApiResponse<null>>(
+        {
+          success: false,
+          error: 'ntfyEndpointId must be a non-empty string or null',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (subscriptionId && ntfyEndpointId) {
+      return NextResponse.json<ApiResponse<null>>(
+        {
+          success: false,
+          error: 'Cannot specify both subscriptionId and ntfyEndpointId',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      notifyApproaching !== undefined &&
+      notifyApproaching !== null &&
+      typeof notifyApproaching !== 'boolean'
+    ) {
+      return NextResponse.json<ApiResponse<null>>(
+        {
+          success: false,
+          error: 'notifyApproaching must be a boolean or null',
+        },
+        { status: 400 }
+      );
+    }
+
+    // Web path only: gate subscriptionId-backed writes on Web Push being enabled
+    // and verify the subscription belongs to the user's family.
     let subscription: Awaited<ReturnType<typeof prisma.pushSubscription.findUnique>> = null;
     if (subscriptionId) {
+      if (!(await isNotificationsEnabled())) {
+        return NextResponse.json<ApiResponse<null>>(
+          {
+            success: false,
+            error: 'Push notifications are disabled',
+          },
+          { status: 503 }
+        );
+      }
+
       subscription = await prisma.pushSubscription.findUnique({
         where: { id: subscriptionId },
       });
@@ -264,7 +321,62 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
         );
       }
 
-      if (subscription.familyId !== familyId) {
+      const hasSubscriptionOwner = Boolean(
+        subscription.accountId || subscription.caretakerId
+      );
+      const ownsSubscription =
+        subscription.familyId === familyId &&
+        (!hasSubscriptionOwner ||
+          Boolean(
+            (accountId && subscription.accountId === accountId) ||
+              (caretakerId && subscription.caretakerId === caretakerId)
+          ));
+
+      if (!ownsSubscription) {
+        return NextResponse.json<ApiResponse<null>>(
+          {
+            success: false,
+            error: 'Access denied',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    // ntfy path: verify the endpoint belongs to the caller's family and owner.
+    let ntfyEndpoint: Awaited<ReturnType<typeof prisma.ntfyEndpoint.findUnique>> = null;
+    if (ntfyEndpointId) {
+      const owner = nativeOwnerFromAuthContext(authContext);
+      if (!owner) {
+        return NextResponse.json<ApiResponse<null>>(
+          {
+            success: false,
+            error: 'User is not associated with an account or caretaker.',
+          },
+          { status: 403 }
+        );
+      }
+
+      ntfyEndpoint = await prisma.ntfyEndpoint.findUnique({
+        where: { id: ntfyEndpointId },
+      });
+
+      if (!ntfyEndpoint) {
+        return NextResponse.json<ApiResponse<null>>(
+          {
+            success: false,
+            error: 'ntfy endpoint not found',
+          },
+          { status: 404 }
+        );
+      }
+
+      const ownsEndpoint =
+        ntfyEndpoint.familyId === familyId &&
+        ((accountId && ntfyEndpoint.accountId === accountId) ||
+          (caretakerId && ntfyEndpoint.caretakerId === caretakerId));
+
+      if (!ownsEndpoint) {
         return NextResponse.json<ApiResponse<null>>(
           {
             success: false,
@@ -313,8 +425,10 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
 
     // Validate and parse activityTypes if provided (should be JSON string array)
     const VALID_ACTIVITY_TYPES = ['feed', 'diaper', 'sleep', 'bath', 'pump', 'medicine', 'supplement', 'play', 'note', 'milestone', 'measurement'];
-    let activityTypesJson: string | null = null;
-    if (activityTypes !== undefined && activityTypes !== null) {
+    let activityTypesJson: string | null | undefined = undefined;
+    if (activityTypes === null) {
+      activityTypesJson = null;
+    } else if (activityTypes !== undefined) {
       let activityTypesArray: string[];
       if (Array.isArray(activityTypes)) {
         activityTypesArray = activityTypes;
@@ -383,9 +497,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     let preference;
 
     if (subscriptionId) {
-      // Web path — byte-identical to the original upsert. The DB-level
-      // unique constraint on (subscriptionId, babyId, eventType) still does
-      // all the concurrency-safety work here.
+      // Web path — upsert keyed by DB-level unique (subscriptionId, babyId, eventType).
       preference = await prisma.notificationPreference.upsert({
         where: {
           subscriptionId_babyId_eventType: {
@@ -398,16 +510,10 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
           subscriptionId,
           babyId,
           eventType,
-          activityTypes: activityTypesJson,
+          activityTypes: activityTypesJson ?? null,
           timerIntervalMinutes: timerIntervalMinutes ?? null,
           enabled: enabled !== undefined ? enabled : true,
-          // Stamp the owner directly too, so a preference is self-describing
-          // even before resolvePreferenceOwner() falls back to it (native
-          // rows, or if this row's subscription is ever deleted out from
-          // under it). subscription is guaranteed non-null here (fetched and
-          // verified above). resolvePreferenceOwner() itself always prefers
-          // the live subscription when present, so this stamp is a fallback
-          // snapshot, not the value actually read on the hot path.
+          notifyApproaching: notifyApproaching ?? false,
           caretakerId: subscription!.caretakerId,
           accountId: subscription!.accountId,
           familyId: subscription!.familyId,
@@ -416,18 +522,54 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
           activityTypes: activityTypesJson !== undefined ? activityTypesJson : undefined,
           timerIntervalMinutes: timerIntervalMinutes !== undefined ? timerIntervalMinutes : undefined,
           enabled: enabled !== undefined ? enabled : undefined,
-          // Re-stamp on every write too, so the snapshot self-heals if the
-          // subscription's owner changed since this row was created (shared
-          // tablet, PIN switch) instead of drifting forever. GET's owner
-          // scoping reads these columns directly (not through
-          // resolvePreferenceOwner, which needs a live subscription include
-          // it doesn't fetch), so a stale snapshot there would make a
-          // legitimately-reassigned subscription's preferences invisible to
-          // its new owner until the next PUT.
+          notifyApproaching: notifyApproaching !== undefined ? notifyApproaching : undefined,
           caretakerId: subscription!.caretakerId,
           accountId: subscription!.accountId,
           familyId: subscription!.familyId,
         },
+      });
+    } else if (ntfyEndpointId) {
+      // ntfy path — wrap findFirst + create/update in a transaction to guard
+      // against concurrent duplicate inserts on nullable ntfyEndpointId.
+      preference = await prisma.$transaction(async (tx) => {
+        const existing = await tx.notificationPreference.findFirst({
+          where: buildNtfyPreferenceFindWhere({
+            ntfyEndpointId,
+            babyId,
+            eventType,
+          }),
+        });
+
+        if (existing) {
+          return tx.notificationPreference.update({
+            where: { id: existing.id },
+            data: {
+              activityTypes: activityTypesJson !== undefined ? activityTypesJson : undefined,
+              timerIntervalMinutes: timerIntervalMinutes !== undefined ? timerIntervalMinutes : undefined,
+              enabled: enabled !== undefined ? enabled : undefined,
+              notifyApproaching: notifyApproaching !== undefined ? notifyApproaching : undefined,
+              caretakerId: ntfyEndpoint!.caretakerId,
+              accountId: ntfyEndpoint!.accountId,
+              familyId: ntfyEndpoint!.familyId,
+            },
+          });
+        }
+
+        return tx.notificationPreference.create({
+          data: {
+            subscriptionId: null,
+            ntfyEndpointId,
+            babyId,
+            eventType,
+            activityTypes: activityTypesJson ?? null,
+            timerIntervalMinutes: timerIntervalMinutes ?? null,
+            enabled: enabled !== undefined ? enabled : true,
+            notifyApproaching: notifyApproaching ?? false,
+            caretakerId: ntfyEndpoint!.caretakerId,
+            accountId: ntfyEndpoint!.accountId,
+            familyId: ntfyEndpoint!.familyId,
+          },
+        });
       });
     } else {
       // Native path — ownership comes only from authContext (golden rule),
@@ -460,6 +602,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
             activityTypes: activityTypesJson !== undefined ? activityTypesJson : undefined,
             timerIntervalMinutes: timerIntervalMinutes !== undefined ? timerIntervalMinutes : undefined,
             enabled: enabled !== undefined ? enabled : undefined,
+            notifyApproaching: notifyApproaching !== undefined ? notifyApproaching : undefined,
           },
         });
       } else {
@@ -467,9 +610,10 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
           data: {
             babyId,
             eventType,
-            activityTypes: activityTypesJson,
+            activityTypes: activityTypesJson ?? null,
             timerIntervalMinutes: timerIntervalMinutes ?? null,
             enabled: enabled !== undefined ? enabled : true,
+            notifyApproaching: notifyApproaching ?? false,
             caretakerId: owner.caretakerId,
             accountId: owner.accountId,
             familyId,

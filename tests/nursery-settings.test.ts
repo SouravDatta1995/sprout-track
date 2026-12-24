@@ -58,14 +58,18 @@ describe('normalizeNurserySettings', () => {
     expect(normalizeNurserySettings({ ...NURSERY_DEFAULTS, sleep: {} }).sleep.locations).toEqual(['Crib', 'Contact']);
   });
   it('defaults all timer blocks on when missing from stored settings', () => {
-    expect(normalizeNurserySettings({ v: 1 }).timers).toEqual({ wake: true, feed: true, diaper: true });
-    expect(normalizeNurserySettings({ hue: 230, brightness: 15, visibleTiles: ['feed'] }).timers).toEqual({ wake: true, feed: true, diaper: true });
+    expect(normalizeNurserySettings({ v: 1 }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true });
+    expect(normalizeNurserySettings({ hue: 230, brightness: 15, visibleTiles: ['feed'] }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true });
   });
   it('defaults the diaper timer on for settings saved before it existed', () => {
-    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: false } }).timers).toEqual({ wake: false, feed: false, diaper: true });
+    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: false } }).timers).toEqual({ wake: false, feed: false, diaper: true, meds: true });
+  });
+  it('defaults timers.meds to true for legacy settings missing meds key', () => {
+    expect(normalizeNurserySettings({ v: 1, timers: { wake: true, feed: false, diaper: true } }).timers).toEqual({ wake: true, feed: false, diaper: true, meds: true });
+    expect(normalizeNurserySettings({ timers: { wake: true, feed: false, diaper: true } }).timers).toEqual({ wake: true, feed: false, diaper: true, meds: true });
   });
   it('preserves timer block toggles', () => {
-    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: true, diaper: false } }).timers).toEqual({ wake: false, feed: true, diaper: false });
-    expect(normalizeNurserySettings({ v: 1, timers: 'off' }).timers).toEqual({ wake: true, feed: true, diaper: true });
+    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: true, diaper: false, meds: false } }).timers).toEqual({ wake: false, feed: true, diaper: false, meds: false });
+    expect(normalizeNurserySettings({ v: 1, timers: 'off' }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true });
   });
 });

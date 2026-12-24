@@ -5,8 +5,13 @@ import {
   NotificationPayload,
 } from './push';
 import { sendToDeviceTokens } from './nativePush';
+import { sendNtfyWithLogging } from './ntfyPush';
 import { t, DEFAULT_LANGUAGE } from './i18n';
-import { isNotificationsEnabled } from './config';
+import {
+  isNotificationsEnabled,
+  isAnyReminderChannelEnabled,
+  getNotificationConfig,
+} from './config';
 import { routeForNotification } from './routes';
 import { resolvePreferenceOwner, nativeOwnerKey } from './preferenceOwner';
 
@@ -208,9 +213,10 @@ export async function notifyActivityCreated(
   actingUser?: ActingUser,
   activityData?: any
 ): Promise<void> {
-  // Check if notifications are enabled
-  if (!(await isNotificationsEnabled())) {
-    return; // No-op if disabled
+  // Check if any reminder channel (Web Push or ntfy) is enabled
+  const webPushEnabled = await isNotificationsEnabled();
+  if (!webPushEnabled && !(await isAnyReminderChannelEnabled())) {
+    return; // No-op if all channels disabled
   }
 
   try {
@@ -229,7 +235,7 @@ export async function notifyActivityCreated(
     const actorName = await resolveActorName(actingUser);
 
     // Query matching NotificationPreference records with user language.
-    // subscription may be null (native-only preferences have no
+    // subscription may be null (native-only and ntfy preferences have no
     // PushSubscription); caretakerId/accountId/familyId live directly on the
     // preference row for exactly that case.
     const preferences = await prisma.notificationPreference.findMany({
@@ -247,6 +253,19 @@ export async function notifyActivityCreated(
             auth: true,
             accountId: true,
             caretakerId: true,
+          },
+        },
+        ntfyEndpoint: {
+          select: {
+            id: true,
+            serverUrl: true,
+            topic: true,
+            authToken: true,
+            includeImage: true,
+            enabled: true,
+            accountId: true,
+            caretakerId: true,
+            familyId: true,
           },
         },
       },
@@ -332,8 +351,37 @@ export async function notifyActivityCreated(
         },
       };
 
-      // Web push: unchanged, still requires a real subscription (endpoint/keys).
-      if (preference.subscription) {
+      // ntfy preference rows are strictly ntfy-only: never fan out to Web Push or FCM/APNs.
+      if (preference.ntfyEndpoint) {
+        if (preference.ntfyEndpoint.enabled !== false) {
+          const config = await getNotificationConfig().catch(() => null);
+          const publicBaseUrl =
+            config?.publicBaseUrl ||
+            process.env.NEXT_PUBLIC_APP_URL ||
+            process.env.APP_URL ||
+            null;
+          sendNtfyWithLogging(
+            {
+              id: preference.ntfyEndpoint.id,
+              serverUrl: preference.ntfyEndpoint.serverUrl,
+              topic: preference.ntfyEndpoint.topic,
+              authToken: preference.ntfyEndpoint.authToken,
+              includeImage: preference.ntfyEndpoint.includeImage,
+            },
+            payload,
+            NotificationEventType.ACTIVITY_CREATED,
+            activityType.toLowerCase(),
+            babyId,
+            { publicBaseUrl }
+          ).catch((error) => {
+            console.error('[ntfy] activity push failed:', error);
+          });
+        }
+        continue;
+      }
+
+      // Web push: requires a real subscription (endpoint/keys) and Web Push enabled.
+      if (preference.subscription && webPushEnabled) {
         sendNotificationWithLogging(
           preference.subscription.id,
           {
@@ -372,19 +420,19 @@ export async function notifyActivityCreated(
 }
 
 /**
- * Reset timer notification state when relevant activity is logged
+ * Reset timer notification state when relevant activity is logged.
+ * Runs regardless of the global Web Push toggle so ntfy-only deployments
+ * reset reminder state and snoozes properly.
+ *
  * @param babyId - The baby ID
- * @param activityType - Type of activity (feed or diaper resets their respective timers)
+ * @param activityType - Type of activity (feed, diaper, medicine, supplement)
+ * @param opts - Optional target scoping (medicineId scopes reset to medicine:<id>)
  */
 export async function resetTimerNotificationState(
   babyId: string,
-  activityType: string
+  activityType: string,
+  opts?: { medicineId?: string }
 ): Promise<void> {
-  // Check if notifications are enabled
-  if (!(await isNotificationsEnabled())) {
-    return; // No-op if disabled
-  }
-
   try {
     const normalizedActivityType = ACTIVITY_TYPE_MAP[activityType] || activityType.toLowerCase();
 
@@ -397,6 +445,18 @@ export async function resetTimerNotificationState(
         },
         data: {
           lastTimerNotifiedAt: null,
+        },
+      });
+      await prisma.reminderNotificationState.deleteMany({
+        where: {
+          targetKey: 'feed',
+          preference: { babyId },
+        },
+      });
+      await prisma.reminderSnooze.deleteMany({
+        where: {
+          babyId,
+          targetKey: 'feed',
         },
       });
     }
@@ -412,19 +472,61 @@ export async function resetTimerNotificationState(
           lastTimerNotifiedAt: null,
         },
       });
+      await prisma.reminderNotificationState.deleteMany({
+        where: {
+          targetKey: 'diaper',
+          preference: { babyId },
+        },
+      });
+      await prisma.reminderSnooze.deleteMany({
+        where: {
+          babyId,
+          targetKey: 'diaper',
+        },
+      });
     }
 
     // Medicine/supplement activity resets medicine timer
     if (normalizedActivityType === 'medicine' || normalizedActivityType === 'supplement') {
-      await prisma.notificationPreference.updateMany({
-        where: {
-          babyId,
-          eventType: NotificationEventType.MEDICINE_TIMER_EXPIRED,
-        },
-        data: {
-          lastTimerNotifiedAt: null,
-        },
-      });
+      if (opts?.medicineId) {
+        const targetKey = `medicine:${opts.medicineId}`;
+        // Scoped reset: do NOT clear shared NotificationPreference.lastTimerNotifiedAt
+        // or other medicines' ReminderNotificationState / ReminderSnooze rows.
+        await prisma.reminderNotificationState.deleteMany({
+          where: {
+            targetKey,
+            preference: { babyId },
+          },
+        });
+        await prisma.reminderSnooze.deleteMany({
+          where: {
+            babyId,
+            targetKey,
+          },
+        });
+      } else {
+        await prisma.notificationPreference.updateMany({
+          where: {
+            babyId,
+            eventType: NotificationEventType.MEDICINE_TIMER_EXPIRED,
+          },
+          data: {
+            lastTimerNotifiedAt: null,
+          },
+        });
+        await prisma.reminderNotificationState.deleteMany({
+          where: {
+            targetKey: { startsWith: 'medicine:' },
+            preference: { babyId },
+          },
+        });
+        await prisma.reminderSnooze.deleteMany({
+          where: {
+            babyId,
+            targetKey: { startsWith: 'medicine:' },
+          },
+        });
+      }
     }
   } catch (error) {
     console.error('Error resetting timer notification state:', error);

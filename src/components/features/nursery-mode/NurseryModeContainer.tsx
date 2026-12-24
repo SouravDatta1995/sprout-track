@@ -14,12 +14,15 @@ import { isWithinTileWindow } from '@/src/utils/nursery/activityFreshness';
 import { computeLatestStatus } from '@/src/utils/latestStatus';
 import { parseFeedTimerTypes, foodCountsForTimer } from '@/src/utils/feedTimerConfig';
 import type { LatestStatusData } from '@/src/components/Timeline/types';
+import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { isNativeApp } from '@/src/utils/native-app';
 import { nurseryDisplayControls } from '@/src/utils/shell-chrome';
 import { Baby } from '@prisma/client';
 import { ClockBlock } from './ClockBlock';
 import { TimerBlocks } from './TimerBlocks';
+import { MedicationStrip } from './TimerBlocks/MedicationStrip';
+import { timerBlocksStyles } from './TimerBlocks/timer-blocks.styles';
 import { SceneBackground } from './scenes/SceneBackground';
 import { SettingsDrawer } from './SettingsDrawer';
 import { useFeedActions } from './activities/useFeedActions';
@@ -47,6 +50,7 @@ export function NurseryModeContainer() {
   const [entries, setEntries] = useState<Record<string, TileEntry>>({});
   // Feed/sleep/diaper status for the timer blocks — null until the first poll lands.
   const [timerStatus, setTimerStatus] = useState<LatestStatusData | null>(null);
+  const [medications, setMedications] = useState<ReminderItem[]>([]);
   const [babies, setBabies] = useState<Baby[]>([]);
   const [undo, setUndo] = useState<UndoInfo | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -318,6 +322,56 @@ export function NurseryModeContainer() {
     };
   }, [selectedBaby?.id, needFood, feedTimerCategories]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Poll /api/reminders every 30s (plus on visibilitychange) for the active medication strip.
+  useEffect(() => {
+    setMedications([]);
+    const babyId = selectedBaby?.id;
+    if (!babyId || !settings.timers.meds) {
+      return;
+    }
+
+    let cancelled = false;
+    let controller: AbortController | null = null;
+
+    const fetchReminders = async () => {
+      controller?.abort();
+      controller = new AbortController();
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const res = await fetch(`/api/reminders?babyId=${encodeURIComponent(babyId)}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: {
+            'Cache-Control': 'no-cache',
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data.success && Array.isArray(data.data?.medications)) {
+          setMedications(data.data.medications);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        // Keep last good state on transient failure.
+      }
+    };
+
+    fetchReminders();
+    const id = setInterval(fetchReminders, 30000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchReminders();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      cancelled = true;
+      controller?.abort();
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [selectedBaby?.id, settings.timers.meds]);
+
   // Localized here rather than in the poller: non-English bundles lazy-load, so
   // strings frozen at poll time stayed English for the life of the entry.
   const logs = useMemo(() => formatTileLogs(entries, timeFormat, t), [entries, timeFormat, t]);
@@ -360,6 +414,7 @@ export function NurseryModeContainer() {
     setSelectedBaby(baby);
     setEntries({});
     setTimerStatus(null);
+    setMedications([]);
     lastSeenRef.current = {};
   }, [babies, setSelectedBaby]);
 
@@ -442,16 +497,23 @@ export function NurseryModeContainer() {
             <ClockBlock babyName={babyName} babies={clockBabies} selectedBabyId={selectedBaby?.id} onSelectBaby={handleSelectBaby} />
           )}
           {selectedBaby && (
-            <TimerBlocks
-              status={timerStatus}
-              baby={selectedBaby}
-              feeding={feedView.active}
-              showWake={settings.timers.wake}
-              showFeed={settings.timers.feed}
-              showDiaper={settings.timers.diaper}
-              iconColor={iconColor}
-              iconShape={shape}
-            />
+            <div className={timerBlocksStyles.stack}>
+              <TimerBlocks
+                status={timerStatus}
+                baby={selectedBaby}
+                feeding={feedView.active}
+                showWake={settings.timers.wake}
+                showFeed={settings.timers.feed}
+                showDiaper={settings.timers.diaper}
+                iconColor={iconColor}
+                iconShape={shape}
+              />
+              <MedicationStrip
+                medications={medications}
+                show={settings.timers.meds}
+                iconColor={iconColor}
+              />
+            </div>
           )}
           {selectedBaby && <div className="nursery-actscroll">{activityArea}</div>}
         </div>

@@ -7,6 +7,7 @@ import { StatusBubbleProps, StatusStyle } from './status-bubble.types';
 import { useTimezone } from '@/app/context/timezone';
 import { useLocalization } from '@/src/context/localization';
 import { formatDurationLabel, isPastWarning } from '@/src/utils/latestStatus';
+import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
 
 /**
  * A component that displays the current status and duration in a stylized bubble
@@ -147,6 +148,14 @@ export function StatusBubble({
     ? t('Feeding')
     : `${getStatusLabel()}, ${durationLabel}`;
 
+  const showProgressTrack =
+    status === 'feed' || status === 'diaper' || status === 'pump';
+  const targetMinutes = showProgressTrack ? parseIntervalMinutes(warningTime) : null;
+  const progressPercent =
+    targetMinutes !== null
+      ? Math.min(100, Math.max(0, (Math.max(0, displayDuration) / targetMinutes) * 100))
+      : null;
+
   return (
     <div
       role="img"
@@ -154,11 +163,20 @@ export function StatusBubble({
       className={cn(
         styles.base,
         bgColor,
+        progressPercent !== null && styles.withProgress,
         className
       )}
     >
       {icon}
       <span className="min-w-0 truncate">{status === 'feedActive' ? t('Feeding') : formatDuration(displayDuration)}</span>
+      {progressPercent !== null && (
+        <span className={styles.progressTrack} aria-hidden="true">
+          <span
+            className={styles.progressFill}
+            style={{ width: `${progressPercent}%` }}
+          />
+        </span>
+      )}
     </div>
   );
 }

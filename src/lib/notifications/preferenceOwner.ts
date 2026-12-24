@@ -28,6 +28,11 @@ export interface PreferenceOwnerSource {
     accountId?: string | null;
     familyId?: string | null;
   } | null;
+  ntfyEndpoint?: {
+    caretakerId?: string | null;
+    accountId?: string | null;
+    familyId?: string | null;
+  } | null;
 }
 
 export interface PreferenceOwner {
@@ -44,11 +49,30 @@ export function resolvePreferenceOwner(pref: PreferenceOwnerSource): PreferenceO
       familyId: pref.subscription.familyId ?? null,
     };
   }
+  if (pref.ntfyEndpoint) {
+    return {
+      caretakerId: pref.ntfyEndpoint.caretakerId ?? null,
+      accountId: pref.ntfyEndpoint.accountId ?? null,
+      familyId: pref.ntfyEndpoint.familyId ?? null,
+    };
+  }
   return {
     caretakerId: pref.caretakerId ?? null,
     accountId: pref.accountId ?? null,
     familyId: pref.familyId ?? null,
   };
+}
+
+/**
+ * Canonical owner identifier for per-owner records (such as ReminderSnooze)
+ * whose unique constraints need a non-null string key across both SQLite and
+ * Postgres. Pins `account:<id>` when `accountId` is present so account sessions
+ * stay stable across devices, and `caretaker:<id>` when `accountId` is null.
+ */
+export function canonicalOwnerKey(owner: PreferenceOwner): string | null {
+  if (owner.accountId) return `account:${owner.accountId}`;
+  if (owner.caretakerId) return `caretaker:${owner.caretakerId}`;
+  return null;
 }
 
 /**

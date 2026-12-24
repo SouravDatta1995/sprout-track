@@ -29,6 +29,8 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { NoBabySelected } from '@/src/components/ui/no-baby-selected';
 import ActiveFeedBanner from '@/src/components/ActiveFeedBanner';
 import ActiveActivityBanner from '@/src/components/ActiveActivityBanner';
+import RemindersStrip from '@/src/components/RemindersStrip';
+import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled, fetchPhotos } from '@/src/utils/photoClientApi';
 import { formatLocalDateTimeInput } from '@/src/utils/dateTimeInput';
 
@@ -41,6 +43,8 @@ function HomeContent(): React.ReactElement {
   const searchParams = useSearchParams();
   const dateParam = searchParams?.get('date') ?? null;
   const babyIdParam = searchParams?.get('babyId') ?? null;
+  const openParam = searchParams?.get('open') ?? null;
+  const medicineIdParam = searchParams?.get('medicineId') ?? null;
 
   // Optional ?date=YYYY-MM-DD deep link (e.g. from allergen entries) — invalid
   // or missing values fall back to today. Memoized on the param VALUE so the
@@ -92,6 +96,36 @@ function HomeContent(): React.ReactElement {
   const [showMeasurementModal, setShowMeasurementModal] = useState(false);
   const [showMilestoneModal, setShowMilestoneModal] = useState(false);
   const [showMedicineModal, setShowMedicineModal] = useState(false);
+  const [initialMedicineId, setInitialMedicineId] = useState<string | undefined>(undefined);
+  const [initialMedicineIsSupplement, setInitialMedicineIsSupplement] = useState<boolean | undefined>(undefined);
+  const hasHandledOpenParamRef = useRef(false);
+
+  // Optional ?open=feed|diaper|pump|medicine&medicineId=... deep link — handle once on load
+  // after the target baby is active so forms open against the right baby.
+  useEffect(() => {
+    if (hasHandledOpenParamRef.current || !openParam || !selectedBaby?.id) return;
+    if (babyIdParam && selectedBaby.id !== babyIdParam) return;
+
+    hasHandledOpenParamRef.current = true;
+    switch (openParam) {
+      case 'feed':
+        setShowFeedModal(true);
+        break;
+      case 'diaper':
+        setShowDiaperModal(true);
+        break;
+      case 'pump':
+        setShowPumpModal(true);
+        break;
+      case 'medicine':
+        setInitialMedicineId(medicineIdParam || undefined);
+        setInitialMedicineIsSupplement(undefined);
+        setShowMedicineModal(true);
+        break;
+      default:
+        break;
+    }
+  }, [openParam, medicineIdParam, babyIdParam, selectedBaby?.id]);
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [showVaccineModal, setShowVaccineModal] = useState<boolean>(false);
   const [showFoodModal, setShowFoodModal] = useState(false);
@@ -562,7 +596,11 @@ function HomeContent(): React.ReactElement {
           onPumpClick={() => setShowPumpModal(true)}
           onMeasurementClick={() => setShowMeasurementModal(true)}
           onMilestoneClick={() => setShowMilestoneModal(true)}
-          onMedicineClick={() => setShowMedicineModal(true)}
+          onMedicineClick={() => {
+            setInitialMedicineId(undefined);
+            setInitialMedicineIsSupplement(undefined);
+            setShowMedicineModal(true);
+          }}
           onPlayClick={() => setShowActivityModal(true)}
           onVaccineClick={() => setShowVaccineModal(true)}
           onFoodClick={() => setShowFoodModal(true)}
@@ -591,6 +629,30 @@ function HomeContent(): React.ReactElement {
           onResume={handleActivityResume}
           onEnd={handleActivityEnd}
           onOpenForm={() => setShowActivityModal(true)}
+        />
+      )}
+
+      {/* Reminders Summary Strip */}
+      {selectedBaby?.id && (
+        <RemindersStrip
+          babyId={selectedBaby.id}
+          refreshKey={refreshTrigger}
+          onLogReminder={(item: ReminderItem) => {
+            if (item.kind === 'feed') {
+              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
+                handleFeedPause();
+              }
+              setShowFeedModal(true);
+            } else if (item.kind === 'diaper') {
+              setShowDiaperModal(true);
+            } else if (item.kind === 'pump') {
+              setShowPumpModal(true);
+            } else if (item.kind === 'medicine') {
+              setInitialMedicineId(item.medicineId);
+              setInitialMedicineIsSupplement(item.isSupplement);
+              setShowMedicineModal(true);
+            }
+          }}
         />
       )}
 
@@ -807,9 +869,13 @@ function HomeContent(): React.ReactElement {
         isOpen={showMedicineModal}
         onClose={() => {
           setShowMedicineModal(false);
+          setInitialMedicineId(undefined);
+          setInitialMedicineIsSupplement(undefined);
         }}
         babyId={selectedBaby?.id}
         initialTime={localTime}
+        initialMedicineId={initialMedicineId}
+        initialIsSupplement={initialMedicineIsSupplement}
         onSuccess={() => {
           if (selectedBaby?.id) {
             triggerRefresh();

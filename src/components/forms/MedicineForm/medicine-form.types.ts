@@ -38,6 +38,16 @@ export interface MedicineFormProps {
    * Optional medicine activity for editing
    */
   activity?: any;
+
+  /**
+   * Optional medicine/supplement ID to pre-select when opening for a new dose log
+   */
+  initialMedicineId?: string;
+
+  /**
+   * Optional hint indicating whether `initialMedicineId` is a supplement
+   */
+  initialIsSupplement?: boolean;
 }
 
 /**

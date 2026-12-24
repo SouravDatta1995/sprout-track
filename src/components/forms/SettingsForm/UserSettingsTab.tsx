@@ -187,13 +187,11 @@ export default function UserSettingsTab({
         </div>
       </div>
 
-      {/* Notification Settings - Only show if enabled */}
-      {deploymentConfig?.notificationsEnabled && (
-        <NotificationSettings
-          babies={babies}
-          loading={loading}
-        />
-      )}
+      {/* Notification Settings - Always visible so ntfy and cron health remain accessible */}
+      <NotificationSettings
+        babies={babies}
+        loading={loading}
+      />
     </div>
   );
 }

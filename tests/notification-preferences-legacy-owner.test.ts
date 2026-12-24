@@ -48,15 +48,35 @@ describe('buildPreferencesWhere — legacy row visibility (integration)', () => 
         "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updatedAt" DATETIME NOT NULL
       );
+      CREATE TABLE "NtfyEndpoint" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "familyId" TEXT NOT NULL,
+        "accountId" TEXT,
+        "caretakerId" TEXT,
+        "label" TEXT NOT NULL,
+        "serverUrl" TEXT NOT NULL DEFAULT 'https://ntfy.sh',
+        "topic" TEXT NOT NULL,
+        "authToken" TEXT,
+        "enabled" BOOLEAN NOT NULL DEFAULT 1,
+        "includeImage" BOOLEAN NOT NULL DEFAULT 1,
+        "failureCount" INTEGER NOT NULL DEFAULT 0,
+        "lastFailureAt" DATETIME,
+        "lastSuccessAt" DATETIME,
+        "lastError" TEXT,
+        "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" DATETIME NOT NULL
+      );
       CREATE TABLE "NotificationPreference" (
         "id" TEXT NOT NULL PRIMARY KEY,
         "subscriptionId" TEXT,
+        "ntfyEndpointId" TEXT,
         "babyId" TEXT NOT NULL,
         "eventType" TEXT NOT NULL,
         "activityTypes" TEXT,
         "timerIntervalMinutes" INTEGER,
         "lastTimerNotifiedAt" DATETIME,
         "enabled" BOOLEAN NOT NULL DEFAULT 1,
+        "notifyApproaching" BOOLEAN DEFAULT 0,
         "caretakerId" TEXT,
         "accountId" TEXT,
         "familyId" TEXT,
