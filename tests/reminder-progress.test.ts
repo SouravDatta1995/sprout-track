@@ -3,6 +3,7 @@ import type { ReminderItem } from '@/src/lib/reminders/status';
 import {
   formatReminderMeta,
   isReminderSnoozed,
+  sortRemindersByRemainingTime,
 } from '@/src/components/ui/reminder-progress';
 import { statusBubbleStyles } from '@/src/components/ui/status-bubble/status-bubble.styles';
 
@@ -129,6 +130,59 @@ describe('formatReminderMeta', () => {
       state: 'ok',
     });
     expect(formatReminderMeta(item, identityT, fixedNow)).toBe('No interval set');
+  });
+});
+
+describe('sortRemindersByRemainingTime', () => {
+  it('orders overdue, due, and upcoming items by remainingMinutes ascending', () => {
+    const items = [
+      makeItem({ key: 'feed', remainingMinutes: 90, state: 'ok' }),
+      makeItem({ key: 'medicine:1', kind: 'medicine', remainingMinutes: -30, state: 'overdue' }),
+      makeItem({ key: 'diaper', kind: 'diaper', remainingMinutes: 15, state: 'approaching' }),
+      makeItem({ key: 'medicine:2', kind: 'medicine', remainingMinutes: 0, state: 'due' }),
+      makeItem({ key: 'medicine:3', kind: 'medicine', remainingMinutes: -5, state: 'due' }),
+    ];
+
+    const sorted = sortRemindersByRemainingTime(items);
+    expect(sorted.map((item) => item.key)).toEqual([
+      'medicine:1',
+      'medicine:3',
+      'medicine:2',
+      'diaper',
+      'feed',
+    ]);
+  });
+
+  it('places untimed items after timed items in order: active, ok, none, courseEnded', () => {
+    const items = [
+      makeItem({ key: 'ended', kind: 'medicine', remainingMinutes: 5, courseEnded: true, state: 'none' }),
+      makeItem({ key: 'none-med', kind: 'medicine', remainingMinutes: null, state: 'none' }),
+      makeItem({ key: 'no-interval', kind: 'diaper', remainingMinutes: null, targetMinutes: null, state: 'ok' }),
+      makeItem({ key: 'active-feed', kind: 'feed', remainingMinutes: null, state: 'active' }),
+      makeItem({ key: 'timed', kind: 'medicine', remainingMinutes: 120, state: 'ok' }),
+    ];
+
+    const sorted = sortRemindersByRemainingTime(items);
+    expect(sorted.map((item) => item.key)).toEqual([
+      'timed',
+      'active-feed',
+      'no-interval',
+      'none-med',
+      'ended',
+    ]);
+  });
+
+  it('preserves input array order without mutating and keeps ties stable', () => {
+    const items = [
+      makeItem({ key: 'first', remainingMinutes: 30, state: 'ok' }),
+      makeItem({ key: 'second', remainingMinutes: 30, state: 'ok' }),
+      makeItem({ key: 'sooner', remainingMinutes: 10, state: 'approaching' }),
+    ];
+    const originalKeys = items.map((item) => item.key);
+
+    const sorted = sortRemindersByRemainingTime(items);
+    expect(sorted.map((item) => item.key)).toEqual(['sooner', 'first', 'second']);
+    expect(items.map((item) => item.key)).toEqual(originalKeys);
   });
 });
 
