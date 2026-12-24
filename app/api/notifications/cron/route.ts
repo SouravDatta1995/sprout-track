@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { ApiResponse } from '../../types';
 import { checkTimerExpirations } from '../../../../src/lib/notifications/timerCheck';
 import { runCleanup } from '../../../../src/lib/notifications/cleanup';
-import { isNotificationsEnabled } from '../../../../src/lib/notifications/config';
+import { isAnyReminderChannelEnabled } from '../../../../src/lib/notifications/config';
 
 /**
  * POST handler for cron-triggered notification checks
@@ -11,12 +11,12 @@ import { isNotificationsEnabled } from '../../../../src/lib/notifications/config
  * This endpoint will be called by system cron to check for timer expirations
  */
 export async function POST(req: NextRequest) {
-  // Check if notifications are enabled (reads from DB)
-  if (!(await isNotificationsEnabled())) {
+  // Check if any reminder channel (Web Push or ntfy) is enabled
+  if (!(await isAnyReminderChannelEnabled())) {
     return NextResponse.json<ApiResponse<null>>(
       {
         success: false,
-        error: 'Push notifications are disabled',
+        error: 'Notification reminder channels are disabled',
       },
       { status: 503 }
     );
