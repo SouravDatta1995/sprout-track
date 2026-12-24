@@ -1,4 +1,10 @@
 import net from 'node:net';
+import { lookup as dnsLookup } from 'node:dns/promises';
+
+export type DnsLookupFn = (
+  hostname: string,
+  options: { all: true },
+) => Promise<Array<{ address: string; family: number }>>;
 
 export type NtfyValidationResult<T> =
   | ({ ok: true } & T)
@@ -190,6 +196,66 @@ export function validateNtfyServerUrl(
     ok: true,
     url: `${parsed.origin}${normalizedPath}`,
   };
+}
+
+/**
+ * Resolves a hostname via DNS and ensures every returned IP is public
+ * (failing closed on lookup errors, empty results, or private/loopback/link-local IPs).
+ */
+export async function assertPublicHostDns(
+  hostname: string,
+  lookupFn: DnsLookupFn = dnsLookup,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const unwrapped =
+    hostname.startsWith('[') && hostname.endsWith(']')
+      ? hostname.slice(1, -1)
+      : hostname;
+  const cleanHost = unwrapped.replace(/\.+$/, '').toLowerCase();
+
+  if (!cleanHost) {
+    return { ok: false, error: 'Hostname is required' };
+  }
+
+  if (net.isIP(cleanHost)) {
+    const blocked = net.isIPv4(cleanHost)
+      ? isPrivateIpv4(cleanHost)
+      : isPrivateIpv6(cleanHost);
+    return blocked
+      ? { ok: false, error: 'Private, loopback, and link-local addresses are not allowed' }
+      : { ok: true };
+  }
+
+  let records: Array<{ address: string; family: number }>;
+  try {
+    records = await lookupFn(cleanHost, { all: true });
+  } catch {
+    return { ok: false, error: `Failed to resolve hostname: ${cleanHost}` };
+  }
+
+  if (!Array.isArray(records) || records.length === 0) {
+    return { ok: false, error: `Hostname resolved to no addresses: ${cleanHost}` };
+  }
+
+  for (const record of records) {
+    const addr = record.address;
+    if (net.isIPv4(addr) && isPrivateIpv4(addr)) {
+      return {
+        ok: false,
+        error: 'Hostname resolves to a private, loopback, or link-local IPv4 address',
+      };
+    }
+    if (net.isIPv6(addr) && isPrivateIpv6(addr)) {
+      return {
+        ok: false,
+        error: 'Hostname resolves to a private, loopback, or link-local IPv6 address',
+      };
+    }
+    if (!net.isIP(addr)) {
+      return { ok: false, error: 'Hostname resolved to an invalid IP address' };
+    }
+  }
+
+  return { ok: true };
 }
 
 /**

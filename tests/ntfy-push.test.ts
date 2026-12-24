@@ -11,6 +11,7 @@ const {
   notificationConfigFindFirst,
   notificationConfigUpdate,
   notificationConfigCreate,
+  dnsLookupMock,
 } = vi.hoisted(() => ({
   notificationLogCreate: vi.fn(),
   notificationLogCount: vi.fn(),
@@ -20,6 +21,12 @@ const {
   notificationConfigFindFirst: vi.fn(),
   notificationConfigUpdate: vi.fn(),
   notificationConfigCreate: vi.fn(),
+  dnsLookupMock: vi.fn(),
+}));
+
+vi.mock('node:dns/promises', () => ({
+  default: { lookup: dnsLookupMock },
+  lookup: dnsLookupMock,
 }));
 
 vi.mock('@/app/api/db', () => ({
@@ -56,12 +63,15 @@ import { cleanupOldNotificationLogs, runCleanup } from '@/src/lib/notifications/
 
 describe('ntfyPush', () => {
   const originalEncHash = process.env.ENC_HASH;
+  const originalAllowPrivate = process.env.NTFY_ALLOW_PRIVATE_URLS;
   const originalFetch = global.fetch;
 
   beforeEach(() => {
     vi.resetAllMocks();
     clearNotificationConfigCache();
     process.env.ENC_HASH = 'test-enc-hash-for-ntfy-tests';
+    delete process.env.NTFY_ALLOW_PRIVATE_URLS;
+    dnsLookupMock.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
   });
 
   afterEach(() => {
@@ -70,6 +80,11 @@ describe('ntfyPush', () => {
       delete process.env.ENC_HASH;
     } else {
       process.env.ENC_HASH = originalEncHash;
+    }
+    if (originalAllowPrivate === undefined) {
+      delete process.env.NTFY_ALLOW_PRIVATE_URLS;
+    } else {
+      process.env.NTFY_ALLOW_PRIVATE_URLS = originalAllowPrivate;
     }
   });
 
@@ -333,6 +348,70 @@ describe('ntfyPush', () => {
 
       expect(result.success).toBe(false);
       expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("calls fetch with redirect: 'error' to block redirect-based SSRF", async () => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ id: 'msg-r' }), { status: 200 }),
+      );
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const result = await sendNtfyNotification(
+        {
+          serverUrl: 'https://ntfy.sh',
+          topic: 'alerts',
+        },
+        { title: 'T', body: 'B' },
+      );
+
+      expect(result.success).toBe(true);
+      expect(fetchMock).toHaveBeenCalledOnce();
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(init.redirect).toBe('error');
+    });
+
+    it('fails closed without calling fetch when hostname resolves to loopback or metadata IP and NTFY_ALLOW_PRIVATE_URLS is unset', async () => {
+      const fetchMock = vi.fn();
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      for (const privateAddr of ['127.0.0.1', '169.254.169.254']) {
+        dnsLookupMock.mockResolvedValueOnce([{ address: privateAddr, family: 4 }]);
+        const result = await sendNtfyNotification(
+          {
+            serverUrl: 'https://rebind.attacker.example',
+            topic: 'alerts',
+          },
+          { title: 'T', body: 'B' },
+        );
+
+        expect(result.success).toBe(false);
+        expect(result.httpStatus).toBe(400);
+        expect(fetchMock).not.toHaveBeenCalled();
+      }
+    });
+
+    it('skips DNS check and proceeds with fetch when NTFY_ALLOW_PRIVATE_URLS=true', async () => {
+      process.env.NTFY_ALLOW_PRIVATE_URLS = 'true';
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ id: 'msg-lan' }), { status: 200 }),
+      );
+      global.fetch = fetchMock as unknown as typeof fetch;
+      dnsLookupMock.mockResolvedValue([{ address: '127.0.0.1', family: 4 }]);
+
+      const result = await sendNtfyNotification(
+        {
+          serverUrl: 'http://ntfy.lan:8080',
+          topic: 'alerts',
+        },
+        { title: 'T', body: 'B' },
+      );
+
+      expect(result).toEqual({ success: true, httpStatus: 200 });
+      expect(dnsLookupMock).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledOnce();
+      const [calledUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(calledUrl).toBe('http://ntfy.lan:8080');
+      expect(init.redirect).toBe('error');
     });
   });
 

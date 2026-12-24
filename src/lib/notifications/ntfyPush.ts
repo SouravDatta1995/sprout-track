@@ -1,12 +1,15 @@
+import net from 'node:net';
 import { NotificationEventType } from '@prisma/client';
 import prisma from '../../../app/api/db';
 import { decrypt, isEncrypted } from '../../../app/api/utils/encryption';
 import { renderUnicodeBar, type ReminderKind, type ReminderState } from '../reminders/status';
 import type { NotificationPayload, SendNotificationResult } from './push';
 import {
+  assertPublicHostDns,
   isPublicReachableUrl,
   validateNtfyServerUrl,
   validateNtfyTopic,
+  type DnsLookupFn,
 } from './ntfyValidation';
 
 export interface ReminderPayloadMeta {
@@ -204,9 +207,10 @@ export async function sendNtfyNotification(
     includeImage?: boolean;
   },
   payload: NtfyNotificationPayload,
-  opts?: { publicBaseUrl?: string | null },
+  opts?: { publicBaseUrl?: string | null; lookupFn?: DnsLookupFn },
 ): Promise<SendNotificationResult> {
-  const urlValidation = validateNtfyServerUrl(endpoint.serverUrl);
+  const allowPrivate = process.env.NTFY_ALLOW_PRIVATE_URLS === 'true';
+  const urlValidation = validateNtfyServerUrl(endpoint.serverUrl, allowPrivate);
   if (!urlValidation.ok) {
     return {
       success: false,
@@ -222,6 +226,24 @@ export async function sendNtfyNotification(
       httpStatus: 400,
       error: topicValidation.error,
     };
+  }
+
+  if (!allowPrivate) {
+    const parsed = new URL(urlValidation.url);
+    const bareHost =
+      parsed.hostname.startsWith('[') && parsed.hostname.endsWith(']')
+        ? parsed.hostname.slice(1, -1)
+        : parsed.hostname;
+    if (!net.isIP(bareHost)) {
+      const dnsCheck = await assertPublicHostDns(parsed.hostname, opts?.lookupFn);
+      if (!dnsCheck.ok) {
+        return {
+          success: false,
+          httpStatus: 400,
+          error: dnsCheck.error,
+        };
+      }
+    }
   }
 
   try {
@@ -242,6 +264,7 @@ export async function sendNtfyNotification(
       method: 'POST',
       headers,
       body: JSON.stringify(jsonPayload),
+      redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
 
@@ -277,7 +300,7 @@ export async function sendNtfyWithLogging(
   eventType: NotificationEventType,
   activityType: string | null,
   babyId: string,
-  opts?: { publicBaseUrl?: string | null },
+  opts?: { publicBaseUrl?: string | null; lookupFn?: DnsLookupFn },
 ): Promise<SendNotificationResult> {
   const result = await sendNtfyNotification(endpoint, payload, opts);
 
