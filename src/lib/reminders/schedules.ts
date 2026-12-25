@@ -1,5 +1,4 @@
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const EARLY_WINDOW_MS = 60 * 60_000;
 
 export interface LocalDateParts {
   year: number;
@@ -229,21 +228,70 @@ export function computeScheduleStatus(params: {
 
   const timeline = [yesterdayLast, ...todaySlots, tomorrowFirst];
 
-  // Pick the earliest today slot that has not been satisfied by a dose in its window.
-  let targetIndex = timeline.length - 1; // default: tomorrow's first slot
-  for (let i = 1; i <= todaySlots.length; i++) {
-    const currentSlotMs = timeline[i];
-    const nextSlotMs = timeline[i + 1];
-    const windowStart = currentSlotMs - EARLY_WINDOW_MS;
-    const windowEnd = nextSlotMs - EARLY_WINDOW_MS;
-    const satisfied = doseMsList.some(
-      (ms) => ms >= windowStart && ms < windowEnd,
+  const todayStartMs = zonedTimeToUtcMs(today.year, today.month, today.day, 0, 0, tz);
+  const tomorrowStartMs = zonedTimeToUtcMs(
+    tomorrow.year,
+    tomorrow.month,
+    tomorrow.day,
+    0,
+    0,
+    tz,
+  );
+
+  // Partition today's slots with midpoint boundaries so early doses (>60m before
+  // a slot) match their intended slot instead of being swallowed by the prior one.
+  // Clamp the first slot's start to local midnight so a late dose from yesterday
+  // evening does not steal today's morning slot, and extend the last slot's end
+  // to tomorrow's midnight so late-evening doses still count today.
+  const windows = todaySlots.map((_, idx) => {
+    const timelineIdx = idx + 1;
+    const prevSlotMs = timeline[timelineIdx - 1];
+    const currentSlotMs = timeline[timelineIdx];
+    const nextSlotMs = timeline[timelineIdx + 1];
+
+    const midpointStart = Math.floor((prevSlotMs + currentSlotMs) / 2);
+    const midpointEnd = Math.floor((currentSlotMs + nextSlotMs) / 2);
+
+    return {
+      start: idx === 0 ? Math.max(todayStartMs, midpointStart) : midpointStart,
+      end: idx === todaySlots.length - 1 ? Math.max(tomorrowStartMs, midpointEnd) : midpointEnd,
+    };
+  });
+
+  const firstWindowStart = windows[0].start;
+  const lastWindowEnd = windows[windows.length - 1].end;
+  const eligibleDoses = doseMsList.filter(
+    (ms) => ms >= firstWindowStart && ms < lastWindowEnd,
+  );
+  const usedDose = new Array<boolean>(eligibleDoses.length).fill(false);
+  const satisfied = new Array<boolean>(todaySlots.length).fill(false);
+
+  // Pass 1: 1-to-1 match each slot with the earliest unused dose in its window.
+  for (let i = 0; i < todaySlots.length; i++) {
+    const { start, end } = windows[i];
+    const matchIdx = eligibleDoses.findIndex(
+      (ms, dIdx) => !usedDose[dIdx] && ms >= start && ms < end,
     );
-    if (!satisfied) {
-      targetIndex = i;
-      break;
+    if (matchIdx !== -1) {
+      usedDose[matchIdx] = true;
+      satisfied[i] = true;
     }
   }
+
+  // Pass 2: assign any remaining unused eligible doses (e.g. given even earlier
+  // than the midpoint boundary) to the earliest unsatisfied today slot.
+  for (let dIdx = 0; dIdx < eligibleDoses.length; dIdx++) {
+    if (usedDose[dIdx]) continue;
+    const slotIdx = satisfied.indexOf(false);
+    if (slotIdx === -1) break;
+    usedDose[dIdx] = true;
+    satisfied[slotIdx] = true;
+  }
+
+  // Pick the earliest today slot that has not been satisfied.
+  const firstUnsatisfiedIdx = satisfied.indexOf(false);
+  const targetIndex =
+    firstUnsatisfiedIdx === -1 ? timeline.length - 1 : firstUnsatisfiedIdx + 1;
 
   const targetSlotMs = timeline[targetIndex];
   const prevSlotMs = timeline[targetIndex - 1];
