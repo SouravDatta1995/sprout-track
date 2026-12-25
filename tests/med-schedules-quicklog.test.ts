@@ -88,6 +88,75 @@ describe('schedule helpers', () => {
     expect(paid.remainingMinutes).toBe(690); // 11h 30m until 20:00 IST
     expect(paid.progress).toBeLessThan(0.1);
   });
+
+  it('tracks pending items when medications are provided more than 60m early', () => {
+    // Once daily at 08:00 IST, given at 06:30 IST (01:00Z), checked at 07:00 IST (01:30Z)
+    const onceDailyEarly = computeScheduleStatus({
+      scheduleTimes: ['08:00'],
+      doseTimes: [new Date('2026-12-24T01:00:00Z')],
+      now: new Date('2026-12-24T01:30:00Z'),
+      timeZone: 'Asia/Kolkata',
+    });
+    expect(onceDailyEarly.dosesGivenToday).toBe(1);
+    expect(onceDailyEarly.dosesScheduledToday).toBe(1);
+    expect(onceDailyEarly.nextScheduledAt).toBe('2026-12-25T02:30:00.000Z'); // tomorrow 08:00 IST
+    expect(onceDailyEarly.remainingMinutes).toBe(1500);
+    expect(onceDailyEarly.progress).toBe(0);
+
+    // Twice daily 08:00 / 20:00 IST, 08:00 given at 08:00 IST and 20:00 given at 18:30 IST (13:00Z)
+    const twiceDailySecondEarly = computeScheduleStatus({
+      scheduleTimes: ['08:00', '20:00'],
+      doseTimes: [
+        new Date('2026-12-24T02:30:00Z'),
+        new Date('2026-12-24T13:00:00Z'),
+      ],
+      now: new Date('2026-12-24T13:05:00Z'),
+      timeZone: 'Asia/Kolkata',
+    });
+    expect(twiceDailySecondEarly.dosesGivenToday).toBe(2);
+    expect(twiceDailySecondEarly.dosesScheduledToday).toBe(2);
+    expect(twiceDailySecondEarly.nextScheduledAt).toBe('2026-12-25T02:30:00.000Z'); // tomorrow 08:00 IST
+    expect(twiceDailySecondEarly.progress).toBe(0);
+
+    // Thrice daily 08:00 / 14:00 / 20:00 IST, 2nd dose given 90m early at 12:30 IST (07:00Z)
+    const thriceDailySecondEarly = computeScheduleStatus({
+      scheduleTimes: ['08:00', '14:00', '20:00'],
+      doseTimes: [
+        new Date('2026-12-24T02:20:00Z'), // 07:50 IST
+        new Date('2026-12-24T07:00:00Z'), // 12:30 IST
+      ],
+      now: new Date('2026-12-24T07:10:00Z'), // 12:40 IST
+      timeZone: 'Asia/Kolkata',
+    });
+    expect(thriceDailySecondEarly.dosesGivenToday).toBe(2);
+    expect(thriceDailySecondEarly.dosesScheduledToday).toBe(3);
+    expect(thriceDailySecondEarly.nextScheduledAt).toBe('2026-12-24T14:30:00.000Z'); // today 20:00 IST
+  });
+
+  it('assigns very early doses (before midpoint) and ignores late previous-night doses', () => {
+    // 08:00 / 20:00 IST, 08:00 given on time and 20:00 given early at 13:00 IST (07:30Z)
+    const beforeMidpoint = computeScheduleStatus({
+      scheduleTimes: ['08:00', '20:00'],
+      doseTimes: [
+        new Date('2026-12-24T02:30:00Z'), // 08:00 IST
+        new Date('2026-12-24T07:30:00Z'), // 13:00 IST (before 14:00 midpoint)
+      ],
+      now: new Date('2026-12-24T07:35:00Z'),
+      timeZone: 'Asia/Kolkata',
+    });
+    expect(beforeMidpoint.dosesGivenToday).toBe(2);
+    expect(beforeMidpoint.nextScheduledAt).toBe('2026-12-25T02:30:00.000Z');
+
+    // Late previous-night dose logged at 00:15 IST (Dec 23 18:45Z) must not satisfy Dec 24 08:00 IST
+    const latePreviousNight = computeScheduleStatus({
+      scheduleTimes: ['08:00', '20:00'],
+      doseTimes: [new Date('2026-12-23T18:45:00Z')], // Dec 24 00:15 IST
+      now: new Date('2026-12-24T03:00:00Z'), // Dec 24 08:30 IST
+      timeZone: 'Asia/Kolkata',
+    });
+    expect(latePreviousNight.nextScheduledAt).toBe('2026-12-24T02:30:00.000Z'); // today 08:00 IST
+    expect(latePreviousNight.remainingMinutes).toBe(-30);
+  });
 });
 
 describe('buildReminderItems per-baby, schedule, course end, and priority', () => {
