@@ -410,7 +410,13 @@ const TimelineActivityList = ({
                                 <CardContent className="p-4">
                                   <div className="flex items-center space-x-3">
                                     {/* Activity Icon */}
-                                    <div className={`flex-shrink-0 ${style.bg} p-2 rounded-xl shadow-sm timeline-card-activity-icon`}>
+                                    <div
+                                      className={
+                                        'reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)
+                                          ? 'flex-shrink-0 flex h-8 w-8 items-center justify-center rounded-[10px] border border-border bg-surface-muted timeline-card-activity-icon'
+                                          : 'flex-shrink-0 timeline-card-activity-icon'
+                                      }
+                                    >
                                       {getActivityIcon(activity)}
                                     </div>
                                     

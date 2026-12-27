@@ -4,7 +4,7 @@ import { Baby as BabyIcon } from 'lucide-react';
 import { FullLogActivityListProps } from './full-log-timeline.types';
 import { cn } from '@/src/lib/utils';
 import styles from './full-log-timeline.styles';
-import { getActivityIcon, getActivityStyle, getActivityDescription } from '@/src/components/Timeline/utils';
+import { getActivityIcon, getActivityDescription } from '@/src/components/Timeline/utils';
 import { useLocalization } from '@/src/context/localization';
 
 /**
@@ -32,7 +32,6 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
         <div className={cn(styles.activityList, "full-log-timeline-activity-list")}>
           {activities.length > 0 ? (
             activities.map((activity) => {
-              const style = getActivityStyle(activity);
               const description = getActivityDescription(activity, settings, t);
               return (
                 <button
@@ -42,7 +41,14 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
                   onClick={() => onActivitySelect(activity)}
                 >
                   <div className={cn(styles.activityContent, "full-log-timeline-activity-content")}>
-                    <div className={cn(styles.activityIcon, style.bg, "full-log-timeline-activity-icon")}>
+                    <div
+                      className={cn(
+                        "flex-shrink-0 mr-4 full-log-timeline-activity-icon",
+                        'reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)
+                          ? "flex h-8 w-8 items-center justify-center rounded-[10px] border border-border bg-surface-muted"
+                          : undefined
+                      )}
+                    >
                       {getActivityIcon(activity)}
                     </div>
                     <div className={cn(styles.activityDetails, "full-log-timeline-activity-details")}>

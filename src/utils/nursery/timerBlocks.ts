@@ -7,6 +7,7 @@
 import type { LatestStatusData } from '@/src/components/Timeline/types';
 import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
 import { classifyReminderState, type ReminderItem, type ReminderState } from '@/src/lib/reminders/status';
+import { sortRemindersByRemainingTime } from '@/src/components/ui/reminder-progress';
 import { effectiveFeedTime, elapsedMinutes, isPastWarning, isWithinStatusWindow } from '@/src/utils/latestStatus';
 
 export type WakeTimer =
@@ -101,6 +102,28 @@ export function filterLoggedMedications(
     if (item.lastTime !== null) return true;
     return Boolean(item.babyId) && Boolean(item.scheduleTimes && item.scheduleTimes.length > 0);
   });
+}
+
+/**
+ * Partition logged Nursery Mode medications into overdue/due (`urgent`) shown
+ * directly at the top and remaining (`upcoming`) items collapsed behind a toggle.
+ * Both groups are sorted by remaining time ascending so overdue items never sit
+ * buried alphabetically beneath on-track meds.
+ */
+export function partitionNurseryMedications(
+  medications: readonly ReminderItem[],
+): { urgent: ReminderItem[]; upcoming: ReminderItem[] } {
+  const sorted = sortRemindersByRemainingTime(filterLoggedMedications(medications));
+  const urgent: ReminderItem[] = [];
+  const upcoming: ReminderItem[] = [];
+  for (const item of sorted) {
+    if (item.state === 'overdue' || item.state === 'due') {
+      urgent.push(item);
+    } else {
+      upcoming.push(item);
+    }
+  }
+  return { urgent, upcoming };
 }
 
 /**

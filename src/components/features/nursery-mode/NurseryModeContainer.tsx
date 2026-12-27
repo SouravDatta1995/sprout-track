@@ -14,6 +14,7 @@ import { TileEntry, formatTileLogs } from '@/src/utils/nursery/tileLog';
 import { isWithinTileWindow } from '@/src/utils/nursery/activityFreshness';
 import { computeLatestStatus } from '@/src/utils/latestStatus';
 import { parseFeedTimerTypes, foodCountsForTimer } from '@/src/utils/feedTimerConfig';
+import { wakeTimer } from '@/src/utils/nursery/timerBlocks';
 import { computeElapsedSeconds } from '@/src/lib/timers/lifecycle';
 import { getAgeGuidance } from '@/src/lib/age-guidance';
 import type { LatestStatusData } from '@/src/components/Timeline/types';
@@ -647,6 +648,10 @@ export function NurseryModeContainer() {
     </div>
   );
 
+  const isBabySleeping =
+    sleepView.active ||
+    (timerStatus ? wakeTimer(timerStatus, timerNow).kind === 'sleeping' : false);
+
   const wakeStatus = wakeLock.isActive
     ? t('Screen lock active')
     : wakeLock.isSupported
@@ -671,11 +676,10 @@ export function NurseryModeContainer() {
       )}
 
       <div className="nursery-fg">
-        <div className="nursery-topbar" style={isLandscape ? { justifyContent: 'space-between' } : undefined}>
-          {isLandscape && (
+        <div className="nursery-topbar" style={{ justifyContent: 'space-between' }}>
+          {isLandscape ? (
             <ClockBlock babyName={babyName} babies={clockBabies} selectedBabyId={selectedBaby?.id} onSelectBaby={handleSelectBaby} compact />
-          )}
-          <div className="nursery-topbar-actions">
+          ) : (
             <button
               type="button"
               className={`nursery-preset-chip${isRedShift ? ' active' : ''}`}
@@ -685,6 +689,19 @@ export function NurseryModeContainer() {
               {isRedShift ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
               <span>{isRedShift ? t('Sage Night') : t('Red-Shift')}</span>
             </button>
+          )}
+          <div className="nursery-topbar-actions">
+            {isLandscape && (
+              <button
+                type="button"
+                className={`nursery-preset-chip${isRedShift ? ' active' : ''}`}
+                aria-pressed={isRedShift}
+                onClick={handleToggleRedShift}
+              >
+                {isRedShift ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+                <span>{isRedShift ? t('Sage Night') : t('Red-Shift')}</span>
+              </button>
+            )}
             <button type="button" className="nursery-ghost" onClick={() => setSettingsOpen(true)}>{t('Settings')}</button>
             <button type="button" className="nursery-ghost" onClick={handleExit}>{t('Exit')}</button>
           </div>
@@ -706,7 +723,7 @@ export function NurseryModeContainer() {
                 iconColor={iconColor}
                 iconShape={shape}
               />
-              {settings.timers.wakeWindow && (
+              {settings.timers.wakeWindow && (!isBabySleeping || wakeWindowTimer !== null) && (
                 <div className={`nursery-wake-strip${wakeWindowOverdue ? ' overdue' : ''}`} role="region" aria-label={t('Wake Window')}>
                   <div className="nursery-wake-meta">
                     <div>

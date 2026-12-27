@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { BellOff } from 'lucide-react';
+import { BellOff, ChevronDown } from 'lucide-react';
 import { useLocalization } from '@/src/context/localization';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import {
@@ -9,7 +10,10 @@ import {
   formatReminderMeta,
   isReminderSnoozed,
 } from '@/src/components/ui/reminder-progress';
-import { filterLoggedMedications, formatMedicationPillStatus } from '@/src/utils/nursery/timerBlocks';
+import {
+  formatMedicationPillStatus,
+  partitionNurseryMedications,
+} from '@/src/utils/nursery/timerBlocks';
 import { Icon } from '../icons';
 import './timer-blocks.css';
 
@@ -20,11 +24,152 @@ export interface MedicationStripProps {
   readonly onMarkGiven?: (item: ReminderItem) => Promise<void>;
 }
 
+export interface MedicationStripContentProps {
+  readonly medications: readonly ReminderItem[];
+  readonly showUpcoming: boolean;
+  readonly onToggleUpcoming: () => void;
+  readonly iconColor?: string;
+  readonly onMarkGiven?: (item: ReminderItem) => Promise<void>;
+}
+
 /**
- * Compact dark-room glass pill row beneath TimerBlocks for active,
- * previously logged medications (`lastTime !== null`).
- * Shows a one-tap **Mark Given** button ONLY when `typicalDoseSize > 0`
- * (matching notification dose-safety rules in timerCheck.ts).
+ * Pure compact medication strip renderer for Nursery Mode:
+ * - Overdue / due medications always appear first (never buried alphabetically).
+ * - Upcoming / on-track medications collapse behind a single sleek toggle row
+ *   so Feed, Diaper, Sleep, and Pump cards stay visible on mobile screens.
+ * - **Mark Given** renders only when `typicalDoseSize > 0` (dose-safety rule).
+ */
+export function MedicationStripContent({
+  medications,
+  showUpcoming,
+  onToggleUpcoming,
+  iconColor,
+  onMarkGiven,
+}: MedicationStripContentProps) {
+  const { t } = useLocalization();
+  const { urgent, upcoming } = partitionNurseryMedications(medications);
+  if (urgent.length === 0 && upcoming.length === 0) return null;
+
+  const renderRow = (item: ReminderItem) => {
+    const statusText = formatMedicationPillStatus(item, t);
+    const fullMeta = formatReminderMeta(item, t);
+    const snoozed = isReminderSnoozed(item.snoozedUntil);
+    const label = fullMeta ? `${item.label}, ${fullMeta}` : item.label;
+    const canQuickMark =
+      Boolean(onMarkGiven) &&
+      typeof item.typicalDoseSize === 'number' &&
+      item.typicalDoseSize > 0;
+    const countLabel =
+      typeof item.dosesScheduledToday === 'number' && item.dosesScheduledToday > 0
+        ? ` · ${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday}`
+        : '';
+
+    return (
+      <div
+        key={item.key}
+        className={`nursery-med-pill nursery-med-pill--${item.state}`}
+      >
+        <Link
+          href={item.openUrl}
+          aria-label={label}
+          title={label}
+          className="nursery-med-link"
+        >
+          <span
+            className="nursery-med-icon"
+            style={iconColor ? { color: iconColor } : undefined}
+            aria-hidden="true"
+          >
+            <Icon n="pill" s={14} />
+          </span>
+          <span className="nursery-med-info">
+            <span className="nursery-med-name">{item.label}</span>
+            {statusText && (
+              <span className="nursery-med-status">
+                {statusText}
+                {countLabel}
+              </span>
+            )}
+          </span>
+          {snoozed && (
+            <BellOff size={12} className="nursery-med-snooze" aria-hidden="true" />
+          )}
+        </Link>
+
+        {canQuickMark && (
+          <button
+            type="button"
+            className="nursery-med-mark-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              void onMarkGiven?.(item);
+            }}
+          >
+            {t('Mark Given')}
+          </button>
+        )}
+
+        <div className="nursery-med-progress" aria-hidden="true">
+          <ReminderProgressBar
+            progress={item.progress}
+            state={item.state}
+            variant="nursery"
+            size="sm"
+          />
+        </div>
+      </div>
+    );
+  };
+
+  const nextUpcoming = upcoming[0];
+  const nextStatus = nextUpcoming ? formatMedicationPillStatus(nextUpcoming, t) : '';
+
+  return (
+    <div className="nursery-meds" role="region" aria-label={t('Medications')}>
+      {urgent.length > 0 && (
+        <div className="nursery-meds-list">{urgent.map(renderRow)}</div>
+      )}
+
+      {upcoming.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="nursery-med-toggle"
+            aria-expanded={showUpcoming}
+            aria-controls="nursery-upcoming-meds"
+            onClick={onToggleUpcoming}
+          >
+            <span className="nursery-med-toggle-label">
+              <span>{t('Medications')}</span>
+              <span className="nursery-med-toggle-count">{upcoming.length}</span>
+              {nextUpcoming && !showUpcoming && (
+                <span className="nursery-med-toggle-next">
+                  · {nextUpcoming.label}
+                  {nextStatus ? ` ${nextStatus}` : ''}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={showUpcoming ? 'nursery-med-chevron open' : 'nursery-med-chevron'}
+            />
+          </button>
+
+          {showUpcoming && (
+            <div id="nursery-upcoming-meds" className="nursery-meds-list">
+              {upcoming.map(renderRow)}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Compact dark-room medication strip beneath TimerBlocks for active,
+ * previously logged medications.
  */
 export function MedicationStrip({
   medications,
@@ -32,80 +177,16 @@ export function MedicationStrip({
   iconColor,
   onMarkGiven,
 }: MedicationStripProps) {
-  const { t } = useLocalization();
+  const [showUpcoming, setShowUpcoming] = useState(false);
   if (!show) return null;
 
-  const logged = filterLoggedMedications(medications);
-  if (logged.length === 0) return null;
-
   return (
-    <div className="nursery-meds" role="region" aria-label={t('Medications')}>
-      {logged.map((item) => {
-        const statusText = formatMedicationPillStatus(item, t);
-        const fullMeta = formatReminderMeta(item, t);
-        const snoozed = isReminderSnoozed(item.snoozedUntil);
-        const label = fullMeta ? `${item.label}, ${fullMeta}` : item.label;
-        const canQuickMark =
-          Boolean(onMarkGiven) &&
-          typeof item.typicalDoseSize === 'number' &&
-          item.typicalDoseSize > 0;
-
-        return (
-          <div
-            key={item.key}
-            className={`nursery-med-pill nursery-med-pill--${item.state}`}
-          >
-            <Link
-              href={item.openUrl}
-              aria-label={label}
-              title={label}
-              className="flex min-w-0 flex-1 items-center gap-2"
-            >
-              <span
-                className="nursery-med-icon"
-                style={iconColor ? { color: iconColor } : undefined}
-                aria-hidden="true"
-              >
-                <Icon n="pill" s={14} />
-              </span>
-              <span className="nursery-med-name truncate">{item.label}</span>
-              <span className="nursery-med-bar" aria-hidden="true">
-                <ReminderProgressBar
-                  progress={item.progress}
-                  state={item.state}
-                  variant="nursery"
-                  size="sm"
-                />
-              </span>
-              {statusText && (
-                <span className="nursery-med-status">
-                  {statusText}
-                  {typeof item.dosesScheduledToday === 'number' && item.dosesScheduledToday > 0
-                    ? ` · ${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday}`
-                    : ''}
-                </span>
-              )}
-              {snoozed && (
-                <BellOff size={11} className="nursery-med-snooze" aria-hidden="true" />
-              )}
-            </Link>
-
-            {canQuickMark && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void onMarkGiven?.(item);
-                }}
-                className="ml-1 shrink-0 rounded-md border border-[var(--st-border)] bg-[var(--st-primary-soft)] px-2 py-1 text-xs font-medium text-[var(--st-primary)] hover:bg-[var(--st-primary)] hover:text-[var(--st-primary-fg)]"
-                style={{ minHeight: 32 }}
-              >
-                {t('Mark Given')}
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
+    <MedicationStripContent
+      medications={medications}
+      showUpcoming={showUpcoming}
+      onToggleUpcoming={() => setShowUpcoming((prev) => !prev)}
+      iconColor={iconColor}
+      onMarkGiven={onMarkGiven}
+    />
   );
 }

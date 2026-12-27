@@ -1,122 +1,58 @@
-/* Dark mode styles for TimelineV2DailyStats */
+/* Calm Sage dark mode styles for TimelineV2DailyStats */
 html.dark .timeline-v2-daily-stats {
-  background-color: #1f2937 !important; /* gray-800 - matches activity-tile background */
-  border-color: rgb(55, 65, 81) !important; /* gray-700 */
+  background-color: var(--st-surface);
+  border-color: var(--st-border);
 }
 
-html.dark .timeline-v2-daily-stats .text-gray-600 {
-  color: rgb(209, 213, 219) !important; /* gray-300 */
-}
-
-html.dark .timeline-v2-daily-stats .text-gray-800 {
-  color: rgb(243, 244, 246) !important; /* gray-100 */
-}
-
-html.dark .timeline-v2-daily-stats .text-gray-700 {
-  color: rgb(229, 231, 235) !important; /* gray-200 */
-}
-
+html.dark .timeline-v2-daily-stats .text-gray-600,
 html.dark .timeline-v2-daily-stats .text-gray-500 {
-  color: rgb(156, 163, 175) !important; /* gray-400 */
+  color: var(--st-text-muted);
 }
 
-html.dark .timeline-v2-daily-stats .border-gray-300 {
-  border-color: rgb(75, 85, 99) !important; /* gray-600 */
+html.dark .timeline-v2-daily-stats .text-gray-800,
+html.dark .timeline-v2-daily-stats .text-gray-700 {
+  color: var(--st-text);
 }
 
-html.dark .timeline-v2-daily-stats .border-gray-200 {
-  border-color: rgb(55, 65, 81) !important; /* gray-700 */
-}
-
+html.dark .timeline-v2-daily-stats .border-gray-300,
+html.dark .timeline-v2-daily-stats .border-gray-200,
 html.dark .timeline-v2-daily-stats .border-gray-500 {
-  border-color: rgb(107, 114, 128) !important; /* gray-500 */
+  border-color: var(--st-border);
 }
 
-/* Disable hover effects on stat tiles in dark mode - but preserve selected state */
-html.dark .timeline-v2-daily-stats button:not(.bg-gray-100):hover {
-  background-color: transparent !important;
-}
-
-html.dark .timeline-v2-daily-stats .hover\:bg-gray-100:hover:not(.bg-gray-100) {
-  background-color: transparent !important;
-}
-
+html.dark .timeline-v2-daily-stats button:not(.bg-gray-100):hover,
+html.dark .timeline-v2-daily-stats .hover\:bg-gray-100:hover:not(.bg-gray-100),
 html.dark .timeline-v2-daily-stats .hover\:bg-gray-50:hover:not(.bg-gray-100) {
-  background-color: transparent !important;
+  background-color: transparent;
 }
 
 html.dark .timeline-v2-daily-stats .hover\:border-gray-300:hover:not(.bg-gray-100) {
-  border-color: transparent !important;
+  border-color: transparent;
 }
 
-/* Stat tile backgrounds in dark mode */
-html.dark .timeline-v2-daily-stats .bg-transparent {
-  background-color: transparent !important;
-}
-
+html.dark .timeline-v2-daily-stats .bg-transparent,
 html.dark .timeline-v2-daily-stats .bg-gray-50 {
-  background-color: transparent !important; /* transparent in dark mode */
+  background-color: transparent;
 }
 
-/* Selected tile background in dark mode - lighter than page background for visibility */
 html.dark .timeline-v2-daily-stats .bg-gray-100 {
-  background-color: rgb(55, 65, 81) !important; /* gray-700 - lighter than gray-800 page background */
+  background-color: var(--st-surface-muted);
 }
 
-/* Icon colors in dark mode - maintain activity colors */
-/* Use attribute selectors to match Tailwind arbitrary value classes */
-html.dark .timeline-v2-daily-stats [class*="text-[#9ca3af"] {
-  color: #9ca3af !important; /* gray-400 - sleep */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#7dd3fc"] {
-  color: #7dd3fc !important; /* sky-300 - feed */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#0d9488"] {
-  color: #0d9488 !important; /* teal-600 - diaper */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#43B755"] {
-  color: #43B755 !important; /* green - medicine */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#fef08a"] {
-  color: #fef08a !important; /* yellow-200 - note */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#fb923c"] {
-  color: #fb923c !important; /* orange-400 - bath */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#c084fc"] {
-  color: #c084fc !important; /* purple-400 - pump */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#4875EC"] {
-  color: #4875EC !important; /* blue - milestone */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#EA6A5E"] {
-  color: #EA6A5E !important; /* red - measurement */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#F3C4A2"] {
-  color: #F3C4A2 !important; /* peach - play activity */
-}
-
-html.dark .timeline-v2-daily-stats [class*="text-[#EF4444"] {
-  color: #EF4444 !important;
-}
-
-html.dark .timeline-v2-daily-stats .text-amber-600 {
-  color: #d97706 !important; /* amber-600 - awake time */
-}
-
-html.dark .timeline-v2-daily-stats .text-amber-700 {
-  color: #b45309 !important; /* amber-700 - poops */
-}
-
+/* Calm Sage desaturated icon tints in dark mode */
+html.dark .timeline-v2-daily-stats [class*="text-[#9ca3af"] { color: var(--icon-sleep); }
+html.dark .timeline-v2-daily-stats [class*="text-[#7dd3fc"] { color: var(--icon-feed); }
+html.dark .timeline-v2-daily-stats [class*="text-[#0d9488"] { color: var(--icon-diaper); }
+html.dark .timeline-v2-daily-stats [class*="text-[#43B755"] { color: var(--icon-medicine); }
+html.dark .timeline-v2-daily-stats [class*="text-[#fef08a"] { color: var(--icon-note); }
+html.dark .timeline-v2-daily-stats [class*="text-[#fb923c"] { color: var(--icon-bath); }
+html.dark .timeline-v2-daily-stats [class*="text-[#c084fc"] { color: var(--icon-pump); }
+html.dark .timeline-v2-daily-stats [class*="text-[#4875EC"] { color: var(--icon-milestone); }
+html.dark .timeline-v2-daily-stats [class*="text-[#EA6A5E"] { color: var(--icon-measurement); }
+html.dark .timeline-v2-daily-stats [class*="text-[#F3C4A2"] { color: var(--icon-play); }
+html.dark .timeline-v2-daily-stats [class*="text-[#EF4444"] { color: var(--icon-vaccine); }
+html.dark .timeline-v2-daily-stats .text-amber-600 { color: var(--st-warn); }
+html.dark .timeline-v2-daily-stats .text-amber-700 { color: var(--icon-diaper); }
 
 /* Dark mode styles for TimelineV2Heatmap */
 .timeline-v2-heatmap-container {
@@ -124,25 +60,22 @@ html.dark .timeline-v2-daily-stats .text-amber-700 {
 }
 
 html.dark .timeline-v2-heatmap-container {
-  background-color: transparent !important;
+  background-color: transparent;
 }
 
 html.dark .timeline-v2-heatmap-grid-hour {
-  background-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-border);
 }
 
 html.dark .timeline-v2-heatmap-hour-label {
-  color: #6b7280 !important; /* gray-500 */
+  color: var(--st-text-muted);
 }
 
 html.dark .timeline-v2-heatmap-time-bar {
-  background-color: #14b8a6 !important; /* teal-500 */
+  background-color: var(--st-primary);
 }
 
-/* Match Reports heatmap panel styling */
 html.dark .timeline-v2-heatmap-panel {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-surface);
+  border-color: var(--st-border);
 }
-
-

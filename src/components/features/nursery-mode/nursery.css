@@ -203,24 +203,24 @@
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 16px), transparent);
 }
 
-/* active-session glow — a ring floated off the card, colored to match the icon */
+/* active-session glow — calm ring floated off the card, colored to match the icon */
 .nursery-card.active, .nursery-tile.active { position: relative; }
 .nursery-card.active::after, .nursery-tile.active::after {
   content: "";
   position: absolute;
-  inset: -4px;
-  border: 4px solid var(--active-glow, #fff);
+  inset: -2px;
+  border: 2px solid var(--active-glow, #fff);
   border-radius: inherit;
-  box-shadow: 0 0 24px 4px var(--active-glow, #fff);
-  opacity: .65;
+  box-shadow: 0 0 14px 1px var(--active-glow, #fff);
+  opacity: .38;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nursery-card.active::after, .nursery-tile.active::after { animation: nursery-activeGlow 2.4s ease-in-out infinite; }
+  .nursery-card.active::after, .nursery-tile.active::after { animation: nursery-activeGlow 3s ease-in-out infinite; }
 }
 @keyframes nursery-activeGlow {
-  0%, 100% { opacity: .5; }
-  50% { opacity: .8; }
+  0%, 100% { opacity: .28; }
+  50% { opacity: .48; }
 }
 
 /* icon badge */
@@ -256,7 +256,7 @@
 .nursery-tqa-btn.emphasized { background: rgba(255,255,255,.16); }
 .nursery-tqa-btn:disabled { opacity: .5; }
 
-.nursery-footer { position: relative; z-index: 2; text-align: center; padding-bottom: calc(clamp(16px, 2.4vh, 34px) + env(safe-area-inset-bottom)); }
+.nursery-footer { position: relative; z-index: 2; text-align: center; padding-bottom: calc(clamp(12px, 2vh, 28px) + env(safe-area-inset-bottom)); }
 .nursery-footer .m { font-size: clamp(11px, 1vw, 14px); font-weight: 600; letter-spacing: .34em; color: rgba(255,255,255,.5); }
 .nursery-footer .l { font-size: clamp(10px, .85vw, 12px); font-weight: 600; letter-spacing: .24em; color: rgba(255,255,255,.34); margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .nursery-dotlock { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
@@ -276,28 +276,27 @@
 }
 
 @media (max-width: 680px) {
-  .nursery-stage { height: auto; min-height: 100vh; min-height: 100dvh; }
   .nursery-bg { position: fixed; }
-  .nursery-fg { --fgpad: 15px; padding: calc(18px + env(safe-area-inset-top)) calc(var(--fgpad) + env(safe-area-inset-right)) 18px calc(var(--fgpad) + env(safe-area-inset-left)); }
-  .nursery-center { gap: 14px; justify-content: flex-start; padding: 6px 0 0; }
+  .nursery-fg { --fgpad: 14px; padding: calc(12px + env(safe-area-inset-top)) calc(var(--fgpad) + env(safe-area-inset-right)) 10px calc(var(--fgpad) + env(safe-area-inset-left)); }
+  .nursery-center { gap: 10px; justify-content: flex-start; padding: 4px 0 0; }
   /* Same pinned-clock treatment as desktop: the activity area is the scroll
      context (the fixed inset-0 stage never grows, so page scrolling can't work).
      Horizontal bleed margins/padding inherit --fgpad from .nursery-fg above. */
-  .nursery-actscroll { padding-top: 18px; padding-bottom: 18px; mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
-  .nursery-grid { grid-template-columns: 1fr; width: 100%; max-width: 520px; gap: 14px; }
+  .nursery-actscroll { padding-top: 12px; padding-bottom: 14px; mask-image: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 14px), transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 14px), transparent); }
+  .nursery-grid { grid-template-columns: 1fr; width: 100%; max-width: 520px; gap: 10px; }
   .nursery-tilegrid { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 420px; }
   .nursery-tilegrid.two { grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 340px; }
-  .nursery-card { padding: 17px; border-radius: 18px; }
+  .nursery-card { padding: 14px; border-radius: 16px; }
   /* Expanded question cards size to their content on phones (no desktop min-height)
      and drop the 1.5x button-text scale so the picker fits the narrow viewport. */
-  .nursery-card.question { min-height: 0; --fs-scale: 1.15; scroll-margin-top: 18px; }
+  .nursery-card.question { min-height: 0; --fs-scale: 1.15; scroll-margin-top: 12px; }
   /* vh-capped (not just vw) so the clock actually shrinks on short mobile viewports
      instead of eating space the activity cards need. */
-  .nursery-clock .time { font-size: clamp(40px, min(15vw, 8vh), 84px); }
-  .nursery-namerow { margin-top: 2px; }
-  .nursery-namerow .name { font-size: clamp(17px, min(5vw, 3vh), 28px); }
-  .nursery-date { margin-top: 4px; }
-  .nursery-topbar { gap: 26px; }
+  .nursery-clock .time { font-size: clamp(36px, min(14vw, 7vh), 76px); }
+  .nursery-namerow { margin-top: 1px; }
+  .nursery-namerow .name { font-size: clamp(16px, min(4.8vw, 2.8vh), 26px); }
+  .nursery-date { margin-top: 2px; font-size: 11px; letter-spacing: .22em; }
+  .nursery-topbar { gap: 12px; }
   .nursery-drawer { width: 100vw; }
 }
 
@@ -388,7 +387,31 @@
 .nursery-preset-name { font-size: 13px; font-weight: 500; }
 
 /* ---- Calm Sage Low-Light & OLED Red-Shift presets ---- */
-.nursery-stage.nursery-sage { background: #111715; color: #E6ECE9; }
+.nursery-stage.nursery-sage {
+  --st-canvas: #111715;
+  --st-surface: #18211E;
+  --st-surface-muted: #212C28;
+  --st-border: #2A3733;
+  --st-text: #E6ECE9;
+  --st-text-muted: #8FA099;
+  --st-primary: #5EB2A7;
+  --st-primary-soft: #1D332F;
+  --st-primary-fg: #0F1614;
+  --st-warn: #E2A45A;
+  --st-warn-soft: #2E2316;
+  --st-danger: #E07A72;
+  --st-danger-soft: #2F1D1B;
+  --icon-sleep: #9BAAD8;
+  --icon-feed: #6FC4BC;
+  --icon-diaper: #D9A76A;
+  --icon-pump: #ACA2D0;
+  --icon-play: #7AB894;
+  --icon-bath: #79B4D8;
+  --icon-medicine: #E08A82;
+  --icon-food: #A8BC72;
+  background: #111715;
+  color: #E6ECE9;
+}
 .nursery-stage.nursery-sage .nursery-drawer { background: #18211E; border-left-color: #2A3733; color: #E6ECE9; }
 .nursery-stage.nursery-sage .nursery-dotlock { background: #5EB2A7; box-shadow: 0 0 8px #5EB2A7; }
 .nursery-stage.nursery-sage .nursery-togcard.on { background: rgba(94,178,167,.12); border-color: rgba(94,178,167,.42); }
