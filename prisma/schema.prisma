@@ -241,6 +241,7 @@ model Family {
   foods          Food[]
   foodLogs       FoodLog[]
   babyAllergens  BabyAllergen[]
+  customActivities CustomActivity[]
 }
 
 // New model for family membership
@@ -1962,6 +1963,23 @@ model ActiveTimer {
   @@index([babyId, kind]) // App-level singleton check for non-CUSTOM; allows concurrent CUSTOM timers
   @@index([familyId])
   @@index([targetEndAt])
+}
+
+// Family-reusable custom activity definitions with optional retained countdown timer
+model CustomActivity {
+  id                     String    @id @default(uuid())
+  familyId               String
+  name                   String
+  baseType               PlayType  @default(CUSTOM)
+  defaultDurationMinutes Int?      // Optional retained countdown goal in minutes
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  deletedAt              DateTime?
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, name])
+  @@index([familyId, deletedAt])
 }
 
 // API Key for external integrations (Home Assistant, webhooks, etc.)

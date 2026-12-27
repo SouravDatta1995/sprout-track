@@ -2911,5 +2911,11 @@
   "Late": "Întârziat",
   "Upcoming": "Urmează",
   "Logging slot": "Se notează ora",
-  "Failed to update slot": "Actualizarea orei a eșuat"
+  "Failed to update slot": "Actualizarea orei a eșuat",
+  "Saved Activities": "Activități salvate",
+  "Custom Activity Name": "Numele activității personalizate",
+  "Please enter a custom activity name": "Introduceți un nume pentru activitate",
+  "e.g. Baby Massage": "de ex. Masaj pentru bebe",
+  "Countdown timer (min)": "Cronometru invers (min)",
+  "Optional goal": "Obiectiv opțional"
 }

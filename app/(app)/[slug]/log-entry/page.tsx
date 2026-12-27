@@ -981,6 +981,18 @@ function HomeContent(): React.ReactElement {
         initialTime={localTime}
         activeActivityData={activeActivityData}
         onStartTimer={handleActivityStart}
+        onStartCountdownTimer={async ({ playType, label, subCategory, notes, goalSeconds }) => {
+          if (!selectedBaby?.id) return;
+          await activeTimers.startTimer({
+            babyId: selectedBaby.id,
+            kind: playType === 'CUSTOM' ? 'CUSTOM' : 'PLAY',
+            playType,
+            label: label || undefined,
+            subCategory: subCategory || null,
+            notes: notes || null,
+            goalSeconds,
+          });
+        }}
         onPauseTimer={handleActivityPause}
         onResumeTimer={handleActivityResume}
         onEndTimer={handleActivityEnd}

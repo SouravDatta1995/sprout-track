@@ -2911,5 +2911,11 @@
   "Late": "Late",
   "Upcoming": "Upcoming",
   "Logging slot": "Logging slot",
-  "Failed to update slot": "Failed to update slot"
+  "Failed to update slot": "Failed to update slot",
+  "Saved Activities": "Saved Activities",
+  "Custom Activity Name": "Custom Activity Name",
+  "Please enter a custom activity name": "Please enter a custom activity name",
+  "e.g. Baby Massage": "e.g. Baby Massage",
+  "Countdown timer (min)": "Countdown timer (min)",
+  "Optional goal": "Optional goal"
 }

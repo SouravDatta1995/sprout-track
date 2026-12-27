@@ -2911,5 +2911,11 @@
   "Late": "Sent",
   "Upcoming": "Kommende",
   "Logging slot": "Registrerer tidspunkt",
-  "Failed to update slot": "Kunne ikke oppdatere tidspunkt"
+  "Failed to update slot": "Kunne ikke oppdatere tidspunkt",
+  "Saved Activities": "Lagrede aktiviteter",
+  "Custom Activity Name": "Navn på egendefinert aktivitet",
+  "Please enter a custom activity name": "Vennligst skriv inn et aktivitetsnavn",
+  "e.g. Baby Massage": "f.eks. Babymassasje",
+  "Countdown timer (min)": "Nedtelling (min)",
+  "Optional goal": "Valgfritt mål"
 }

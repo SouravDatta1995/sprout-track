@@ -2911,5 +2911,11 @@
   "Late": "Tarde",
   "Upcoming": "Próximo",
   "Logging slot": "Registrando toma",
-  "Failed to update slot": "No se pudo actualizar la toma"
+  "Failed to update slot": "No se pudo actualizar la toma",
+  "Saved Activities": "Actividades guardadas",
+  "Custom Activity Name": "Nombre de la actividad personalizada",
+  "Please enter a custom activity name": "Por favor, introduce un nombre de actividad",
+  "e.g. Baby Massage": "p. ej. Masaje para bebé",
+  "Countdown timer (min)": "Temporizador (min)",
+  "Optional goal": "Meta opcional"
 }

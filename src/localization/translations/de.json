@@ -2911,5 +2911,11 @@
   "Late": "Verspätet",
   "Upcoming": "Anstehend",
   "Logging slot": "Zeitpunkt",
-  "Failed to update slot": "Zeitpunkt konnte nicht aktualisiert werden"
+  "Failed to update slot": "Zeitpunkt konnte nicht aktualisiert werden",
+  "Saved Activities": "Gespeicherte Aktivitäten",
+  "Custom Activity Name": "Name der benutzerdefinierten Aktivität",
+  "Please enter a custom activity name": "Bitte gib einen Aktivitätsnamen ein",
+  "e.g. Baby Massage": "z. B. Babymassage",
+  "Countdown timer (min)": "Countdown-Timer (Min.)",
+  "Optional goal": "Optionales Ziel"
 }

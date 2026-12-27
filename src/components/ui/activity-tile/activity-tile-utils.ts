@@ -201,13 +201,17 @@ export const useActivityDescription = () => {
           case 'INDOOR_PLAY': return 'Indoor Play';
           case 'OUTDOOR_PLAY': return 'Outdoor Play';
           case 'WALK': return 'Walk';
+          case 'CUSTOM': return activity.activities?.trim() || 'Custom';
           default: return type.split('_').map(word =>
             word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
           ).join(' ');
         }
       };
       const duration = activity.duration ? ` - ${activity.duration} min` : '';
-      const subCategory = activity.activities ? ` (${activity.activities})` : '';
+      const subCategory =
+        activity.activities && activity.type !== 'CUSTOM'
+          ? ` (${activity.activities})`
+          : '';
       return {
         type: formatPlayType(activity.type),
         details: `${startTime}${duration}${subCategory}`

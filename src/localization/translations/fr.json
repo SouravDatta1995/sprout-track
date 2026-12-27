@@ -2911,5 +2911,11 @@
   "Late": "En retard",
   "Upcoming": "À venir",
   "Logging slot": "Prise enregistrée",
-  "Failed to update slot": "Impossible de mettre à jour la prise"
+  "Failed to update slot": "Impossible de mettre à jour la prise",
+  "Saved Activities": "Activités enregistrées",
+  "Custom Activity Name": "Nom de l'activité personnalisée",
+  "Please enter a custom activity name": "Veuillez saisir un nom d'activité",
+  "e.g. Baby Massage": "ex. Massage bébé",
+  "Countdown timer (min)": "Minuteur (min)",
+  "Optional goal": "Objectif optionnel"
 }

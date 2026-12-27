@@ -2911,5 +2911,11 @@
   "Late": "Laat",
   "Upcoming": "Aankomend",
   "Logging slot": "Moment loggen",
-  "Failed to update slot": "Kon moment niet bijwerken"
+  "Failed to update slot": "Kon moment niet bijwerken",
+  "Saved Activities": "Opgeslagen activiteiten",
+  "Custom Activity Name": "Naam aangepaste activiteit",
+  "Please enter a custom activity name": "Voer een activiteitsnaam in",
+  "e.g. Baby Massage": "bijv. Babymassage",
+  "Countdown timer (min)": "Afteltimer (min)",
+  "Optional goal": "Optioneel doel"
 }

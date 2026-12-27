@@ -2911,5 +2911,11 @@
   "Late": "In ritardo",
   "Upcoming": "In arrivo",
   "Logging slot": "Registrazione dose",
-  "Failed to update slot": "Impossibile aggiornare la dose"
+  "Failed to update slot": "Impossibile aggiornare la dose",
+  "Saved Activities": "Attività salvate",
+  "Custom Activity Name": "Nome attività personalizzata",
+  "Please enter a custom activity name": "Inserisci un nome per l'attività",
+  "e.g. Baby Massage": "es. Massaggio neonato",
+  "Countdown timer (min)": "Timer conto alla rovescia (min)",
+  "Optional goal": "Obiettivo facoltativo"
 }

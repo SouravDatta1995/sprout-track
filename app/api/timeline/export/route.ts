@@ -105,7 +105,7 @@ function getSubType(activity: any, type: string, translations: Record<string, st
       if (activity.type === 'INDOOR_PLAY') return t('Indoor Play', translations);
       if (activity.type === 'OUTDOOR_PLAY') return t('Outdoor Play', translations);
       if (activity.type === 'WALK') return t('Walk', translations);
-      if (activity.type === 'CUSTOM') return t('Custom', translations);
+      if (activity.type === 'CUSTOM') return activity.activities?.trim() || t('Custom', translations);
       return activity.type || '';
     case 'breast-milk-adjustment':
       return activity.reason ? t(activity.reason, translations) : '';

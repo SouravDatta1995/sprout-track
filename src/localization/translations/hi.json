@@ -2911,5 +2911,11 @@
   "Late": "देर से",
   "Upcoming": "आगामी",
   "Logging slot": "दर्ज किया जा रहा स्लॉट",
-  "Failed to update slot": "स्लॉट अपडेट नहीं हो सका"
+  "Failed to update slot": "स्लॉट अपडेट नहीं हो सका",
+  "Saved Activities": "सहेजी गई गतिविधियाँ",
+  "Custom Activity Name": "कस्टम गतिविधि का नाम",
+  "Please enter a custom activity name": "कृपया कस्टम गतिविधि का नाम दर्ज करें",
+  "e.g. Baby Massage": "जैसे शिशु मालिश",
+  "Countdown timer (min)": "काउंटडाउन टाइमर (मिनट)",
+  "Optional goal": "वैकल्पिक लक्ष्य"
 }

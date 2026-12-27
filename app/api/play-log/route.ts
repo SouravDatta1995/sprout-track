@@ -6,6 +6,51 @@ import { withAuthContext, AuthResult } from '../utils/auth';
 import { toUTC, formatForResponse } from '../utils/timezone';
 import { checkWritePermission } from '../utils/writeProtection';
 import { notifyActivityCreated } from '@/src/lib/notifications/activityHook';
+import {
+  normalizeCountdownMinutes,
+  normalizeCustomActivityName,
+} from '@/src/lib/activities/custom';
+
+async function ensureCustomActivitySaved(
+  familyId: string,
+  rawName: string | null | undefined,
+  fallbackDurationMinutes: number | null | undefined,
+) {
+  const name = normalizeCustomActivityName(rawName);
+  if (!name || !prisma.customActivity?.findMany) return;
+  try {
+    const existingRows = await prisma.customActivity.findMany({
+      where: { familyId },
+      select: { id: true, name: true, defaultDurationMinutes: true, deletedAt: true },
+    });
+    const match = existingRows.find((r) => r.name.toLowerCase() === name.toLowerCase());
+    const validDuration = normalizeCountdownMinutes(fallbackDurationMinutes);
+    if (match) {
+      if (match.deletedAt || (match.defaultDurationMinutes == null && validDuration)) {
+        await prisma.customActivity.update({
+          where: { id: match.id },
+          data: {
+            deletedAt: null,
+            ...(match.defaultDurationMinutes == null && validDuration
+              ? { defaultDurationMinutes: validDuration }
+              : {}),
+          },
+        });
+      }
+      return;
+    }
+    await prisma.customActivity.create({
+      data: {
+        familyId,
+        name,
+        baseType: 'CUSTOM',
+        defaultDurationMinutes: validDuration ?? null,
+      },
+    });
+  } catch (err) {
+    console.warn('Could not auto-save custom activity:', err);
+  }
+}
 
 async function handlePost(req: NextRequest, authContext: AuthResult) {
   const writeCheck = checkWritePermission(authContext);
@@ -56,6 +101,10 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
         babyId: body.babyId,
       },
     });
+
+    if (playLog.type === 'CUSTOM' && playLog.activities) {
+      await ensureCustomActivitySaved(familyId, playLog.activities, playLog.duration);
+    }
 
     // Notify subscribers about activity creation (non-blocking)
     notifyActivityCreated(playLog.babyId, 'play', { accountId: authContext.accountId, caretakerId: authContext.caretakerId }, { type: body.type, activities: body.activities }).catch(console.error);

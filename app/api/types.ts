@@ -347,6 +347,23 @@ export interface PlayLogCreate {
   activities?: string;
 }
 
+export interface CustomActivityCreate {
+  name: string;
+  baseType?: PlayType;
+  defaultDurationMinutes?: number | null;
+}
+
+export interface CustomActivityResponse {
+  id: string;
+  familyId: string;
+  name: string;
+  baseType: PlayType;
+  defaultDurationMinutes: number | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
 // Pump log types
 export type PumpLogResponse = Omit<PumpLog, 'startTime' | 'endTime' | 'createdAt' | 'updatedAt' | 'deletedAt'> & {
   startTime: string;

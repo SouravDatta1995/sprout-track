@@ -159,6 +159,32 @@ export async function PATCH(
       },
     });
 
+    if (
+      payload.action === 'edit' &&
+      payload.goalSeconds !== undefined &&
+      updated.kind === 'CUSTOM' &&
+      prisma.customActivity?.findMany
+    ) {
+      const targetName = (updated.subCategory || updated.label || '').trim().toLowerCase();
+      if (targetName) {
+        const rows = await prisma.customActivity.findMany({
+          where: { familyId: userFamilyId, deletedAt: null },
+          select: { id: true, name: true },
+        });
+        const match = rows.find((r) => r.name.toLowerCase() === targetName);
+        if (match) {
+          await prisma.customActivity.update({
+            where: { id: match.id },
+            data: {
+              defaultDurationMinutes: updated.goalSeconds
+                ? Math.max(1, Math.round(updated.goalSeconds / 60))
+                : null,
+            },
+          });
+        }
+      }
+    }
+
     return NextResponse.json<ApiResponse<ActiveTimerResponse>>({
       success: true,
       data: formatActiveTimer(updated),

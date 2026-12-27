@@ -80,8 +80,16 @@ export default function ActiveActivityBanner({
   if (!activeActivity) return null;
 
   const totalDuration = activeActivity.duration + (activeActivity.isPaused ? 0 : currentElapsed);
-  const playTypeLabel = t(PLAY_TYPE_LABELS[activeActivity.playType] || 'Activity');
-  const meta = [activeActivity.subCategory, activeActivity.notes].filter(Boolean).join(' - ');
+  const playTypeLabel =
+    activeActivity.playType === 'CUSTOM' && activeActivity.subCategory?.trim()
+      ? activeActivity.subCategory.trim()
+      : t(PLAY_TYPE_LABELS[activeActivity.playType] || 'Activity');
+  const meta = [
+    activeActivity.playType === 'CUSTOM' ? null : activeActivity.subCategory,
+    activeActivity.notes,
+  ]
+    .filter(Boolean)
+    .join(' - ');
 
   return (
     <div

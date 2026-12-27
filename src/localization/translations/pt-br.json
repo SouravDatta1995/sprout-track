@@ -2911,5 +2911,11 @@
   "Late": "Atrasado",
   "Upcoming": "Próximo",
   "Logging slot": "Registrando horário",
-  "Failed to update slot": "Falha ao atualizar horário"
+  "Failed to update slot": "Falha ao atualizar horário",
+  "Saved Activities": "Atividades salvas",
+  "Custom Activity Name": "Nome da atividade personalizada",
+  "Please enter a custom activity name": "Digite um nome para a atividade",
+  "e.g. Baby Massage": "ex.: Massagem no bebê",
+  "Countdown timer (min)": "Cronômetro regressivo (min)",
+  "Optional goal": "Meta opcional"
 }
