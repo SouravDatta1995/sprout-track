@@ -94,6 +94,50 @@ export function sortRemindersByRemainingTime(
 }
 
 /**
+ * Return true when a reminder should appear in the always-visible
+ * **Needs attention** row (overdue, due now, approaching, in-progress, or an
+ * unlogged high-priority medicine). Snoozed items and ended courses stay calm
+ * in the expandable **Upcoming & on track** row.
+ */
+export function isUrgentReminder(
+  item: ReminderItem,
+  nowMs: number = Date.now(),
+): boolean {
+  if (item.courseEnded) return false;
+  if (isReminderSnoozed(item.snoozedUntil, nowMs)) return false;
+  if (
+    item.state === 'overdue' ||
+    item.state === 'due' ||
+    item.state === 'approaching' ||
+    item.state === 'active'
+  ) {
+    return true;
+  }
+  return (
+    item.kind === 'medicine' &&
+    item.alertPriority === 5 &&
+    item.state === 'none'
+  );
+}
+
+/** Split sorted reminder items into **Needs attention** vs **Upcoming & on track**. */
+export function partitionReminders(
+  items: readonly ReminderItem[],
+  nowMs: number = Date.now(),
+): { urgent: ReminderItem[]; nonUrgent: ReminderItem[] } {
+  const urgent: ReminderItem[] = [];
+  const nonUrgent: ReminderItem[] = [];
+  for (const item of items) {
+    if (isUrgentReminder(item, nowMs)) {
+      urgent.push(item);
+    } else {
+      nonUrgent.push(item);
+    }
+  }
+  return { urgent, nonUrgent };
+}
+
+/**
  * Pure, client-safe status meta formatter shared by `RemindersStrip`,
  * Nursery Mode, and unit tests.
  */

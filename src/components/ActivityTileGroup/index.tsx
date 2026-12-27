@@ -495,7 +495,7 @@ export function ActivityTileGroup({
     switch (activity) {
     case 'sleep': {
       return (
-        <div key="sleep" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+        <div key="sleep" className="relative w-full min-h-[84px]">
           <ActivityTile
             activity={{
               type: 'NAP', // Using a valid SleepType enum value
@@ -548,7 +548,7 @@ export function ActivityTileGroup({
       case 'feed': {
         const isBabyFeeding = selectedBaby?.id && feedingBabies?.has(selectedBaby.id);
         return (
-          <div key="feed" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="feed" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 type: 'BOTTLE',
@@ -599,7 +599,7 @@ export function ActivityTileGroup({
       }
       case 'diaper': {
         return (
-          <div key="diaper" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="diaper" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 type: 'WET',
@@ -635,7 +635,7 @@ export function ActivityTileGroup({
       }
       case 'note':
         return (
-          <div key="note" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="note" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'note-button',
@@ -660,7 +660,7 @@ export function ActivityTileGroup({
         );
       case 'photo':
         return (
-          <div key="photo" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="photo" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'photo-button',
@@ -692,7 +692,7 @@ export function ActivityTileGroup({
         );
       case 'bath':
         return (
-          <div key="bath" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="bath" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'bath-button',
@@ -720,7 +720,7 @@ export function ActivityTileGroup({
         );
       case 'pump':
         return (
-          <div key="pump" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="pump" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'pump-button',
@@ -759,7 +759,7 @@ export function ActivityTileGroup({
         );
       case 'measurement':
         return (
-          <div key="measurement" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="measurement" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'measurement-button',
@@ -786,7 +786,7 @@ export function ActivityTileGroup({
         );
       case 'milestone':
         return (
-          <div key="milestone" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="milestone" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'milestone-button',
@@ -812,7 +812,7 @@ export function ActivityTileGroup({
         );
       case 'play':
         return (
-          <div key="play" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="play" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'play-button',
@@ -841,7 +841,7 @@ export function ActivityTileGroup({
         );
       case 'medicine':
         return (
-          <div key="medicine" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="medicine" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'medicine-button',
@@ -876,7 +876,7 @@ export function ActivityTileGroup({
         );
       case 'vaccine':
         return (
-          <div key="vaccine" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="vaccine" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'vaccine-button',
@@ -903,7 +903,7 @@ export function ActivityTileGroup({
         );
       case 'food':
         return (
-          <div key="food" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+          <div key="food" className="relative w-full min-h-[84px]">
             <ActivityTile
               activity={{
                 id: 'food-button',

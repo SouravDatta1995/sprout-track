@@ -574,66 +574,7 @@ function HomeContent(): React.ReactElement {
 
   return (
     <div className="relative isolate mx-auto max-w-4xl space-y-2 pb-6">
-      {/* Reminders Summary Strip (sorted overdue / soonest due first) */}
-      {selectedBaby?.id && (
-        <RemindersStrip
-          babyId={selectedBaby.id}
-          refreshKey={refreshTrigger}
-          onLogReminder={(item: ReminderItem) => {
-            if (item.kind === 'feed') {
-              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
-                handleFeedPause();
-              }
-              setShowFeedModal(true);
-            } else if (item.kind === 'diaper') {
-              setShowDiaperModal(true);
-            } else if (item.kind === 'pump') {
-              setShowPumpModal(true);
-            } else if (item.kind === 'medicine') {
-              setInitialMedicineId(item.medicineId);
-              setInitialMedicineIsSupplement(item.isSupplement);
-              setShowMedicineModal(true);
-            }
-          }}
-        />
-      )}
-
-      {/* Actionable Age-Based Guidance Card */}
-      {selectedBaby?.id && selectedBaby.birthDate && (
-        <AgeGuidanceCard
-          babyId={selectedBaby.id}
-          birthDate={selectedBaby.birthDate}
-          currentWakeWindowMinutes={(selectedBaby as { wakeWindowMinutes?: number | null }).wakeWindowMinutes}
-          onUpdateBaby={async (patch) => {
-            const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
-            const res = await fetch('/api/baby', {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json',
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-              },
-              body: JSON.stringify({ id: selectedBaby.id, ...patch }),
-            });
-            const json = await res.json().catch(() => ({}));
-            if (res.ok && json.success && json.data) {
-              setSelectedBaby(json.data);
-              triggerRefresh();
-            }
-          }}
-          onStartWakeWindow={async (goalMinutes) => {
-            await activeTimers.startTimer({
-              babyId: selectedBaby.id,
-              kind: 'WAKE_WINDOW',
-              label: t('Wake Window'),
-              goalSeconds: goalMinutes * 60,
-            });
-          }}
-          onLogMilestone={() => setShowMilestoneModal(true)}
-          onLogFood={() => setShowFoodModal(true)}
-        />
-      )}
-
-      {/* Quick Log Grid */}
+      {/* Quick Log Grid (top for instant mobile thumb access) */}
       {selectedBaby?.id && (
         <ActivityTileGroup
           selectedBaby={selectedBaby}
@@ -713,6 +654,65 @@ function HomeContent(): React.ReactElement {
           onResume={handleActivityResume}
           onEnd={handleActivityEnd}
           onOpenForm={() => setShowActivityModal(true)}
+        />
+      )}
+
+      {/* Compact Two-Row Reminders (Needs attention + expandable Upcoming & on track) */}
+      {selectedBaby?.id && (
+        <RemindersStrip
+          babyId={selectedBaby.id}
+          refreshKey={refreshTrigger}
+          onLogReminder={(item: ReminderItem) => {
+            if (item.kind === 'feed') {
+              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
+                handleFeedPause();
+              }
+              setShowFeedModal(true);
+            } else if (item.kind === 'diaper') {
+              setShowDiaperModal(true);
+            } else if (item.kind === 'pump') {
+              setShowPumpModal(true);
+            } else if (item.kind === 'medicine') {
+              setInitialMedicineId(item.medicineId);
+              setInitialMedicineIsSupplement(item.isSupplement);
+              setShowMedicineModal(true);
+            }
+          }}
+        />
+      )}
+
+      {/* Actionable Age-Based Guidance Card */}
+      {selectedBaby?.id && selectedBaby.birthDate && (
+        <AgeGuidanceCard
+          babyId={selectedBaby.id}
+          birthDate={selectedBaby.birthDate}
+          currentWakeWindowMinutes={(selectedBaby as { wakeWindowMinutes?: number | null }).wakeWindowMinutes}
+          onUpdateBaby={async (patch) => {
+            const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+            const res = await fetch('/api/baby', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify({ id: selectedBaby.id, ...patch }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json.success && json.data) {
+              setSelectedBaby(json.data);
+              triggerRefresh();
+            }
+          }}
+          onStartWakeWindow={async (goalMinutes) => {
+            await activeTimers.startTimer({
+              babyId: selectedBaby.id,
+              kind: 'WAKE_WINDOW',
+              label: t('Wake Window'),
+              goalSeconds: goalMinutes * 60,
+            });
+          }}
+          onLogMilestone={() => setShowMilestoneModal(true)}
+          onLogFood={() => setShowFoodModal(true)}
         />
       )}
 
