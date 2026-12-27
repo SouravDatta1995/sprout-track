@@ -30,12 +30,14 @@ import { NoBabySelected } from '@/src/components/ui/no-baby-selected';
 import ActiveFeedBanner from '@/src/components/ActiveFeedBanner';
 import ActiveActivityBanner from '@/src/components/ActiveActivityBanner';
 import RemindersStrip from '@/src/components/RemindersStrip';
+import { useActiveTimers } from '@/src/hooks/useActiveTimers';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled, fetchPhotos } from '@/src/utils/photoClientApi';
 import { formatLocalDateTimeInput } from '@/src/utils/dateTimeInput';
 
 function HomeContent(): React.ReactElement {
   const { selectedBaby, setSelectedBaby, sleepingBabies, setSleepingBabies, feedingBabies, setFeedingBabies, accountStatus, isAccountAuth, isCheckingAccountStatus } = useBaby();
+  const activeTimers = useActiveTimers(selectedBaby?.id);
   const { family } = useFamily();
   const { t } = useLocalization();
   const params = useParams();
@@ -121,6 +123,9 @@ function HomeContent(): React.ReactElement {
         setInitialMedicineId(medicineIdParam || undefined);
         setInitialMedicineIsSupplement(undefined);
         setShowMedicineModal(true);
+        break;
+      case 'timers':
+        window.dispatchEvent(new CustomEvent('openTimersSheet'));
         break;
       default:
         break;
@@ -598,6 +603,25 @@ function HomeContent(): React.ReactElement {
           selectedBaby={selectedBaby}
           sleepingBabies={sleepingBabies}
           feedingBabies={feedingBabies}
+          activeKinds={new Set([
+            ...(sleepingBabies.has(selectedBaby.id) ? ['sleep'] : []),
+            ...(feedingBabies.has(selectedBaby.id) ? ['feed'] : []),
+            ...(activeTimers.snapshot?.timers ?? []).map((tm) => tm.kind.toLowerCase()),
+          ])}
+          onQuickStartTimer={(activityKey) => {
+            if (!selectedBaby?.id) return;
+            if (activityKey === 'sleep') {
+              setShowSleepModal(true);
+            } else if (activityKey === 'feed') {
+              setShowFeedModal(true);
+            } else if (activityKey === 'pump') {
+              void activeTimers.startTimer({ babyId: selectedBaby.id, kind: 'PUMP', label: t('Pump'), activeSide: 'BOTH', goalSeconds: 15 * 60 }).catch(() => setShowPumpModal(true));
+            } else if (activityKey === 'play') {
+              void activeTimers.startTimer({ babyId: selectedBaby.id, kind: 'PLAY', playType: 'TUMMY_TIME', label: t('Tummy Time'), goalSeconds: 10 * 60 }).catch(() => setShowActivityModal(true));
+            } else if (activityKey === 'bath') {
+              void activeTimers.startTimer({ babyId: selectedBaby.id, kind: 'BATH', label: t('Bath') }).catch(() => setShowBathModal(true));
+            }
+          }}
           sleepStartTime={sleepStartTime}
           lastSleepEndTime={lastSleepEndTime}
           lastFeedTime={lastFeedTime}

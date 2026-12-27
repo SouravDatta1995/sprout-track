@@ -19,6 +19,7 @@ import { SideNav, SideNavTrigger } from '@/src/components/ui/side-nav';
 import { BottomNav } from '@/src/components/AppShell/BottomNav';
 import { DesktopRail } from '@/src/components/AppShell/DesktopRail';
 import { MoreSheet } from '@/src/components/AppShell/MoreSheet';
+import { TimerDock } from '@/src/components/TimerDock';
 import { useTheme } from '@/src/context/theme';
 import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { Inter as FontSans } from 'next/font/google';
@@ -927,6 +928,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
               {children}
             </main>
           </div>
+
+          {/* Persistent Cross-Page Active Timer Dock */}
+          <TimerDock
+            babyId={selectedBaby?.id}
+            wakeWindowMinutes={(selectedBaby as { wakeWindowMinutes?: number | null } | null)?.wakeWindowMinutes}
+          />
 
           {/* Mobile Bottom Navigation */}
           <BottomNav
