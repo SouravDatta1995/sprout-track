@@ -681,7 +681,7 @@ function HomeContent(): React.ReactElement {
               const todayKey = days[days.length - 1]?.dateKey;
               const yesterdayKey = days[days.length - 2]?.dateKey;
               const targetDateKey = slot?.dateKey ?? item.activeSlotDateKey ?? undefined;
-              const targetTime = slot?.time ?? item.activeSlotTime ?? undefined;
+              const targetTime = slot?.label ?? slot?.time ?? item.activeSlotTime ?? undefined;
               let slotLabel: string | undefined;
               if (targetTime) {
                 if (targetDateKey && targetDateKey === yesterdayKey) {

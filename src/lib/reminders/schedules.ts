@@ -31,6 +31,7 @@ export interface ScheduledSlotItem {
   slotKey: string;
   dateKey: string;
   time: string;
+  label?: string;
   scheduledAt: string;
   status: ScheduledSlotStatus;
   loggedAt: string | null;
@@ -577,6 +578,338 @@ export function computeScheduleStatus(params: {
     activeSlotDateKey: activeSlot.dateKey,
     activeSlotTime: activeSlot.time,
     carryOver: activeSlot.dateKey < today.dateKey,
+    targetMinutes,
+    elapsedMinutes,
+    remainingMinutes,
+    progress,
+    habitDays,
+    missedSlots,
+    streak,
+  };
+}
+
+/**
+ * Validate optional doses-per-day target (`1..24`).
+ */
+export function normalizeDosesPerDay(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isInteger(num) || num < 1 || num > 24) return null;
+  return num;
+}
+
+/**
+ * Format a gap in minutes compactly for subtitles/helpers (e.g. `6h`, `1h 30m`, `45m`).
+ */
+export function formatGapDuration(minutes: number): string {
+  const safe = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
+export interface ComputedDailyCountStatus extends ComputedScheduleStatus {
+  gapMinutes: number;
+  dosesPerDay: number;
+}
+
+/**
+ * Count-and-gap medication scheduler (no fixed clock times):
+ * - Counts the number of doses given per local calendar day (`0/3`, `1/3`, ...).
+ * - Calculates the next due time strictly from the gap since the last actual dose
+ *   (`lastDose + gapMinutes`). Once today's target count is reached, rests until
+ *   `max(startOfTomorrow, lastDose + gapMinutes)` so no extra alerts fire today.
+ * - Supports OpenTodo-style 7-day habit threads, skips, streaks, and backfills
+ *   using local day slot keys (`YYYY-MM-DDT00:01` .. `YYYY-MM-DDT00:0N`).
+ */
+export function computeDailyCountStatus(params: {
+  dosesPerDay: number;
+  gapMinutes?: number | null;
+  doseTimes?: readonly Date[];
+  doseLogs?: readonly DoseLogEntry[];
+  skippedSlotKeys?: readonly string[];
+  now: Date;
+  timeZone?: string | null;
+  historyDays?: number;
+}): ComputedDailyCountStatus {
+  const tz = resolveReminderTimeZone(params.timeZone);
+  const dosesPerDay = Math.max(1, Math.min(24, Math.floor(params.dosesPerDay)));
+  const gapMinutes =
+    typeof params.gapMinutes === 'number' &&
+    Number.isFinite(params.gapMinutes) &&
+    params.gapMinutes > 0
+      ? Math.round(params.gapMinutes)
+      : Math.max(1, Math.round(1440 / dosesPerDay));
+  const gapMs = gapMinutes * 60_000;
+  const now = params.now;
+  const nowMs = now.getTime();
+  const today = getLocalDateParts(now, tz);
+  const tomorrow = shiftDateParts(today.year, today.month, today.day, 1);
+  const startOfTomorrowMs = zonedTimeToUtcMs(
+    tomorrow.year,
+    tomorrow.month,
+    tomorrow.day,
+    0,
+    0,
+    tz,
+  );
+  const historyDays = Math.max(2, Math.min(31, params.historyDays ?? 7));
+
+  const normalizedLogs: Array<{ id: string | null; ms: number; scheduledFor: string | null; dateKey: string }> = [];
+  if (params.doseLogs && params.doseLogs.length > 0) {
+    for (const log of params.doseLogs) {
+      const ms = log.time.getTime();
+      if (!Number.isFinite(ms)) continue;
+      const sf = isValidSlotKey(log.scheduledFor) ? log.scheduledFor.trim() : null;
+      const dateKey = sf ? sf.slice(0, 10) : getLocalDateParts(new Date(ms), tz).dateKey;
+      normalizedLogs.push({ id: log.id ?? null, ms, scheduledFor: sf, dateKey });
+    }
+  } else if (params.doseTimes && params.doseTimes.length > 0) {
+    for (const d of params.doseTimes) {
+      const ms = d.getTime();
+      if (!Number.isFinite(ms)) continue;
+      normalizedLogs.push({
+        id: null,
+        ms,
+        scheduledFor: null,
+        dateKey: getLocalDateParts(new Date(ms), tz).dateKey,
+      });
+    }
+  }
+  normalizedLogs.sort((a, b) => a.ms - b.ms);
+
+  const lastDoseMs =
+    normalizedLogs.length > 0 ? normalizedLogs[normalizedLogs.length - 1].ms : null;
+
+  const logsByDay = new Map<string, typeof normalizedLogs>();
+  for (const log of normalizedLogs) {
+    const bucket = logsByDay.get(log.dateKey) ?? [];
+    bucket.push(log);
+    logsByDay.set(log.dateKey, bucket);
+  }
+
+  const skipsByDay = new Map<string, string[]>();
+  for (const rawKey of params.skippedSlotKeys ?? []) {
+    if (!isValidSlotKey(rawKey)) continue;
+    const key = rawKey.trim();
+    const dayKey = key.slice(0, 10);
+    const list = skipsByDay.get(dayKey) ?? [];
+    if (!list.includes(key)) list.push(key);
+    skipsByDay.set(dayKey, list);
+  }
+
+  const todayLogs = logsByDay.get(today.dateKey) ?? [];
+  const todaySkipKeys = skipsByDay.get(today.dateKey) ?? [];
+  const dosesGivenToday = todayLogs.length;
+  // Cap kept count per day when evaluating whether today's quota is complete
+  const todaySatisfied = Math.min(dosesPerDay, dosesGivenToday) + todaySkipKeys.length;
+
+  let nextDueMs: number;
+  let targetMinutes: number;
+  let elapsedMinutes: number;
+  let remainingMinutes: number;
+  let progress: number;
+
+  if (todaySatisfied >= dosesPerDay) {
+    // Daily target met: stay calm until tomorrow (and still honor the gap since last dose).
+    nextDueMs =
+      lastDoseMs !== null
+        ? Math.max(startOfTomorrowMs, lastDoseMs + gapMs)
+        : startOfTomorrowMs;
+    targetMinutes =
+      lastDoseMs !== null
+        ? Math.max(1, Math.round((nextDueMs - lastDoseMs) / 60_000))
+        : gapMinutes;
+    elapsedMinutes =
+      lastDoseMs !== null
+        ? Math.max(0, Math.round((nowMs - lastDoseMs) / 60_000))
+        : 0;
+    remainingMinutes = Math.round((nextDueMs - nowMs) / 60_000);
+    progress = Math.max(0, elapsedMinutes / targetMinutes);
+    if (nowMs < startOfTomorrowMs && progress >= 0.8) {
+      // Never show approaching/due/overdue when today's dose count is already complete.
+      progress = 0.79;
+    }
+  } else if (lastDoseMs === null) {
+    // No dose ever recorded: ready to start today's first dose now.
+    nextDueMs = nowMs;
+    targetMinutes = gapMinutes;
+    elapsedMinutes = gapMinutes;
+    remainingMinutes = 0;
+    progress = 1;
+  } else {
+    // More doses remaining today: calculate next due strictly from lastDose + gap.
+    nextDueMs = lastDoseMs + gapMs;
+    targetMinutes = gapMinutes;
+    elapsedMinutes = Math.max(0, Math.round((nowMs - lastDoseMs) / 60_000));
+    remainingMinutes = Math.round((nextDueMs - nowMs) / 60_000);
+    progress = Math.max(0, elapsedMinutes / targetMinutes);
+  }
+
+  // Build visible 7-day habit summaries (oldest -> newest, ending on today)
+  const historyDateKeys: string[] = [];
+  for (let offset = -(historyDays - 1); offset <= 0; offset++) {
+    historyDateKeys.push(shiftDateParts(today.year, today.month, today.day, offset).dateKey);
+  }
+
+  const habitDays: HabitDaySummary[] = historyDateKeys.map((dateKey) => {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dayLogs = logsByDay.get(dateKey) ?? [];
+    const daySkips = skipsByDay.get(dateKey) ?? [];
+    const isToday = dateKey === today.dateKey;
+    const isPastDay = dateKey < today.dateKey;
+
+    const usedLog = new Array<boolean>(dayLogs.length).fill(false);
+    const usedSkip = new Set<string>();
+
+    const slotDefs = Array.from({ length: dosesPerDay }, (_, idx) => {
+      const mm = String(idx + 1).padStart(2, '0');
+      const time = `00:${mm}`;
+      return {
+        idx,
+        slotKey: `${dateKey}T${time}`,
+        time,
+        label: `Dose ${idx + 1}`,
+        scheduledMs: zonedTimeToUtcMs(y, m, d, 0, idx + 1, tz),
+        boundLog: null as { id: string | null; ms: number } | null,
+        skipKey: null as string | null,
+      };
+    });
+
+    // Pass 0: bind exact scheduledFor matches first
+    for (const def of slotDefs) {
+      const matchIdx = dayLogs.findIndex(
+        (log, lIdx) => !usedLog[lIdx] && log.scheduledFor === def.slotKey,
+      );
+      if (matchIdx !== -1) {
+        def.boundLog = { id: dayLogs[matchIdx].id, ms: dayLogs[matchIdx].ms };
+        usedLog[matchIdx] = true;
+      } else if (daySkips.includes(def.slotKey)) {
+        def.skipKey = def.slotKey;
+        usedSkip.add(def.slotKey);
+      }
+    }
+
+    // Pass 1: fill remaining slots chronologically with any other logs on that day
+    for (const def of slotDefs) {
+      if (def.boundLog || def.skipKey) continue;
+      const matchIdx = dayLogs.findIndex((_log, lIdx) => !usedLog[lIdx]);
+      if (matchIdx !== -1) {
+        def.boundLog = { id: dayLogs[matchIdx].id, ms: dayLogs[matchIdx].ms };
+        usedLog[matchIdx] = true;
+      }
+    }
+
+    // Pass 2: fill remaining empty slots with any remaining skip keys for that day
+    for (const def of slotDefs) {
+      if (def.boundLog || def.skipKey) continue;
+      const nextSkip = daySkips.find((k) => !usedSkip.has(k));
+      if (nextSkip) {
+        def.skipKey = nextSkip;
+        usedSkip.add(nextSkip);
+      }
+    }
+
+    let firstOpenTodayAssigned = false;
+    const slots: ScheduledSlotItem[] = slotDefs.map((def) => {
+      let status: ScheduledSlotStatus;
+      if (def.boundLog) {
+        status = 'done';
+      } else if (def.skipKey) {
+        status = 'skipped';
+      } else if (isPastDay) {
+        status = 'missed';
+      } else if (isToday && !firstOpenTodayAssigned) {
+        firstOpenTodayAssigned = true;
+        if (progress >= 1 + OVERDUE_RATIO) {
+          status = 'overdue';
+        } else if (progress >= 1) {
+          status = 'due';
+        } else {
+          status = 'upcoming';
+        }
+      } else {
+        status = 'upcoming';
+      }
+
+      return {
+        slotKey: def.skipKey ?? def.slotKey,
+        dateKey,
+        time: def.time,
+        label: def.label,
+        scheduledAt: new Date(isToday && !def.boundLog ? nextDueMs : def.scheduledMs).toISOString(),
+        status,
+        loggedAt: def.boundLog ? new Date(def.boundLog.ms).toISOString() : null,
+        medicineLogId: def.boundLog?.id ?? null,
+      };
+    });
+
+    const kept = slots.filter((s) => s.status === 'done').length;
+    const skipped = slots.filter((s) => s.status === 'skipped').length;
+    const missed = slots.filter((s) => s.status === 'missed').length;
+    const total = dosesPerDay;
+
+    let status: HabitDayStatus;
+    if (kept === total && total > 0) {
+      status = 'done';
+    } else if (skipped > 0 && kept === 0 && missed === 0) {
+      status = 'skipped';
+    } else if (kept > 0 && kept + skipped === total) {
+      status = 'done';
+    } else if (missed > 0) {
+      status = kept > 0 ? 'partial' : 'missed';
+    } else if (isToday) {
+      status = kept > 0 ? 'partial' : 'today';
+    } else {
+      status = 'pending';
+    }
+
+    return { dateKey, kept, skipped, missed, total, status, slots };
+  });
+
+  const missedSlots: ScheduledSlotItem[] = habitDays
+    .flatMap((d) => d.slots)
+    .filter((s) => s.status === 'missed')
+    .sort((a, b) => {
+      const dateCmp = b.dateKey.localeCompare(a.dateKey);
+      return dateCmp !== 0 ? dateCmp : a.slotKey.localeCompare(b.slotKey);
+    });
+
+  // OpenTodo streak rule: walk backwards from yesterday (+ today if complete).
+  let streak = 0;
+  for (let i = habitDays.length - 1; i >= 0; i--) {
+    const day = habitDays[i];
+    if (i === habitDays.length - 1) {
+      if (day.status === 'done' && day.kept > 0) {
+        streak += 1;
+      }
+      continue;
+    }
+    if (day.missed > 0) {
+      break;
+    }
+    if (day.kept > 0) {
+      streak += 1;
+    }
+  }
+
+  const todaySummary = habitDays[habitDays.length - 1];
+  const nextTodayOpen = todaySummary?.slots.find(
+    (s) => s.status === 'due' || s.status === 'overdue' || s.status === 'upcoming',
+  );
+
+  return {
+    dosesGivenToday,
+    dosesScheduledToday: dosesPerDay,
+    dosesPerDay,
+    gapMinutes,
+    nextScheduledAt: new Date(nextDueMs).toISOString(),
+    activeSlotKey: nextTodayOpen?.slotKey ?? `${today.dateKey}T00:01`,
+    activeSlotDateKey: today.dateKey,
+    activeSlotTime: nextTodayOpen?.label ?? 'Dose 1',
+    carryOver: false,
     targetMinutes,
     elapsedMinutes,
     remainingMinutes,

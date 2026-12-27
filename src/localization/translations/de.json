@@ -2917,5 +2917,13 @@
   "Please enter a custom activity name": "Bitte gib einen Aktivitätsnamen ein",
   "e.g. Baby Massage": "z. B. Babymassage",
   "Countdown timer (min)": "Countdown-Timer (Min.)",
-  "Optional goal": "Optionales Ziel"
+  "Optional goal": "Optionales Ziel",
+  "Minimum gap between doses": "Mindestabstand zwischen Dosen",
+  "Times per day": "Mal pro Tag",
+  "{count}/day": "{count}/Tag",
+  "{gap} gap": "{gap} Abstand",
+  "{count} doses/day · {gap} gap between doses": "{count} Dosen/Tag · {gap} Abstand zwischen Dosen",
+  "{count} doses/day · auto {gap} gap between doses": "{count} Dosen/Tag · automatisch {gap} Abstand",
+  "Dose {n}": "Dosis {n}",
+  "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.": "Nur tägliche Anzahl (keine festen Uhrzeiten). Die nächste Dosis wird nach dem Abstand seit der letzten berechnet."
 }

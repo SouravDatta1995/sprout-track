@@ -71,6 +71,7 @@ function renderReminderIcon(item: ReminderItem) {
 }
 
 function formatCarryOverLabel(item: ReminderItem, t: (k: string) => string): string | null {
+  if (item.scheduleMode === 'count_gap') return null;
   if (!item.carryOver || !item.activeSlotTime) return null;
   const days = item.habitDays ?? [];
   const yesterdayKey = days[days.length - 2]?.dateKey;

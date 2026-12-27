@@ -2917,5 +2917,13 @@
   "Please enter a custom activity name": "Please enter a custom activity name",
   "e.g. Baby Massage": "e.g. Baby Massage",
   "Countdown timer (min)": "Countdown timer (min)",
-  "Optional goal": "Optional goal"
+  "Optional goal": "Optional goal",
+  "Minimum gap between doses": "Minimum gap between doses",
+  "Times per day": "Times per day",
+  "{count}/day": "{count}/day",
+  "{gap} gap": "{gap} gap",
+  "{count} doses/day · {gap} gap between doses": "{count} doses/day · {gap} gap between doses",
+  "{count} doses/day · auto {gap} gap between doses": "{count} doses/day · auto {gap} gap between doses",
+  "Dose {n}": "Dose {n}",
+  "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.": "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose."
 }

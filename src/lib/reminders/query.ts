@@ -137,7 +137,13 @@ export async function getBabyReminders(
         deletedAt: null,
         AND: [
           { OR: [{ babyId: null }, { babyId }] },
-          { OR: [{ doseMinTime: { not: null } }, { scheduleTimes: { not: null } }] },
+          {
+            OR: [
+              { doseMinTime: { not: null } },
+              { scheduleTimes: { not: null } },
+              { dosesPerDay: { not: null } },
+            ],
+          },
         ],
       },
       orderBy: { name: 'asc' },
@@ -149,6 +155,7 @@ export async function getBabyReminders(
         typicalDoseSize: true,
         unitAbbr: true,
         doseMinTime: true,
+        dosesPerDay: true,
         scheduleTimes: true,
         courseEndDate: true,
         alertPriority: true,
@@ -181,7 +188,9 @@ export async function getBabyReminders(
   const skippedSlotsByMedicineId = new Map<string, string[]>();
   if (medicines.length > 0) {
     const medIds = medicines.map((m) => m.id);
-    const hasScheduledMeds = medicines.some((m) => Boolean(m.scheduleTimes));
+    const hasScheduledMeds = medicines.some(
+      (m) => Boolean(m.scheduleTimes) || Boolean(m.dosesPerDay),
+    );
     const scheduleLookback = new Date(now.getTime() - SCHEDULE_HISTORY_LOOKBACK_MS);
     const scheduleMinDateKey = scheduleLookback.toISOString().slice(0, 10);
 
