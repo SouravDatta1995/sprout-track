@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
-import { PlayLogResponse, ActiveActivityResponse } from '@/app/api/types';
+import { PlayLogResponse, ActiveActivityResponse, CustomActivityResponse } from '@/app/api/types';
 import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
 import { Textarea } from '@/src/components/ui/textarea';
@@ -13,7 +13,7 @@ import {
   FormPageContent,
   FormPageFooter
 } from '@/src/components/ui/form-page';
-import { ChevronDown, Timer, Pause, Play, Square } from 'lucide-react';
+import { ChevronDown, Timer, Pause, Play, Square, X } from 'lucide-react';
 import { useTimezone } from '@/app/context/timezone';
 import { useTheme } from '@/src/context/theme';
 import { useToast } from '@/src/components/ui/toast';
@@ -24,7 +24,7 @@ import { uploadPhotos, linkPhoto, unlinkPhoto, fetchPhotos, fetchPhotosEnabled }
 
 import './activity-form.css';
 
-type PlayType = 'TUMMY_TIME' | 'INDOOR_PLAY' | 'OUTDOOR_PLAY' | 'WALK';
+type PlayType = 'TUMMY_TIME' | 'INDOOR_PLAY' | 'OUTDOOR_PLAY' | 'WALK' | 'CUSTOM';
 
 const formatTimerDuration = (totalSeconds: number): string => {
   const hours = Math.floor(totalSeconds / 3600);
@@ -41,6 +41,7 @@ const DEFAULT_SUBCATEGORIES: Record<PlayType, string[]> = {
   INDOOR_PLAY: ['Sensory Play', 'Reading', 'Music', 'Arts & Crafts'],
   OUTDOOR_PLAY: ['Sandbox', 'Swings', 'Water Play', 'Garden'],
   WALK: ['Park', 'Stroller', 'Push Car', 'Wagon'],
+  CUSTOM: [],
 };
 
 interface ActivityFormProps {
@@ -52,6 +53,13 @@ interface ActivityFormProps {
   onSuccess?: () => void;
   activeActivityData?: ActiveActivityResponse | null;
   onStartTimer?: (playType: string, subCategory: string, notes: string, existingDurationSeconds: number) => void;
+  onStartCountdownTimer?: (params: {
+    playType: PlayType;
+    label: string;
+    subCategory: string;
+    notes: string;
+    goalSeconds: number | null;
+  }) => Promise<void> | void;
   onPauseTimer?: () => void;
   onResumeTimer?: () => void;
   onEndTimer?: () => void;
@@ -73,6 +81,7 @@ export default function ActivityForm({
   onSuccess,
   activeActivityData,
   onStartTimer,
+  onStartCountdownTimer,
   onPauseTimer,
   onResumeTimer,
   onEndTimer,
@@ -94,8 +103,11 @@ export default function ActivityForm({
   });
   const [playType, setPlayType] = useState<PlayType>('TUMMY_TIME');
   const [duration, setDuration] = useState<string>('');
+  const [countdownMinutes, setCountdownMinutes] = useState<string>('');
   const [subCategory, setSubCategory] = useState('');
   const [notes, setNotes] = useState('');
+  const [customActivities, setCustomActivities] = useState<CustomActivityResponse[]>([]);
+  const [customError, setCustomError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [photosEnabled, setPhotosEnabled] = useState(false);
@@ -176,10 +188,87 @@ export default function ActivityForm({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Fetch saved family custom activities with retained countdown timers
+  const fetchCustomActivities = useCallback(async () => {
+    try {
+      const authToken = localStorage.getItem('authToken');
+      const response = await fetch('/api/custom-activities', {
+        cache: 'no-store',
+        headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {},
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data.success && Array.isArray(data.data)) {
+        setCustomActivities(data.data);
+      }
+    } catch {
+      // Keep last known custom activities list on transient network error
+    }
+  }, []);
+
+  const upsertCustomActivity = useCallback(
+    async (name: string, defaultDurationMinutes?: number | null) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const body: Record<string, unknown> = {
+          name: trimmed,
+          baseType: 'CUSTOM',
+        };
+        if (defaultDurationMinutes !== undefined) {
+          body.defaultDurationMinutes = defaultDurationMinutes;
+        }
+        const res = await fetch('/api/custom-activities', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.success && data.data) {
+          setCustomActivities((prev) => {
+            const next = prev.filter((item) => item.id !== data.data.id && item.name.toLowerCase() !== data.data.name.toLowerCase());
+            return [...next, data.data].sort((a, b) => a.name.localeCompare(b.name));
+          });
+        }
+      } catch (err) {
+        console.warn('Failed to persist custom activity:', err);
+      }
+    },
+    [],
+  );
+
+  const handleDeleteCustomActivity = useCallback(
+    async (id: string) => {
+      try {
+        const authToken = localStorage.getItem('authToken');
+        const res = await fetch(`/api/custom-activities?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {},
+        });
+        if (res.ok) {
+          setCustomActivities((prev) => prev.filter((item) => item.id !== id));
+        }
+      } catch (err) {
+        console.warn('Failed to delete custom activity:', err);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      void fetchCustomActivities();
+    }
+  }, [isOpen, fetchCustomActivities]);
+
   // Fetch existing sub-categories for the selected play type
   useEffect(() => {
     const fetchCategories = async () => {
-      if (playType === 'TUMMY_TIME') {
+      if (playType === 'TUMMY_TIME' || playType === 'CUSTOM') {
         setCategories([]);
         setFilteredCategories([]);
         return;
@@ -232,6 +321,7 @@ export default function ActivityForm({
   // Initialize form
   useEffect(() => {
     if (isOpen && !isInitialized) {
+      setCustomError(null);
       if (activity) {
         // Edit mode
         try {
@@ -242,6 +332,7 @@ export default function ActivityForm({
         } catch {}
         setPlayType(activity.type as PlayType);
         setDuration(activity.duration ? String(activity.duration) : '');
+        setCountdownMinutes('');
         setSubCategory(activity.activities || '');
         setNotes(activity.notes || '');
       } else if (activeActivityData) {
@@ -254,6 +345,7 @@ export default function ActivityForm({
         } catch {}
         setPlayType(activeActivityData.playType as PlayType);
         setDuration(''); // Duration is live, don't set a static value
+        setCountdownMinutes('');
         setSubCategory(activeActivityData.subCategory || '');
         setNotes(activeActivityData.notes || '');
       } else {
@@ -266,12 +358,14 @@ export default function ActivityForm({
         } catch {}
         setPlayType('TUMMY_TIME');
         setDuration('');
+        setCountdownMinutes('');
         setSubCategory('');
         setNotes('');
       }
       setIsInitialized(true);
     } else if (!isOpen) {
       setIsInitialized(false);
+      setCustomError(null);
       setPendingPhotoFiles([]);
       setAttachedPhotos([]);
       setRemovedPhotoIds([]);
@@ -294,6 +388,12 @@ export default function ActivityForm({
     }
   }, [prefillData, isOpen]);
 
+  const parsePositiveMinutes = (raw: string): number | null => {
+    if (!raw.trim()) return null;
+    const num = Number.parseInt(raw, 10);
+    return Number.isFinite(num) && num >= 1 && num <= 1440 ? num : null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!babyId) return;
@@ -302,18 +402,33 @@ export default function ActivityForm({
       return;
     }
 
+    if (playType === 'CUSTOM' && !subCategory.trim()) {
+      setCustomError(t('Please enter a custom activity name'));
+      return;
+    }
+
+    setCustomError(null);
     setLoading(true);
 
     try {
       const utcTimeString = toUTCString(selectedDateTime);
       const durationMinutes = duration ? parseInt(duration, 10) : undefined;
+      const countdownMins = parsePositiveMinutes(countdownMinutes);
+      const trimmedSub = subCategory.trim();
+
+      if (playType === 'CUSTOM' && trimmedSub) {
+        await upsertCustomActivity(
+          trimmedSub,
+          countdownMins !== null ? countdownMins : undefined,
+        );
+      }
 
       const payload = {
         babyId,
         startTime: utcTimeString,
         duration: durationMinutes,
         type: playType,
-        activities: subCategory || null,
+        activities: trimmedSub || null,
         notes: notes || null,
       };
 
@@ -388,6 +503,7 @@ export default function ActivityForm({
       setSelectedDateTime(new Date(initialTime));
       setPlayType('TUMMY_TIME');
       setDuration('');
+      setCountdownMinutes('');
       setSubCategory('');
       setNotes('');
       setPendingPhotoFiles([]);
@@ -471,7 +587,45 @@ export default function ActivityForm({
     { value: 'INDOOR_PLAY', label: t('Indoor Play') },
     { value: 'OUTDOOR_PLAY', label: t('Outdoor Play') },
     { value: 'WALK', label: t('Walk') },
+    { value: 'CUSTOM', label: t('Custom') },
   ];
+
+  const handleStartActivityTimer = async () => {
+    const trimmedSub = subCategory.trim();
+    const countdownMins = parsePositiveMinutes(countdownMinutes);
+
+    if (playType === 'CUSTOM' && !trimmedSub) {
+      setCustomError(t('Please enter a custom activity name'));
+      return;
+    }
+
+    setCustomError(null);
+    if (playType === 'CUSTOM' && trimmedSub) {
+      await upsertCustomActivity(trimmedSub, countdownMins);
+    }
+
+    if (onStartCountdownTimer) {
+      const label =
+        playType === 'CUSTOM'
+          ? trimmedSub
+          : trimmedSub || (playTypeOptions.find((o) => o.value === playType)?.label ?? playType);
+      await onStartCountdownTimer({
+        playType,
+        label,
+        subCategory: trimmedSub,
+        notes,
+        goalSeconds: countdownMins !== null ? countdownMins * 60 : null,
+      });
+      onClose();
+      return;
+    }
+
+    if (onStartTimer) {
+      const existingSeconds = duration ? parseInt(duration, 10) * 60 : 0;
+      onStartTimer(playType, trimmedSub, notes, existingSeconds);
+      onClose();
+    }
+  };
 
   return (
     <FormPage
@@ -486,7 +640,7 @@ export default function ActivityForm({
             {/* Activity Type Selection */}
             <div>
               <label className="form-label">{t('Activity Type')}</label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {playTypeOptions.map(option => (
                   <button
                     key={option.value}
@@ -499,6 +653,8 @@ export default function ActivityForm({
                     onClick={() => {
                       setPlayType(option.value);
                       setSubCategory('');
+                      setCountdownMinutes('');
+                      setCustomError(null);
                     }}
                     disabled={loading || isTimerActive}
                   >
@@ -507,6 +663,108 @@ export default function ActivityForm({
                 ))}
               </div>
             </div>
+
+            {/* Saved & New Custom Activity Picker */}
+            {playType === 'CUSTOM' && (
+              <div className="space-y-2.5 rounded-xl border border-border bg-canvas p-3">
+                {customActivities.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-xs font-medium text-text-muted">
+                      {t('Saved Activities')}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {customActivities.map((item) => {
+                        const selected =
+                          subCategory.trim().toLowerCase() === item.name.toLowerCase();
+                        return (
+                          <div
+                            key={item.id}
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                              selected
+                                ? 'border-primary bg-primary-soft text-primary'
+                                : 'border-border bg-surface text-text',
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSubCategory(item.name);
+                                setCountdownMinutes(
+                                  item.defaultDurationMinutes
+                                    ? String(item.defaultDurationMinutes)
+                                    : '',
+                                );
+                                setCustomError(null);
+                              }}
+                              className="inline-flex items-center gap-1.5"
+                              disabled={loading || isTimerActive}
+                            >
+                              <span>{item.name}</span>
+                              {item.defaultDurationMinutes && (
+                                <span className="rounded bg-surface-muted px-1 py-0.5 text-[10px] font-semibold text-text-muted tabular-nums">
+                                  {item.defaultDurationMinutes}m
+                                </span>
+                              )}
+                            </button>
+                            {!isTimerActive && (
+                              <button
+                                type="button"
+                                aria-label={`${t('Delete')} ${item.name}`}
+                                onClick={() => void handleDeleteCustomActivity(item.id)}
+                                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-text-muted hover:text-danger"
+                                disabled={loading}
+                              >
+                                <X className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor={`${formId}-custom-name`} className="form-label">
+                    {t('Custom Activity Name')}
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id={`${formId}-custom-name`}
+                      value={subCategory}
+                      onChange={(e) => {
+                        setSubCategory(e.target.value);
+                        if (customError) setCustomError(null);
+                      }}
+                      placeholder={t('e.g. Baby Massage')}
+                      disabled={loading || isTimerActive}
+                      className="activity-form-input flex-1"
+                    />
+                    {!activity && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={loading || !subCategory.trim()}
+                        onClick={() =>
+                          void upsertCustomActivity(
+                            subCategory,
+                            parsePositiveMinutes(countdownMinutes),
+                          )
+                        }
+                      >
+                        {t('Save')}
+                      </Button>
+                    )}
+                  </div>
+                  {customError && (
+                    <p role="alert" className="mt-1 text-xs text-danger">
+                      {customError}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Start Time */}
             <div>
@@ -519,20 +777,20 @@ export default function ActivityForm({
                   placeholder={t("Select start time...")}
                 />
                 {/* Start Timer button - no active session */}
-                {!activity && onStartTimer && !activeActivityData && (
+                {!activity && (onStartCountdownTimer || onStartTimer) && !activeActivityData && (
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => {
-                      const existingSeconds = duration ? parseInt(duration, 10) * 60 : 0;
-                      onStartTimer(playType, subCategory, notes, existingSeconds);
-                      onClose();
-                    }}
+                    onClick={() => void handleStartActivityTimer()}
                     className={cn(dateTimePickerButtonStyles, "date-time-picker-button whitespace-nowrap")}
                     disabled={loading}
                   >
                     <Timer className="h-4 w-4" aria-hidden="true" />
-                    {duration ? t('Resume Timer') : t('Start Timer')}
+                    {parsePositiveMinutes(countdownMinutes)
+                      ? `${t('Start Timer')} (${parsePositiveMinutes(countdownMinutes)}m)`
+                      : duration && !onStartCountdownTimer
+                        ? t('Resume Timer')
+                        : t('Start Timer')}
                   </Button>
                 )}
                 {/* Active timer controls */}
@@ -573,23 +831,43 @@ export default function ActivityForm({
               </div>
             </div>
 
-            {/* Duration */}
-            <div>
-              <label htmlFor={`${formId}-duration`} className="form-label">{t('Duration (minutes)')}</label>
-              <Input
-                id={`${formId}-duration`}
-                type="number"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                placeholder={t("Enter duration in minutes")}
-                min="0"
-                disabled={loading}
-                className="activity-form-input"
-              />
+            {/* Duration & Retained Countdown Timer */}
+            <div className={cn('grid gap-3', !activity ? 'grid-cols-2' : 'grid-cols-1')}>
+              <div>
+                <label htmlFor={`${formId}-duration`} className="form-label">{t('Duration (minutes)')}</label>
+                <Input
+                  id={`${formId}-duration`}
+                  type="number"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder={t("Enter duration in minutes")}
+                  min="0"
+                  disabled={loading}
+                  className="activity-form-input"
+                />
+              </div>
+              {!activity && (
+                <div>
+                  <label htmlFor={`${formId}-countdown`} className="form-label">
+                    {t('Countdown timer (min)')}
+                  </label>
+                  <Input
+                    id={`${formId}-countdown`}
+                    type="number"
+                    value={countdownMinutes}
+                    onChange={(e) => setCountdownMinutes(e.target.value)}
+                    placeholder={t('Optional goal')}
+                    min="1"
+                    max="1440"
+                    disabled={loading}
+                    className="activity-form-input"
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Sub-Category (not for Tummy Time) */}
-            {playType !== 'TUMMY_TIME' && (
+            {/* Sub-Category (only for built-in multi-category play types) */}
+            {playType !== 'TUMMY_TIME' && playType !== 'CUSTOM' && (
               <div>
                 <label htmlFor={`${formId}-subcategory`} className="form-label">{t('Sub-Category')}</label>
                 <div className="relative">

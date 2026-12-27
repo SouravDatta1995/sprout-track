@@ -2896,5 +2896,11 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Su pago fue procesado, pero encontramos un problema al activar su cuenta. Por favor contacte al soporte o intente cerrar sesión y volver a iniciar sesión.",
   "Your Personal PIN (6-10 digits)": "Su PIN personal (6-10 dígitos)",
   "Your Personal Profile": "Su perfil personal",
-  "Zero “did anyone change him?” texts sent today.": "Cero mensajes de “¿alguien lo cambió?” enviados hoy."
+  "Zero “did anyone change him?” texts sent today.": "Cero mensajes de “¿alguien lo cambió?” enviados hoy.",
+  "Saved Activities": "Actividades guardadas",
+  "Custom Activity Name": "Nombre de la actividad personalizada",
+  "Please enter a custom activity name": "Por favor, introduce un nombre de actividad",
+  "e.g. Baby Massage": "p. ej. Masaje para bebé",
+  "Countdown timer (min)": "Temporizador (min)",
+  "Optional goal": "Meta opcional"
 }

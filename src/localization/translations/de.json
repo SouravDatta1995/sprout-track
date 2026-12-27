@@ -2896,5 +2896,11 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Ihre Zahlung wurde verarbeitet, aber beim Aktivieren Ihres Kontos ist ein Problem aufgetreten. Bitte kontaktieren Sie den Support oder versuchen Sie, sich ab- und wieder anzumelden.",
   "Your Personal PIN (6-10 digits)": "Ihre persönliche PIN (6-10 Ziffern)",
   "Your Personal Profile": "Ihr persönliches Profil",
-  "Zero “did anyone change him?” texts sent today.": "Null „Hat ihn schon jemand gewickelt?“-Nachrichten heute."
+  "Zero “did anyone change him?” texts sent today.": "Null „Hat ihn schon jemand gewickelt?“-Nachrichten heute.",
+  "Saved Activities": "Gespeicherte Aktivitäten",
+  "Custom Activity Name": "Name der benutzerdefinierten Aktivität",
+  "Please enter a custom activity name": "Bitte gib einen Aktivitätsnamen ein",
+  "e.g. Baby Massage": "z. B. Babymassage",
+  "Countdown timer (min)": "Countdown-Timer (Min.)",
+  "Optional goal": "Optionales Ziel"
 }

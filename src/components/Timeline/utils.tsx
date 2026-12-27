@@ -236,6 +236,7 @@ export const getActivityDetails = (activity: ActivityType, settings: Settings | 
         case 'INDOOR_PLAY': return t('Indoor Play');
         case 'OUTDOOR_PLAY': return t('Outdoor Play');
         case 'WALK': return t('Walk');
+        case 'CUSTOM': return (activity as any).activities?.trim() || t('Custom');
         default: return type;
       }
     };
@@ -246,7 +247,7 @@ export const getActivityDetails = (activity: ActivityType, settings: Settings | 
     if ((activity as any).duration) {
       playDetails.push({ label: t('Duration'), value: `${(activity as any).duration} ${t('minutes')}` });
     }
-    if ((activity as any).activities) {
+    if ((activity as any).activities && (activity as any).type !== 'CUSTOM') {
       playDetails.push({ label: t('Sub-Category'), value: t((activity as any).activities) });
     }
     if ((activity as any).location) {
@@ -748,13 +749,16 @@ export const getActivityDescription = (activity: ActivityType, settings: Setting
         case 'INDOOR_PLAY': return t('Indoor Play');
         case 'OUTDOOR_PLAY': return t('Outdoor Play');
         case 'WALK': return t('Walk');
+        case 'CUSTOM': return (activity as any).activities?.trim() || t('Custom');
         default: return type;
       }
     };
     const time = formatTime((activity as any).startTime, settings, true, t);
     const parts = [time];
     if ((activity as any).duration) parts.push(`${(activity as any).duration} ${t('min')}`);
-    if ((activity as any).activities) parts.push(t((activity as any).activities));
+    if ((activity as any).activities && (activity as any).type !== 'CUSTOM') {
+      parts.push(t((activity as any).activities));
+    }
     return {
       type: formatPlayType((activity as any).type),
       details: parts.join(' • ')

@@ -2896,5 +2896,11 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Betalingen din ble behandlet, men vi støtte på et problem ved aktivering av kontoen din. Kontakt støtte eller prøv å logge ut og inn igjen.",
   "Your Personal PIN (6-10 digits)": "Din personlige PIN (6–10 sifre)",
   "Your Personal Profile": "Din personlige profil",
-  "Zero “did anyone change him?” texts sent today.": "Null «har noen skiftet på ham?»-meldinger sendt i dag."
+  "Zero “did anyone change him?” texts sent today.": "Null «har noen skiftet på ham?»-meldinger sendt i dag.",
+  "Saved Activities": "Lagrede aktiviteter",
+  "Custom Activity Name": "Navn på egendefinert aktivitet",
+  "Please enter a custom activity name": "Vennligst skriv inn et aktivitetsnavn",
+  "e.g. Baby Massage": "f.eks. Babymassasje",
+  "Countdown timer (min)": "Nedtelling (min)",
+  "Optional goal": "Valgfritt mål"
 }

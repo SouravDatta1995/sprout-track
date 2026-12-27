@@ -1,8 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pause, Pencil, Play, Plus, Square, Trash2, X } from 'lucide-react';
-import type { ActiveTimerResponse, ActiveTimerSnapshotResponse } from '@/app/api/types';
+import type {
+  ActiveTimerResponse,
+  ActiveTimerSnapshotResponse,
+  CustomActivityResponse,
+} from '@/app/api/types';
 import { ActivityIcon, type ActivityIconKey } from '@/src/components/ui/activity-icon';
 import { useLocalization } from '@/src/context/localization';
 import {
@@ -64,7 +68,32 @@ export function TimersSheet({
   const [customLabel, setCustomLabel] = useState('');
   const [customMins, setCustomMins] = useState('10');
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customPresets, setCustomPresets] = useState<CustomActivityResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  const loadCustomPresets = useCallback(async () => {
+    try {
+      const authToken =
+        typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+      const res = await fetch('/api/custom-activities', {
+        cache: 'no-store',
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setCustomPresets(json.data);
+      }
+    } catch {
+      // Keep cached presets on transient error
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      void loadCustomPresets();
+    }
+  }, [isOpen, loadCustomPresets]);
 
   if (!isOpen) return null;
 
@@ -76,6 +105,54 @@ export function TimersSheet({
       await onStart(input);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Unable to start timer'));
+    }
+  };
+
+  const handleSaveCustomPreset = async (name: string, minutes: number) => {
+    try {
+      const authToken =
+        typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+      const res = await fetch('/api/custom-activities', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({
+          name,
+          baseType: 'CUSTOM',
+          defaultDurationMinutes: minutes,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.success && json.data) {
+        setCustomPresets((prev) => {
+          const next = prev.filter(
+            (p) =>
+              p.id !== json.data.id &&
+              p.name.toLowerCase() !== json.data.name.toLowerCase(),
+          );
+          return [...next, json.data].sort((a, b) => a.name.localeCompare(b.name));
+        });
+      }
+    } catch {
+      // Non-fatal: timer still starts even if preset persistence fails offline
+    }
+  };
+
+  const handleDeletePreset = async (id: string) => {
+    try {
+      const authToken =
+        typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+      const res = await fetch(`/api/custom-activities?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      });
+      if (res.ok) {
+        setCustomPresets((prev) => prev.filter((p) => p.id !== id));
+      }
+    } catch {
+      // Keep list unchanged on transient error
     }
   };
 
@@ -150,6 +227,8 @@ export function TimersSheet({
               ? Math.min(100, Math.round((elapsed / timer.goalSeconds) * 100))
               : 0;
             const isLegacy = timer.id.startsWith('legacy:');
+            const isDismissOnly =
+              timer.kind === 'WAKE_WINDOW' || (timer.kind === 'CUSTOM' && !timer.playType);
 
             return (
               <div
@@ -238,7 +317,7 @@ export function TimersSheet({
                     >
                       <Pencil size={14} />
                     </button>
-                    {timer.kind === 'WAKE_WINDOW' || timer.kind === 'CUSTOM' ? (
+                    {isDismissOnly ? (
                       <button
                         type="button"
                         onClick={() => void onCancel(timer.id)}
@@ -277,6 +356,9 @@ export function TimersSheet({
                     onSave={async (patch) => {
                       await onEdit(timer.id, patch);
                       setEditingId(null);
+                      if (timer.kind === 'CUSTOM') {
+                        void loadCustomPresets();
+                      }
                     }}
                   />
                 )}
@@ -307,10 +389,14 @@ export function TimersSheet({
               onSubmit={async (e) => {
                 e.preventDefault();
                 const mins = Math.max(1, Number.parseInt(customMins, 10) || 10);
+                const label = customLabel.trim() || t('Custom timer');
+                await handleSaveCustomPreset(label, mins);
                 await handleQuickStart({
                   babyId,
                   kind: 'CUSTOM',
-                  label: customLabel.trim() || t('Custom timer'),
+                  playType: 'CUSTOM',
+                  label,
+                  subCategory: label,
                   goalSeconds: mins * 60,
                 });
                 setCustomLabel('');
@@ -403,6 +489,55 @@ export function TimersSheet({
               <span className="truncate">{t('Bath')}</span>
             </button>
           </div>
+
+          {customPresets.length > 0 && (
+            <div className="space-y-1.5 pt-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                {t('Saved Activities')}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {customPresets.map((preset) => (
+                  <div
+                    key={preset.id}
+                    className="flex min-h-[48px] items-center justify-between gap-1 rounded-[12px] border border-border bg-canvas px-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleQuickStart({
+                          babyId,
+                          kind: 'CUSTOM',
+                          playType: preset.baseType || 'CUSTOM',
+                          label: preset.name,
+                          subCategory: preset.name,
+                          goalSeconds: preset.defaultDurationMinutes
+                            ? preset.defaultDurationMinutes * 60
+                            : null,
+                        })
+                      }
+                      className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-xs font-medium hover:text-primary"
+                    >
+                      <ActivityIcon type="play" size="xs" />
+                      <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+                      {preset.defaultDurationMinutes && (
+                        <span className="shrink-0 rounded-md bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-text-muted tabular-nums">
+                          {preset.defaultDurationMinutes}m
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${t('Delete')} ${preset.name}`}
+                      onClick={() => void handleDeletePreset(preset.id)}
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-muted hover:text-danger"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
