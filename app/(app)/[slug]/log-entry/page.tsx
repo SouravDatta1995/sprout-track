@@ -567,8 +567,32 @@ function HomeContent(): React.ReactElement {
   }, [selectedBaby?.id]);
 
   return (
-    <div className="relative isolate">
-      {/* Activity Tile Group */}
+    <div className="relative isolate mx-auto max-w-4xl space-y-2 pb-6">
+      {/* Reminders Summary Strip (sorted overdue / soonest due first) */}
+      {selectedBaby?.id && (
+        <RemindersStrip
+          babyId={selectedBaby.id}
+          refreshKey={refreshTrigger}
+          onLogReminder={(item: ReminderItem) => {
+            if (item.kind === 'feed') {
+              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
+                handleFeedPause();
+              }
+              setShowFeedModal(true);
+            } else if (item.kind === 'diaper') {
+              setShowDiaperModal(true);
+            } else if (item.kind === 'pump') {
+              setShowPumpModal(true);
+            } else if (item.kind === 'medicine') {
+              setInitialMedicineId(item.medicineId);
+              setInitialMedicineIsSupplement(item.isSupplement);
+              setShowMedicineModal(true);
+            }
+          }}
+        />
+      )}
+
+      {/* Quick Log Grid */}
       {selectedBaby?.id && (
         <ActivityTileGroup
           selectedBaby={selectedBaby}
@@ -632,33 +656,9 @@ function HomeContent(): React.ReactElement {
         />
       )}
 
-      {/* Reminders Summary Strip */}
-      {selectedBaby?.id && (
-        <RemindersStrip
-          babyId={selectedBaby.id}
-          refreshKey={refreshTrigger}
-          onLogReminder={(item: ReminderItem) => {
-            if (item.kind === 'feed') {
-              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
-                handleFeedPause();
-              }
-              setShowFeedModal(true);
-            } else if (item.kind === 'diaper') {
-              setShowDiaperModal(true);
-            } else if (item.kind === 'pump') {
-              setShowPumpModal(true);
-            } else if (item.kind === 'medicine') {
-              setInitialMedicineId(item.medicineId);
-              setInitialMedicineIsSupplement(item.isSupplement);
-              setShowMedicineModal(true);
-            }
-          }}
-        />
-      )}
-
       {/* Timeline Section */}
       {selectedBaby?.id && (
-        <Card className="overflow-hidden border-0 shadow-none backdrop-blur-none relative z-0">
+        <Card className="relative z-0 mx-4 overflow-hidden rounded-[14px] border border-border bg-surface shadow-none backdrop-blur-none">
           <TimelineV2
             babyId={selectedBaby.id}
             refreshTrigger={refreshTrigger}

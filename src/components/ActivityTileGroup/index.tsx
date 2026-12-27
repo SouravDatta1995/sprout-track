@@ -3,7 +3,7 @@ import { ActivityTile } from '@/src/components/ui/activity-tile';
 import { StatusBubble } from "@/src/components/ui/status-bubble";
 import { effectiveFeedTime as getEffectiveFeedTime } from "@/src/utils/latestStatus";
 import { SleepLogResponse, FeedLogResponse, DiaperLogResponse, NoteResponse, BathLogResponse, PumpLogResponse, PlayLogResponse, MeasurementResponse, MilestoneResponse, MedicineLogResponse, VaccineLogResponse, FoodLogResponse, ActivitySettings } from '@/app/api/types';
-import { ArrowDownUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, ChevronUp, Play, SlidersHorizontal } from 'lucide-react';
 import { useTheme } from '@/src/context/theme';
 import { useLocalization } from '@/src/context/localization';
 import './activity-tile-group.css';
@@ -19,6 +19,14 @@ import {
   mergeMissingActivityTiles,
 } from '@/src/utils/activityTileOrder';
 
+export const TIMER_CAPABLE_ACTIVITIES = new Set<string>([
+  'sleep',
+  'feed',
+  'pump',
+  'play',
+  'bath',
+]);
+
 interface ActivityTileGroupProps {
   selectedBaby: {
     id: string;
@@ -29,6 +37,8 @@ interface ActivityTileGroupProps {
   } | null;
   sleepingBabies: Set<string>;
   feedingBabies?: Set<string>;
+  activeKinds?: Set<string>;
+  onQuickStartTimer?: (activityKey: string) => void;
   sleepStartTime: Record<string, Date>;
   lastSleepEndTime: Record<string, Date>;
   lastFeedTime: Record<string, Date>;
@@ -66,6 +76,8 @@ export function ActivityTileGroup({
   selectedBaby,
   sleepingBabies,
   feedingBabies,
+  activeKinds,
+  onQuickStartTimer,
   sleepStartTime,
   lastSleepEndTime,
   lastFeedTime,
@@ -923,35 +935,75 @@ export function ActivityTileGroup({
   };
 
   return (
-    <div className="activity-tile-group">
-      <div ref={scrollContainerRef} className="flex overflow-x-auto overscroll-x-contain border-0 no-scrollbar snap-x snap-proximity relative p-2 gap-1">
+    <div className="activity-tile-group px-4 py-2">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          {t('Quick Log')}
+        </h2>
+        <span className="text-xs text-text-muted">
+          {t('Tap to log')}
+        </span>
+      </div>
+      <div
+        ref={scrollContainerRef}
+        className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-7"
+      >
         {/* Render activity tiles based on order and visibility */}
         {activityOrder
           .filter(activity => activity !== 'photo' || photosEnabled)
-          .map(activity => renderActivityTile(activity))}
+          .map(activity => {
+            const tile = renderActivityTile(activity);
+            if (!tile) return null;
+            const supportsTimer = TIMER_CAPABLE_ACTIVITIES.has(activity);
+            const isActive = activeKinds?.has(activity) ?? false;
+            return (
+              <div
+                key={`grid-${activity}`}
+                className={`relative min-w-0 rounded-[14px] border bg-surface transition-colors ${
+                  isActive ? 'border-primary bg-primary-soft' : 'border-border'
+                }`}
+              >
+                {supportsTimer && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-1.5 right-1.5 z-10 h-1.5 w-1.5 rounded-full ${
+                      isActive ? 'bg-primary' : 'bg-text-muted/45'
+                    }`}
+                  />
+                )}
+                {supportsTimer && onQuickStartTimer && !isActive && (
+                  <button
+                    type="button"
+                    aria-label={`${t('Start timer')} ${activityDisplayNames[activity]}`}
+                    title={t('Start timer')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onQuickStartTimer(activity);
+                    }}
+                    className="absolute bottom-1 right-1 z-20 inline-flex h-6 w-6 items-center justify-center rounded-md bg-surface-muted text-text-muted hover:bg-primary-soft hover:text-primary"
+                  >
+                    <Play size={11} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                )}
+                <div className="flex h-full items-center justify-center [&>*]:w-full [&>*]:min-w-0">
+                  {tile}
+                </div>
+              </div>
+            );
+          })}
 
         {/* Configure Button for customizing activity tiles */}
-        <div className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+        <div className="relative flex min-h-24 min-w-0 items-center justify-center rounded-[14px] border border-dashed border-border bg-surface-muted/50">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="w-full h-full bg-transparent border-0 cursor-pointer p-0 m-0">
-              <ActivityTile
-                activity={{
-                  id: 'configure-button',
-                  babyId: selectedBaby.id,
-                  time: new Date().toISOString(),
-                  content: '',
-                  category: 'Configure',
-                  caretakerId: null,
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  deletedAt: null
-                } as unknown as NoteResponse}
-                title={t('Configure')}
-                variant="default"
-                isButton={true}
-                icon={<img src="/config-128.png" alt="Configure" width={48} height={48} className="object-contain" />}
-              />
+            <button
+              type="button"
+              className="flex h-full min-h-[88px] w-full flex-col items-center justify-center gap-1.5 rounded-[14px] bg-transparent p-2 text-text-muted transition-colors hover:text-text"
+            >
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-surface border border-border">
+                <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="text-xs font-medium">{t('Configure')}</span>
             </button>
           </DropdownMenuTrigger>
           {/* Apply scrolling directly to DropdownMenuContent */}
