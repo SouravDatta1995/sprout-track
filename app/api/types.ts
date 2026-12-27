@@ -485,6 +485,7 @@ export interface MedicineLogCreate {
   doseAmount: number;
   unitAbbr?: string | null;
   notes?: string;
+  scheduledFor?: string | null;
 }
 
 // Vaccine log types

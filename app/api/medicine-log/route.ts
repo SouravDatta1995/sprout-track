@@ -5,6 +5,7 @@ import { withAuthContext, AuthResult } from '../utils/auth';
 import { toUTC, formatForResponse } from '../utils/timezone';
 import { checkWritePermission } from '../utils/writeProtection';
 import { notifyActivityCreated, resetTimerNotificationState } from '@/src/lib/notifications/activityHook';
+import { isValidSlotKey } from '@/src/lib/reminders/schedules';
 
 /**
  * Handle POST request to create a new medicine log entry
@@ -24,6 +25,17 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
 
     const body: MedicineLogCreate = await req.json();
 
+    let scheduledFor: string | null = null;
+    if (body.scheduledFor !== undefined && body.scheduledFor !== null && body.scheduledFor !== '') {
+      if (!isValidSlotKey(body.scheduledFor)) {
+        return NextResponse.json<ApiResponse<null>>(
+          { success: false, error: 'Invalid scheduledFor slot key format (expected YYYY-MM-DDTHH:mm).' },
+          { status: 400 }
+        );
+      }
+      scheduledFor = body.scheduledFor.trim();
+    }
+
     const [baby, medicine] = await Promise.all([
       prisma.baby.findFirst({ where: { id: body.babyId, familyId: userFamilyId } }),
       prisma.medicine.findFirst({ where: { id: body.medicineId, familyId: userFamilyId } })
@@ -38,10 +50,21 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     }
 
     const timeUTC = toUTC(body.time);
+
+    if (scheduledFor) {
+      await prisma.medicineSlotSkip.deleteMany({
+        where: {
+          babyId: body.babyId,
+          medicineId: body.medicineId,
+          slotKey: scheduledFor,
+        },
+      });
+    }
     
     const medicineLog = await prisma.medicineLog.create({
       data: {
         ...body,
+        scheduledFor,
         time: timeUTC,
         caretakerId: caretakerId,
         familyId: userFamilyId,
@@ -60,7 +83,9 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     // Notify subscribers about activity creation (non-blocking)
     const activityType = medicine?.isSupplement ? 'supplement' : 'medicine';
     notifyActivityCreated(medicineLog.babyId, activityType, { accountId: authContext.accountId, caretakerId: authContext.caretakerId }, { medicineId: body.medicineId, medicineName: medicine?.name }).catch(console.error);
-    resetTimerNotificationState(medicineLog.babyId, 'medicine', { medicineId: body.medicineId }).catch(console.error);
+    if (timeUTC.getTime() >= Date.now() - 24 * 60 * 60 * 1000) {
+      resetTimerNotificationState(medicineLog.babyId, 'medicine', { medicineId: body.medicineId }).catch(console.error);
+    }
 
     return NextResponse.json<ApiResponse<MedicineLogResponse>>({
       success: true,
@@ -125,6 +150,21 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     const data: any = { ...body };
     if (body.time) {
       data.time = toUTC(body.time);
+    }
+    if ('scheduledFor' in body) {
+      if (body.scheduledFor === null || body.scheduledFor === undefined || body.scheduledFor === '') {
+        data.scheduledFor = null;
+      } else if (!isValidSlotKey(body.scheduledFor)) {
+        return NextResponse.json<ApiResponse<MedicineLogResponse>>(
+          {
+            success: false,
+            error: 'Invalid scheduledFor slot key format (expected YYYY-MM-DDTHH:mm).',
+          },
+          { status: 400 }
+        );
+      } else {
+        data.scheduledFor = body.scheduledFor.trim();
+      }
     }
     delete data.familyId;
     delete data.babyId;

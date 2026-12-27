@@ -101,6 +101,8 @@ function HomeContent(): React.ReactElement {
   const [showMedicineModal, setShowMedicineModal] = useState(false);
   const [initialMedicineId, setInitialMedicineId] = useState<string | undefined>(undefined);
   const [initialMedicineIsSupplement, setInitialMedicineIsSupplement] = useState<boolean | undefined>(undefined);
+  const [initialScheduledFor, setInitialScheduledFor] = useState<string | undefined>(undefined);
+  const [initialSlotLabel, setInitialSlotLabel] = useState<string | undefined>(undefined);
   const hasHandledOpenParamRef = useRef(false);
 
   // Optional ?open=feed|diaper|pump|medicine&medicineId=... deep link — handle once on load
@@ -662,7 +664,8 @@ function HomeContent(): React.ReactElement {
         <RemindersStrip
           babyId={selectedBaby.id}
           refreshKey={refreshTrigger}
-          onLogReminder={(item: ReminderItem) => {
+          onSlotChanged={triggerRefresh}
+          onLogReminder={(item: ReminderItem, slot) => {
             if (item.kind === 'feed') {
               if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
                 handleFeedPause();
@@ -673,8 +676,28 @@ function HomeContent(): React.ReactElement {
             } else if (item.kind === 'pump') {
               setShowPumpModal(true);
             } else if (item.kind === 'medicine') {
+              const targetSlotKey = slot?.slotKey ?? item.activeSlotKey ?? undefined;
+              const days = item.habitDays ?? [];
+              const todayKey = days[days.length - 1]?.dateKey;
+              const yesterdayKey = days[days.length - 2]?.dateKey;
+              const targetDateKey = slot?.dateKey ?? item.activeSlotDateKey ?? undefined;
+              const targetTime = slot?.time ?? item.activeSlotTime ?? undefined;
+              let slotLabel: string | undefined;
+              if (targetTime) {
+                if (targetDateKey && targetDateKey === yesterdayKey) {
+                  slotLabel = `${t('Yesterday')} ${targetTime}`;
+                } else if (targetDateKey && targetDateKey === todayKey) {
+                  slotLabel = `${t('Today')} ${targetTime}`;
+                } else if (targetDateKey) {
+                  slotLabel = `${targetDateKey} ${targetTime}`;
+                } else {
+                  slotLabel = targetTime;
+                }
+              }
               setInitialMedicineId(item.medicineId);
               setInitialMedicineIsSupplement(item.isSupplement);
+              setInitialScheduledFor(targetSlotKey);
+              setInitialSlotLabel(slotLabel);
               setShowMedicineModal(true);
             }
           }}
@@ -931,11 +954,15 @@ function HomeContent(): React.ReactElement {
           setShowMedicineModal(false);
           setInitialMedicineId(undefined);
           setInitialMedicineIsSupplement(undefined);
+          setInitialScheduledFor(undefined);
+          setInitialSlotLabel(undefined);
         }}
         babyId={selectedBaby?.id}
         initialTime={localTime}
         initialMedicineId={initialMedicineId}
         initialIsSupplement={initialMedicineIsSupplement}
+        initialScheduledFor={initialScheduledFor}
+        initialSlotLabel={initialSlotLabel}
         onSuccess={() => {
           if (selectedBaby?.id) {
             triggerRefresh();

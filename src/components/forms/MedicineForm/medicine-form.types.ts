@@ -48,6 +48,16 @@ export interface MedicineFormProps {
    * Optional hint indicating whether `initialMedicineId` is a supplement
    */
   initialIsSupplement?: boolean;
+
+  /**
+   * Optional local slot key (`YYYY-MM-DDTHH:mm`) to attribute a new dose log to
+   */
+  initialScheduledFor?: string;
+
+  /**
+   * Optional human-readable label for the slot being logged (e.g. "Yesterday 23:30")
+   */
+  initialSlotLabel?: string;
 }
 
 /**
@@ -196,6 +206,7 @@ export interface MedicineLogFormData {
   time: string;
   doseAmount: number;
   unitAbbr?: string;
+  scheduledFor?: string | null;
   notes?: string;
 }
 

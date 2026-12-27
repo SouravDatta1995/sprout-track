@@ -32,6 +32,7 @@ export interface MarkGivenTokenPayload {
   medicineId: string;
   doseAmount: number;
   unitAbbr?: string | null;
+  scheduledFor?: string | null;
   ownerKey: string;
   accountId?: string | null;
   caretakerId?: string | null;
