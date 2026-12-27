@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BellOff } from 'lucide-react';
+import { BellOff, CheckCircle2, ChevronDown } from 'lucide-react';
 import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { useLocalization } from '@/src/context/localization';
@@ -9,6 +9,7 @@ import {
   ReminderProgressBar,
   formatReminderMeta,
   isReminderSnoozed,
+  partitionReminders,
   sortRemindersByRemainingTime,
 } from '@/src/components/ui/reminder-progress';
 import { cn } from '@/src/lib/utils';
@@ -23,6 +24,14 @@ export interface RemindersStripProps {
   refreshKey?: number;
   /** Called when the user taps **Log** on a reminder card. */
   onLogReminder: (item: ReminderItem) => void;
+}
+
+export interface RemindersStripContentProps {
+  items: readonly ReminderItem[];
+  showNonUrgent: boolean;
+  onToggleNonUrgent: () => void;
+  onLogReminder: (item: ReminderItem) => void;
+  nowMs?: number;
 }
 
 interface RemindersApiResponse {
@@ -56,8 +65,151 @@ function renderReminderIcon(item: ReminderItem) {
 }
 
 /**
- * Horizontal summary strip of upcoming feed, diaper, and active medicine /
- * supplement reminders with progress bars and one-tap **Log** actions.
+ * Pure two-row compact card renderer:
+ * - Row 1 (**Needs attention**): always visible small cards for overdue/due/approaching/active/urgent items.
+ * - Row 2 (**Upcoming & on track**): collapsed by default and expandable on tap.
+ */
+export function RemindersStripContent({
+  items,
+  showNonUrgent,
+  onToggleNonUrgent,
+  onLogReminder,
+  nowMs = Date.now(),
+}: RemindersStripContentProps) {
+  const { t } = useLocalization();
+  const { urgent, nonUrgent } = partitionReminders(items, nowMs);
+
+  const renderCard = (item: ReminderItem) => {
+    const displayLabel =
+      item.kind === 'feed'
+        ? t('Feed')
+        : item.kind === 'diaper'
+          ? t('Diaper')
+          : item.label;
+    const metaText = formatReminderMeta(item, t, nowMs);
+    const snoozed = isReminderSnoozed(item.snoozedUntil, nowMs);
+    const subtitle =
+      item.kind === 'medicine'
+        ? [item.doseLabel, item.isSupplement ? t('Supplement') : null]
+            .filter(Boolean)
+            .join(' · ')
+        : null;
+
+    return (
+      <article
+        key={item.key}
+        className={cn('reminder-card', `reminder-card--${item.state}`)}
+      >
+        <div className="reminder-card__header">
+          <div className="reminder-card__identity">
+            <span className="reminder-card__icon">
+              {renderReminderIcon(item)}
+            </span>
+            <div className="reminder-card__title-group">
+              <span className="reminder-card__title" title={displayLabel}>
+                {displayLabel}
+              </span>
+              {subtitle && (
+                <span className="reminder-card__dose" title={subtitle}>
+                  {subtitle}
+                </span>
+              )}
+            </div>
+          </div>
+          {!item.courseEnded && (
+            <button
+              type="button"
+              className="reminder-card__log-btn"
+              aria-label={`${t('Log')} ${displayLabel}`}
+              onClick={() => onLogReminder(item)}
+            >
+              {t('Log')}
+            </button>
+          )}
+        </div>
+
+        <div className="reminder-card__meta">
+          {snoozed && (
+            <BellOff className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+          )}
+          <span className="reminder-card__meta-text" title={metaText}>
+            {metaText}
+          </span>
+        </div>
+
+        <ReminderProgressBar
+          progress={item.progress}
+          state={item.state}
+          size="sm"
+          variant="light"
+          ariaLabel={`${displayLabel}: ${metaText}`}
+        />
+      </article>
+    );
+  };
+
+  return (
+    <section className="reminders-strip" aria-label={t('Reminders')}>
+      {urgent.length > 0 && (
+        <div className="reminders-strip__group">
+          <div className="reminders-strip__row-head">
+            <span className="reminders-strip__label reminders-strip__label--urgent">
+              {t('Needs attention')}
+            </span>
+            <span className="reminders-strip__count reminders-strip__count--urgent">
+              {urgent.length}
+            </span>
+          </div>
+          <div className="reminders-strip__grid">{urgent.map(renderCard)}</div>
+        </div>
+      )}
+
+      {nonUrgent.length > 0 && (
+        <div className="reminders-strip__group">
+          <button
+            type="button"
+            className="reminders-strip__toggle"
+            aria-expanded={showNonUrgent}
+            aria-controls="reminders-upcoming-grid"
+            onClick={onToggleNonUrgent}
+          >
+            <span className="reminders-strip__toggle-left">
+              {urgent.length === 0 && (
+                <span className="reminders-strip__caught-up">
+                  <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+                  <span>{t('All caught up')}</span>
+                  <span aria-hidden="true">·</span>
+                </span>
+              )}
+              <span className="reminders-strip__label">
+                {t('Upcoming & on track')}
+              </span>
+              <span className="reminders-strip__count">{nonUrgent.length}</span>
+            </span>
+            <ChevronDown
+              className={cn(
+                'h-4 w-4 flex-shrink-0 text-text-muted transition-transform duration-150',
+                showNonUrgent && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </button>
+
+          {showNonUrgent && (
+            <div id="reminders-upcoming-grid" className="reminders-strip__grid">
+              {nonUrgent.map(renderCard)}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Compact mobile-first reminders strip divided into two rows:
+ * **Needs attention** (urgent/due/approaching/active) and an expandable
+ * **Upcoming & on track** row (collapsed by default).
  */
 export function RemindersStrip({
   babyId,
@@ -68,6 +220,7 @@ export function RemindersStrip({
   const [items, setItems] = useState<ReminderItem[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showNonUrgent, setShowNonUrgent] = useState(false);
   const hasLoadedRef = useRef(false);
   const activeBabyIdRef = useRef(babyId);
   const abortRef = useRef<AbortController | null>(null);
@@ -108,8 +261,6 @@ export function RemindersStrip({
 
         if (activeBabyIdRef.current !== babyId) return;
 
-        // Show feed, diaper, and every active medicine/supplement (even with no doses yet),
-        // ordered by remaining time ascending (most overdue / soonest due first).
         const visible = sortRemindersByRemainingTime(
           payload.data.items.filter(
             (item) =>
@@ -143,11 +294,11 @@ export function RemindersStrip({
       setItems([]);
       setError(null);
       setHasLoaded(false);
+      setShowNonUrgent(false);
       hasLoadedRef.current = false;
     }
   }, [babyId]);
 
-  // Fetch on mount, babyId change, and refreshKey change.
   useEffect(() => {
     void fetchReminders(hasLoadedRef.current);
     return () => {
@@ -155,7 +306,6 @@ export function RemindersStrip({
     };
   }, [fetchReminders, refreshKey]);
 
-  // Poll every 30s and refetch when the tab returns to visibility.
   useEffect(() => {
     if (!babyId) return;
 
@@ -185,8 +335,7 @@ export function RemindersStrip({
         aria-label={t('Reminders')}
         aria-busy="true"
       >
-        <div className="reminders-strip__track">
-          <div className="reminder-card reminder-card--skeleton" />
+        <div className="reminders-strip__grid">
           <div className="reminder-card reminder-card--skeleton" />
           <div className="reminder-card reminder-card--skeleton" />
         </div>
@@ -213,85 +362,13 @@ export function RemindersStrip({
 
   if (items.length === 0) return null;
 
-  const nowMs = Date.now();
-
   return (
-    <section className="reminders-strip" aria-label={t('Reminders')}>
-      <div className="reminders-strip__track">
-        {items.map((item) => {
-          const displayLabel =
-            item.kind === 'feed'
-              ? t('Feed')
-              : item.kind === 'diaper'
-                ? t('Diaper')
-                : item.label;
-          const metaText = formatReminderMeta(item, t, nowMs);
-          const snoozed = isReminderSnoozed(item.snoozedUntil, nowMs);
-          const subtitle =
-            item.kind === 'medicine'
-              ? [
-                  item.doseLabel,
-                  item.isSupplement ? t('Supplement') : null,
-                  item.alertPriority === 5 ? t('Urgent') : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              : null;
-
-          return (
-            <article
-              key={item.key}
-              className={cn('reminder-card', `reminder-card--${item.state}`)}
-            >
-              <div className="reminder-card__header">
-                <div className="reminder-card__identity">
-                  <span className="reminder-card__icon">
-                    {renderReminderIcon(item)}
-                  </span>
-                  <div className="reminder-card__title-group">
-                    <span className="reminder-card__title" title={displayLabel}>
-                      {displayLabel}
-                    </span>
-                    {subtitle && (
-                      <span className="reminder-card__dose" title={subtitle}>
-                        {subtitle}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {!item.courseEnded && (
-                  <button
-                    type="button"
-                    className="reminder-card__log-btn"
-                    aria-label={`${t('Log')} ${displayLabel}`}
-                    onClick={() => onLogReminder(item)}
-                  >
-                    {t('Log')}
-                  </button>
-                )}
-              </div>
-
-              <div className="reminder-card__meta">
-                {snoozed && (
-                  <BellOff className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
-                )}
-                <span className="reminder-card__meta-text" title={metaText}>
-                  {metaText}
-                </span>
-              </div>
-
-              <ReminderProgressBar
-                progress={item.progress}
-                state={item.state}
-                size="sm"
-                variant="light"
-                ariaLabel={`${displayLabel}: ${metaText}`}
-              />
-            </article>
-          );
-        })}
-      </div>
-    </section>
+    <RemindersStripContent
+      items={items}
+      showNonUrgent={showNonUrgent}
+      onToggleNonUrgent={() => setShowNonUrgent((prev) => !prev)}
+      onLogReminder={onLogReminder}
+    />
   );
 }
 
