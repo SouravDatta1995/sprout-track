@@ -31,6 +31,7 @@ import ActiveFeedBanner from '@/src/components/ActiveFeedBanner';
 import ActiveActivityBanner from '@/src/components/ActiveActivityBanner';
 import RemindersStrip from '@/src/components/RemindersStrip';
 import { useActiveTimers } from '@/src/hooks/useActiveTimers';
+import { AgeGuidanceCard } from '@/src/components/AgeGuidanceCard';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled, fetchPhotos } from '@/src/utils/photoClientApi';
 import { formatLocalDateTimeInput } from '@/src/utils/dateTimeInput';
@@ -594,6 +595,41 @@ function HomeContent(): React.ReactElement {
               setShowMedicineModal(true);
             }
           }}
+        />
+      )}
+
+      {/* Actionable Age-Based Guidance Card */}
+      {selectedBaby?.id && selectedBaby.birthDate && (
+        <AgeGuidanceCard
+          babyId={selectedBaby.id}
+          birthDate={selectedBaby.birthDate}
+          currentWakeWindowMinutes={(selectedBaby as { wakeWindowMinutes?: number | null }).wakeWindowMinutes}
+          onUpdateBaby={async (patch) => {
+            const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+            const res = await fetch('/api/baby', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify({ id: selectedBaby.id, ...patch }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json.success && json.data) {
+              setSelectedBaby(json.data);
+              triggerRefresh();
+            }
+          }}
+          onStartWakeWindow={async (goalMinutes) => {
+            await activeTimers.startTimer({
+              babyId: selectedBaby.id,
+              kind: 'WAKE_WINDOW',
+              label: t('Wake Window'),
+              goalSeconds: goalMinutes * 60,
+            });
+          }}
+          onLogMilestone={() => setShowMilestoneModal(true)}
+          onLogFood={() => setShowFoodModal(true)}
         />
       )}
 
