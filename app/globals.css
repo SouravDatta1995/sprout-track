@@ -1,4 +1,22 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--st-canvas);
+  --color-surface: var(--st-surface);
+  --color-surface-muted: var(--st-surface-muted);
+  --color-border: var(--st-border);
+  --color-text: var(--st-text);
+  --color-text-muted: var(--st-text-muted);
+  --color-primary: var(--st-primary);
+  --color-primary-soft: var(--st-primary-soft);
+  --color-primary-fg: var(--st-primary-fg);
+  --color-warn: var(--st-warn);
+  --color-warn-soft: var(--st-warn-soft);
+  --color-danger: var(--st-danger);
+  --color-danger-soft: var(--st-danger-soft);
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
 
 /* Mountain background */
 html {
@@ -8,11 +26,11 @@ html {
 /* Scrollbars: transparent track everywhere (scrollbar-color inherits to all
    scroll containers; component-specific rules still override) */
 html {
-  scrollbar-color: rgba(156, 163, 175, 0.5) transparent; /* gray-400 thumb */
+  scrollbar-color: rgba(95, 107, 102, 0.4) transparent;
 }
 
 html.dark {
-  scrollbar-color: rgba(75, 85, 99, 0.6) transparent; /* gray-600 thumb */
+  scrollbar-color: rgba(143, 160, 153, 0.45) transparent;
 }
 
 body {
@@ -24,15 +42,17 @@ body {
   position: relative;
   margin: 0;
   padding: 0;
-  background-color: #ffffff;
+  background-color: var(--st-canvas);
+  color: var(--st-text);
 }
 
-html.dark .body {
-  background-color: #374151 !important;
+html.dark body {
+  background-color: var(--st-canvas);
+  color: var(--st-text);
 }
 
 html.dark .slug-page-content {
-  background-color: #1f2937;
+  background-color: var(--st-canvas);
 }
 
 @keyframes formulaRipple {
@@ -212,41 +232,149 @@ html.dark .slug-page-content {
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    
-    --primary: 173 80% 40%;
-    --primary-foreground: 210 40% 98%;
-    
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    
-    --accent: 199 89% 48%;
-    --accent-foreground: 210 40% 98%;
-    
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 173 80% 40%;
+    /* Calm Sage — Day (Light) */
+    --st-canvas: #F7F6F2;
+    --st-surface: #FFFFFF;
+    --st-surface-muted: #EFECE6;
+    --st-border: #E3DFD6;
+    --st-text: #1B2421;
+    --st-text-muted: #5F6B66;
+    --st-primary: #1F6E66;
+    --st-primary-soft: #E3F0ED;
+    --st-primary-fg: #FFFFFF;
+    --st-warn: #A86214;
+    --st-warn-soft: #FBF1E4;
+    --st-danger: #B23A32;
+    --st-danger-soft: #FBEAE8;
 
-    /* Alpine theme colors */
-    --pine: 173 80% 40%;
-    --snow: 210 40% 98%;
-    --stone: 220 14% 96%;
-    --slate: 215 16% 47%;
-    --lake: 199 89% 48%;
-    --moss: 150 80% 40%;
+    /* Desaturated Activity Icon Tints — Day */
+    --icon-sleep: #5B6EA6;
+    --icon-feed: #2B7A78;
+    --icon-diaper: #A86E2E;
+    --icon-pump: #6E6396;
+    --icon-play: #3D7A5A;
+    --icon-bath: #3A7CA5;
+    --icon-medicine: #B24A42;
+    --icon-food: #6B7F3A;
+    --icon-measurement: #46698F;
+    --icon-milestone: #9C7A2C;
+    --icon-vaccine: #9A4658;
+    --icon-note: #656D76;
+    --icon-photo: #6B6570;
+    --icon-temperature: #A85444;
+
+    /* Compatibility aliases for existing shadcn/Radix primitives */
+    --background: 48 25% 96%;
+    --foreground: 160 14% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 160 14% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 160 14% 12%;
+    --primary: 174 56% 28%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 20% 92%;
+    --secondary-foreground: 160 14% 12%;
+    --muted: 40 20% 92%;
+    --muted-foreground: 155 6% 40%;
+    --accent: 167 30% 91%;
+    --accent-foreground: 174 56% 28%;
+    --destructive: 4 56% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 42 20% 87%;
+    --input: 42 20% 87%;
+    --ring: 174 56% 28%;
+
+    /* Legacy Alpine aliases */
+    --pine: 174 56% 28%;
+    --snow: 48 25% 96%;
+    --stone: 40 20% 92%;
+    --slate: 155 6% 40%;
+    --lake: 199 55% 43%;
+    --moss: 148 33% 36%;
   }
 
+  html.dark {
+    /* Calm Sage — 3 AM Night (Dark) */
+    --st-canvas: #111715;
+    --st-surface: #18211E;
+    --st-surface-muted: #212C28;
+    --st-border: #2A3733;
+    --st-text: #E6ECE9;
+    --st-text-muted: #8FA099;
+    --st-primary: #5EB2A7;
+    --st-primary-soft: #1D332F;
+    --st-primary-fg: #0F1614;
+    --st-warn: #E2A45A;
+    --st-warn-soft: #2E2316;
+    --st-danger: #E07A72;
+    --st-danger-soft: #2F1D1B;
+
+    /* Desaturated Activity Icon Tints — Dark (lifted for AA legibility on #212C28) */
+    --icon-sleep: #9BAAD8;
+    --icon-feed: #6FC4BC;
+    --icon-diaper: #D9A76A;
+    --icon-pump: #ACA2D0;
+    --icon-play: #7AB894;
+    --icon-bath: #79B4D8;
+    --icon-medicine: #E08A82;
+    --icon-food: #A8BC72;
+    --icon-measurement: #89ACC8;
+    --icon-milestone: #D4B464;
+    --icon-vaccine: #CE8698;
+    --icon-note: #A6B0B8;
+    --icon-photo: #B0A8B6;
+    --icon-temperature: #D89182;
+
+    --background: 160 15% 8%;
+    --foreground: 150 15% 91%;
+    --card: 160 16% 11%;
+    --card-foreground: 150 15% 91%;
+    --popover: 160 16% 11%;
+    --popover-foreground: 150 15% 91%;
+    --primary: 172 35% 53%;
+    --primary-foreground: 160 19% 7%;
+    --secondary: 158 15% 15%;
+    --secondary-foreground: 150 15% 91%;
+    --muted: 158 15% 15%;
+    --muted-foreground: 155 9% 59%;
+    --accent: 169 27% 16%;
+    --accent-foreground: 172 35% 53%;
+    --destructive: 4 64% 66%;
+    --destructive-foreground: 160 19% 7%;
+    --border: 162 13% 19%;
+    --input: 162 13% 19%;
+    --ring: 172 35% 53%;
+  }
+
+  .nursery-red-shift {
+    /* Optional 3 AM OLED Red-Shift palette */
+    --st-canvas: #090606;
+    --st-surface: #140B0B;
+    --st-surface-muted: #1E1111;
+    --st-border: #311B1B;
+    --st-text: #E3ABA3;
+    --st-text-muted: #A46F68;
+    --st-primary: #C7675C;
+    --st-primary-soft: #2A1514;
+    --st-primary-fg: #0B0606;
+    --st-warn: #D48A5A;
+    --st-warn-soft: #2B1810;
+    --st-danger: #D96862;
+    --st-danger-soft: #2F1515;
+
+    --icon-sleep: #C48A82;
+    --icon-feed: #CF958C;
+    --icon-diaper: #D49A78;
+    --icon-pump: #BA8482;
+    --icon-play: #C89688;
+    --icon-bath: #BF8B84;
+    --icon-medicine: #D96862;
+    --icon-food: #C8927E;
+    --icon-measurement: #C08E86;
+    --icon-milestone: #D49B78;
+    --icon-vaccine: #CF7E78;
+    --icon-note: #B8847E;
+    --icon-photo: #B8847E;
+    --icon-temperature: #D97E6E;
+  }
 }
