@@ -110,6 +110,7 @@ function FullLogPage() {
             endDate={endDate}
             onDateRangeChange={handleDateRangeChange}
             babyId={selectedBaby?.id}
+            isLoading={isLoading}
           />
         </div>
       ) : (

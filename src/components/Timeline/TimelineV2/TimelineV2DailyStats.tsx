@@ -5,23 +5,12 @@ import {
   ChevronRight,
   ChevronUp,
   ChevronDown,
-  Moon,
   Sun,
-  PillBottle,
-  Pill,
-  Edit,
-  Bath,
-  Trophy,
-  Ruler,
-  Icon,
   Eye,
   EyeOff,
-  Baby,
-  Syringe,
-  Camera,
-  Apple
 } from 'lucide-react';
 import { ActivityIcon } from '@/src/components/ui/activity-icon';
+import { DiaperIcon } from '@/src/components/ui/activity-icon/custom-svgs';
 import { Button } from '@/src/components/ui/button';
 import {
   Popover,
@@ -29,15 +18,14 @@ import {
   PopoverTrigger,
 } from '@/src/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/src/components/ui/calendar';
-import { FilterType } from '../types';
-import { ActivityType } from '../types';
+import { FilterType, TimelineFilterKey, ActivityType } from '../types';
 import TimelineV2Heatmap from './TimelineV2Heatmap';
 import { useLocalization } from '@/src/context/localization';
 import { useTimezone } from '@/app/context/timezone';
 import { formatDateLong } from '@/src/utils/dateFormat';
 import { convertVolume } from '@/src/utils/unit-conversion';
 import { aggregateFeedStats } from '@/src/utils/feedStatsUtils';
-import { formatAmountsByUnit } from '@/src/utils/foodLogUtils';
+import { formatAmountsByUnit, isFoodLogActivity } from '@/src/utils/foodLogUtils';
 import { useUnit } from '@/src/hooks/useUnit';
 import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { countUniquePhotoIds } from '@/src/utils/photoUtils';
@@ -53,15 +41,16 @@ interface TimelineV2DailyStatsProps {
   heatmapActivities: ActivityType[];
   date: Date;
   isLoading?: boolean;
-  activeFilter: FilterType;
+  activeFilters: TimelineFilterKey[];
   onDateChange: (days: number) => void;
   onDateSelection: (date: Date) => void;
-  onFilterChange: (filter: FilterType) => void;
-   isHeatmapVisible: boolean;
-   onHeatmapToggle: () => void;
-   breastMilkBalance?: string;
-   defaultBottleUnit?: string;
-   enableBreastMilkTracking?: boolean;
+  onToggleFilter: (filter: TimelineFilterKey) => void;
+  onClearFilters: () => void;
+  isHeatmapVisible: boolean;
+  onHeatmapToggle: () => void;
+  breastMilkBalance?: string;
+  defaultBottleUnit?: string;
+  enableBreastMilkTracking?: boolean;
 }
 
 interface StatTile {
@@ -69,10 +58,7 @@ interface StatTile {
   label: string;
   value: string;
   icon: React.ReactNode;
-  bgColor: string;
-  iconColor: string;
-  borderColor: string;
-  bgActiveColor: string;
+  iconCssColor: string;
   /** Overrides the default filter-toggle behavior when the tile is tapped (e.g. navigating away). */
   onClick?: () => void;
 }
@@ -83,10 +69,11 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
   heatmapActivities,
   date,
   isLoading = false,
-  activeFilter,
+  activeFilters,
   onDateChange,
   onDateSelection,
-  onFilterChange,
+  onToggleFilter,
+  onClearFilters,
   isHeatmapVisible,
   onHeatmapToggle,
   breastMilkBalance,
@@ -145,8 +132,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
     const PLAY_TYPES = ['TUMMY_TIME', 'INDOOR_PLAY', 'OUTDOOR_PLAY', 'WALK', 'CUSTOM'];
 
     activities.forEach(activity => {
-      // Food logs (issue #203) - counted by aggregateFeedStats as solids
-      if ('foodId' in activity) {
+      // Food logs (issue #203 / #247) - counted by aggregateFeedStats as solids
+      if (isFoodLogActivity(activity)) {
         return; // Skip further checks for this activity
       }
 
@@ -333,10 +320,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         label: t('Awake Time'),
         value: formatMinutes(awakeMinutes),
         icon: <Sun className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-amber-600',
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        iconCssColor: 'var(--st-warn)',
       });
     }
 
@@ -346,11 +330,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'sleep',
         label: t('Total Sleep'),
         value: formatMinutes(totalSleepMinutes),
-        icon: <Moon className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#9ca3af]', // gray-400 - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="sleep" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-sleep)',
       });
     }
 
@@ -391,10 +372,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         label: combinedLabel,
         value: feedStats.milkFeedCount.toString(),
         icon: <ActivityIcon type="feed" size="sm" container={false} iconClassName="h-full w-full" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#7dd3fc]', // sky-300 - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        iconCssColor: 'var(--icon-feed)',
       });
     }
 
@@ -407,11 +385,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'food',
         label: formattedSolidsAmounts || t('Foods'),
         value: feedStats.solidsCount.toString(),
-        icon: <Apple className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#BBD444]', // matches food timeline entries
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="food" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-food)',
       });
     }
 
@@ -422,10 +397,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         label: t('Wet Diapers'),
         value: wetCount.toString(),
         icon: <ActivityIcon type="diaper" size="sm" container={false} iconClassName="h-full w-full" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#0d9488]', // teal-600 (green) - matches timeline for wet
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        iconCssColor: 'var(--icon-diaper)',
       });
     }
 
@@ -435,11 +407,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'poop',
         label: t('Poops'),
         value: poopCount.toString(),
-        icon: <ActivityIcon type="diaper" size="sm" container={false} iconClassName="h-full w-full" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-amber-700', // amber-700 for poops
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <DiaperIcon size={20} strokeWidth={1.75} className="h-full w-full shrink-0" aria-hidden="true" />,
+        iconCssColor: 'var(--st-warn)',
       });
     }
 
@@ -452,11 +421,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
           filter: 'medicine',
           label: `${medicineName}: ${stats.count}x (${formatAmount(stats.total)} ${stats.unit})`,
           value: stats.count.toString(),
-          icon: <PillBottle className="h-full w-full" aria-hidden="true" />,
-          bgColor: 'bg-gray-50',
-          iconColor: 'text-[#43B755]', // green - matches timeline
-          borderColor: 'border-gray-500',
-          bgActiveColor: 'bg-gray-100'
+          icon: <ActivityIcon type="medicine" size="sm" container={false} iconClassName="h-full w-full" />,
+          iconCssColor: 'var(--icon-medicine)',
         });
       } else {
         const totalCount = medicineEntries.reduce((sum, [_, stats]) => sum + stats.count, 0);
@@ -467,11 +433,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
           filter: 'medicine',
           label: label,
           value: totalCount.toString(),
-          icon: <PillBottle className="h-full w-full" aria-hidden="true" />,
-          bgColor: 'bg-gray-50',
-          iconColor: 'text-[#43B755]', // green - matches timeline
-          borderColor: 'border-gray-500',
-          bgActiveColor: 'bg-gray-100'
+          icon: <ActivityIcon type="medicine" size="sm" container={false} iconClassName="h-full w-full" />,
+          iconCssColor: 'var(--icon-medicine)',
         });
       }
     }
@@ -485,11 +448,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
           filter: 'medicine',
           label: `${supplementName}: ${stats.count}x (${formatAmount(stats.total)} ${stats.unit})`,
           value: stats.count.toString(),
-          icon: <Pill className="h-full w-full" aria-hidden="true" />,
-          bgColor: 'bg-gray-50',
-          iconColor: 'text-[#43B755]', // green - matches timeline
-          borderColor: 'border-gray-500',
-          bgActiveColor: 'bg-gray-100'
+          icon: <ActivityIcon type="supplement" size="sm" container={false} iconClassName="h-full w-full" />,
+          iconCssColor: 'var(--icon-medicine)',
         });
       } else {
         const totalCount = supplementEntries.reduce((sum, [_, stats]) => sum + stats.count, 0);
@@ -500,11 +460,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
           filter: 'medicine',
           label: label,
           value: totalCount.toString(),
-          icon: <Pill className="h-full w-full" aria-hidden="true" />,
-          bgColor: 'bg-gray-50',
-          iconColor: 'text-[#43B755]', // green - matches timeline
-          borderColor: 'border-gray-500',
-          bgActiveColor: 'bg-gray-100'
+          icon: <ActivityIcon type="supplement" size="sm" container={false} iconClassName="h-full w-full" />,
+          iconCssColor: 'var(--icon-medicine)',
         });
       }
     }
@@ -515,11 +472,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'note',
         label: t('Notes'),
         value: noteCount.toString(),
-        icon: <Edit className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#fef08a]', // yellow-200 - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="note" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-note)',
       });
     }
 
@@ -529,11 +483,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'bath',
         label: t('Baths'),
         value: bathCount.toString(),
-        icon: <Bath className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#fb923c]', // orange-400 - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="bath" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-bath)',
       });
     }
 
@@ -547,10 +498,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         label: formattedPumpAmounts || t('Pump'),
         value: pumpCount.toString(),
         icon: <ActivityIcon type="pump" size="sm" container={false} iconClassName="h-full w-full" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#c084fc]', // purple-400 - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        iconCssColor: 'var(--icon-pump)',
       });
     }
 
@@ -561,10 +509,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         label: t('Breast Milk Stored'),
         value: breastMilkBalance,
         icon: <ActivityIcon type="pump" size="sm" container={false} iconClassName="h-full w-full" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#c084fc]', // purple-400 - matches pump
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        iconCssColor: 'var(--icon-pump)',
       });
     }
 
@@ -574,11 +519,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'vaccine',
         label: t('Vaccines'),
         value: vaccineCount.toString(),
-        icon: <Syringe className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#EF4444]',
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="vaccine" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-vaccine)',
       });
     }
 
@@ -588,11 +530,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'milestone',
         label: t('Milestones'),
         value: milestoneCount.toString(),
-        icon: <Trophy className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#4875EC]', // blue - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="milestone" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-milestone)',
       });
     }
 
@@ -602,11 +541,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'measurement',
         label: t('Measurements'),
         value: measurementCount.toString(),
-        icon: <Ruler className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#EA6A5E]', // red - matches timeline
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="measurement" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-measurement)',
       });
     }
 
@@ -617,11 +553,8 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'play',
         label: playLabel,
         value: playCount.toString(),
-        icon: <Baby className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#F3C4A2]', // peach - matches play activity
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="play" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-play)',
       });
     }
 
@@ -631,16 +564,13 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'photo',
         label: t('Photos Today'),
         value: photosTodayCount.toString(),
-        icon: <Camera className="h-full w-full" aria-hidden="true" />,
-        bgColor: 'bg-gray-50',
-        iconColor: 'text-[#e11d48]', // rose - matches photo timeline entries
-        borderColor: 'border-gray-500',
-        bgActiveColor: 'bg-gray-100'
+        icon: <ActivityIcon type="photo" size="sm" container={false} iconClassName="h-full w-full" />,
+        iconCssColor: 'var(--icon-photo)',
       });
     }
 
     return tiles;
-  }, [activities, windowActivities, date, t, photosEnabled]);
+  }, [activities, windowActivities, date, t, photosEnabled, breastMilkBalance, enableBreastMilkTracking, defaultBottleUnit, unitSymbol]);
 
   const formatDateDisplay = (date: Date): string => {
     return formatDateLong(date, dateFormat);
@@ -701,18 +631,29 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
 
         {/* Daily Summary Title with Collapse Toggle + Heatmap Toggle */}
         <div className="flex items-center justify-between mb-1">
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="flex items-center gap-3 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors"
-            aria-label={isCollapsed ? t('Expand daily summary') : t('Collapse daily summary')}
-          >
-            <span>{t('Daily Summary')}</span>
-            {isCollapsed ? (
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="flex items-center gap-3 text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors"
+              aria-label={isCollapsed ? t('Expand daily summary') : t('Collapse daily summary')}
+            >
+              <span>{t('Daily Summary')}</span>
+              {isCollapsed ? (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            {activeFilters.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                {t('Clear filters')} ({activeFilters.length})
+              </button>
             )}
-          </button>
+          </div>
 
           <div className="flex items-center gap-2">
             {/* Mobile toggle */}
@@ -759,46 +700,50 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         {!isCollapsed && (
           <>
             {statTiles.length > 0 ? (
-              <div className="flex flex-wrap gap-0.5">
-                {statTiles.map((tile, index) => (
-                  <button
-                    key={tile.filter ? `${tile.filter}-${tile.label.toLowerCase().replace(/\s+/g, '-')}` : tile.label.toLowerCase().replace(/\s+/g, '-')}
-                    onClick={() => {
-                      if (tile.onClick) {
-                        tile.onClick();
-                        return;
-                      }
-                      // Only allow filtering if it's not the awake time tile
-                      if (tile.filter !== null) {
-                        onFilterChange(tile.filter === activeFilter ? null : tile.filter);
-                      }
-                    }}
-                    className={`relative rounded-xl text-left transition-all duration-200 overflow-hidden ${
-                      // Never show awake time tile as selected, only show selected state for filterable/clickable tiles
-                      tile.filter !== null && activeFilter === tile.filter
-                        ? 'bg-gray-100 cursor-pointer scale-105'
-                        : tile.filter !== null || tile.onClick
-                        ? 'bg-transparent cursor-pointer'
-                        : 'bg-transparent cursor-default'
-                    }`}
-                  >
-                    {/* Horizontal layout: icon left, text right */}
-                    <div className="flex items-center gap-2.5 px-2 py-1">
-                      {/* Icon */}
-                      <div className={`flex-shrink-0 ${tile.iconColor}`}>
-                        <div className="w-5 h-5">
-                          {tile.icon}
+              <div className="flex flex-wrap gap-1">
+                {statTiles.map((tile) => {
+                  const isSelected = tile.filter !== null && activeFilters.includes(tile.filter);
+                  const isInteractive = tile.filter !== null || Boolean(tile.onClick);
+                  return (
+                    <button
+                      type="button"
+                      key={tile.filter ? `${tile.filter}-${tile.label.toLowerCase().replace(/\s+/g, '-')}` : tile.label.toLowerCase().replace(/\s+/g, '-')}
+                      aria-pressed={tile.filter !== null ? isSelected : undefined}
+                      onClick={() => {
+                        if (tile.onClick) {
+                          tile.onClick();
+                          return;
+                        }
+                        if (tile.filter !== null) {
+                          onToggleFilter(tile.filter);
+                        }
+                      }}
+                      className={`relative rounded-xl text-left transition-all duration-200 overflow-hidden ${
+                        isSelected
+                          ? 'bg-gray-100 ring-1 ring-border cursor-pointer'
+                          : isInteractive
+                          ? 'bg-transparent cursor-pointer hover:bg-gray-50'
+                          : 'bg-transparent cursor-default'
+                      }`}
+                    >
+                      {/* Horizontal layout: icon left, text right */}
+                      <div className="flex items-center gap-2.5 px-2 py-1">
+                        {/* Icon */}
+                        <div className="flex-shrink-0" style={{ color: tile.iconCssColor }}>
+                          <div className="w-5 h-5">
+                            {tile.icon}
+                          </div>
+                        </div>
+                        
+                        {/* Content */}
+                        <div className="flex flex-col min-w-0">
+                          <div className="text-base font-bold text-gray-800 leading-tight">{tile.value}</div>
+                          <div className="text-xs text-gray-600 font-medium leading-tight">{tile.label}</div>
                         </div>
                       </div>
-                      
-                      {/* Content */}
-                      <div className="flex flex-col min-w-0">
-                        <div className="text-base font-bold text-gray-800 leading-tight">{tile.value}</div>
-                        <div className="text-xs text-gray-600 font-medium leading-tight">{tile.label}</div>
-                      </div>
-                    </div>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <div className="text-sm text-gray-500 text-center py-4">

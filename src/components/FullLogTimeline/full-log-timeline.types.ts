@@ -10,7 +10,9 @@ export type FullLogActivityType = ImportedActivityType & {
 // Use FullLogActivityType for internal component logic
 export type ActivityType = FullLogActivityType;
 
-export type FilterType = 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food' | null;
+export type FilterType = 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food' | 'photo' | null;
+
+export type FullLogFilterKey = Exclude<FilterType, null>;
 
 export interface FullLogTimelineProps {
   activities: ImportedActivityType[];
@@ -19,11 +21,12 @@ export interface FullLogTimelineProps {
   endDate: Date;
   onDateRangeChange: (startDate: Date, endDate: Date) => void;
   babyId?: string;
+  isLoading?: boolean;
 }
 
 export interface FullLogFilterProps {
-  activeFilter: FilterType;
-  onFilterChange: (filter: FilterType) => void;
+  activeFilters: FullLogFilterKey[];
+  onFiltersChange: (filters: FullLogFilterKey[]) => void;
   startDate: Date;
   endDate: Date;
   onDateRangeChange: (startDate: Date, endDate: Date) => void;
@@ -38,6 +41,7 @@ export interface FullLogSearchBarProps {
 
 export interface FullLogActivityListProps {
   activities: ActivityType[];
+  totalCount?: number;
   settings: Settings | null;
   isLoading: boolean;
   itemsPerPage: number;
@@ -54,7 +58,7 @@ export interface FullLogActivityDetailsProps {
   isOpen: boolean;
   onClose: () => void;
   onDelete: (activity: ActivityType) => void;
-  onEdit: (activity: ActivityType, type: 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food') => void;
+  onEdit: (activity: ActivityType, type: 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food' | 'photo') => void;
 }
 
 export interface ActivityDetail {

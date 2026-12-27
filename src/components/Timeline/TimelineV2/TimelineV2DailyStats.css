@@ -39,20 +39,9 @@ html.dark .timeline-v2-daily-stats .bg-gray-100 {
   background-color: var(--st-surface-muted);
 }
 
-/* Calm Sage desaturated icon tints in dark mode */
-html.dark .timeline-v2-daily-stats [class*="text-[#9ca3af"] { color: var(--icon-sleep); }
-html.dark .timeline-v2-daily-stats [class*="text-[#7dd3fc"] { color: var(--icon-feed); }
-html.dark .timeline-v2-daily-stats [class*="text-[#0d9488"] { color: var(--icon-diaper); }
-html.dark .timeline-v2-daily-stats [class*="text-[#43B755"] { color: var(--icon-medicine); }
-html.dark .timeline-v2-daily-stats [class*="text-[#fef08a"] { color: var(--icon-note); }
-html.dark .timeline-v2-daily-stats [class*="text-[#fb923c"] { color: var(--icon-bath); }
-html.dark .timeline-v2-daily-stats [class*="text-[#c084fc"] { color: var(--icon-pump); }
-html.dark .timeline-v2-daily-stats [class*="text-[#4875EC"] { color: var(--icon-milestone); }
-html.dark .timeline-v2-daily-stats [class*="text-[#EA6A5E"] { color: var(--icon-measurement); }
-html.dark .timeline-v2-daily-stats [class*="text-[#F3C4A2"] { color: var(--icon-play); }
-html.dark .timeline-v2-daily-stats [class*="text-[#EF4444"] { color: var(--icon-vaccine); }
+/* Calm Sage icon tints are applied directly on stat tiles via var(--icon-*) tokens */
 html.dark .timeline-v2-daily-stats .text-amber-600 { color: var(--st-warn); }
-html.dark .timeline-v2-daily-stats .text-amber-700 { color: var(--icon-diaper); }
+html.dark .timeline-v2-daily-stats .text-amber-700 { color: var(--st-warn); }
 
 /* Dark mode styles for TimelineV2Heatmap */
 .timeline-v2-heatmap-container {

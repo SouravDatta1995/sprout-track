@@ -47,12 +47,14 @@ export interface TimelineProps {
   onActivityDeleted?: (dateFilter?: Date) => void;
 }
 
+export type TimelineFilterKey = Exclude<FilterType, null>;
+
 export interface TimelineFilterProps {
   selectedDate: Date;
-  activeFilter: FilterType;
+  activeFilters: TimelineFilterKey[];
   onDateChange: (days: number) => void;
   onDateSelection: (date: Date) => void;
-  onFilterChange: (filter: FilterType) => void;
+  onFiltersChange: (filters: TimelineFilterKey[]) => void;
   enableBreastMilkTracking?: boolean;
 }
 
