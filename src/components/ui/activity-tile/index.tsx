@@ -47,7 +47,7 @@ export function ActivityTile({
       <div
         aria-hidden="true"
         className={cn(
-          "relative overflow-visible flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-active:rotate-12",
+          "relative overflow-visible flex items-center justify-center transition-colors duration-150",
           styles.iconContainer.base,
           styles.iconContainer.variants[variant]
         )}

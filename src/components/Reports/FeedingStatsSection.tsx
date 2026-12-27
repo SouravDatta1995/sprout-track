@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Icon } from 'lucide-react';
-import { bottleBaby } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { cn } from '@/src/lib/utils';
 import { Card, CardContent } from '@/src/components/ui/card';
 import {
@@ -47,7 +47,7 @@ const FeedingStatsSection: React.FC<FeedingStatsSectionProps> = ({ stats, activi
     <>
       <AccordionItem value="feeding">
         <AccordionTrigger className={cn(styles.accordionTrigger, "reports-accordion-trigger")}>
-          <Icon iconNode={bottleBaby} aria-hidden="true" className={cn(styles.accordionTriggerIcon, "reports-accordion-trigger-icon reports-icon-feed")} />
+          <ActivityIcon type="feed" size="sm" container={false} iconClassName={cn(styles.accordionTriggerIcon, "reports-accordion-trigger-icon reports-icon-feed")} />
           <span>{t('Feeding Statistics')}</span>
         </AccordionTrigger>
         <AccordionContent className={styles.accordionContent}>

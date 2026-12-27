@@ -10,7 +10,6 @@ import {
   Icon,
   Edit,
   Bath,
-  LampWallDown,
   Trophy,
   Ruler,
   Scale,
@@ -26,7 +25,6 @@ import {
   Utensils,
   Apple
 } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
 import {
   ActivityType,
   ActivityDetails,
@@ -49,85 +47,68 @@ const isPlayActivity = (activity: any): boolean => {
   return 'activities' in activity && 'type' in activity && PLAY_TYPES.includes(activity.type);
 };
 
-// EXPLORATION: render the activity's real PNG illustration instead of a mono
-// lucide glyph. `timeline-png-icon` lets the CSS strip the colored box padding
-// so the circular illustration fills the icon slot cleanly. The 36px size lives
-// on the img itself (not the slot) so it renders identically in every consumer —
-// timeline, V2 timeline and full log — regardless of the slot's own sizing.
-const pngIcon = (src: string) => (
-  <img src={src} alt="" aria-hidden="true" className="timeline-png-icon block h-9 w-9 object-contain" />
-);
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 
 export const getActivityIcon = (activity: ActivityType) => {
   // Photo log - check first since it has no overlapping fields with other types
   if ('photoLogId' in activity) {
-    return pngIcon('/photo-192.png');
+    return <ActivityIcon type="photo" size="sm" />;
   }
   // Food log (issue #203 / #247) — foodId or foods JSON
   if (isFoodLogActivity(activity)) {
-    return pngIcon('/food-256.png');
+    return <ActivityIcon type="food" size="sm" />;
   }
   // Play activity - check before sleep since both have duration and type
   if (isPlayActivity(activity)) {
-    return pngIcon('/activity-128.png');
+    return <ActivityIcon type="play" size="sm" />;
   }
   if ('doseAmount' in activity && 'medicineId' in activity) {
-    // Medicine or supplement log (no separate supplement art yet)
-    return pngIcon('/med-128.png');
+    const isSupplement = Boolean((activity as any).medicine?.isSupplement);
+    return <ActivityIcon type={isSupplement ? 'supplement' : 'medicine'} size="sm" />;
   }
-  // Check for breast milk adjustment BEFORE pump (both have amount) - no PNG art,
-  // keep the lucide +/- glyph on the purple box
+  // Check for breast milk adjustment BEFORE pump (both have amount)
   if ('reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)) {
     const amt = (activity as any).amount;
     if (amt < 0) {
-      return <Minus className="h-4 w-4 text-black" aria-hidden="true" />;
+      return <Minus className="h-4 w-4 text-text" aria-hidden="true" />;
     }
-    return <Plus className="h-4 w-4 text-black" aria-hidden="true" />;
+    return <Plus className="h-4 w-4 text-text" aria-hidden="true" />;
   }
   // Check for pump activities FIRST (before sleep) since they also have duration and startTime
   if ('leftAmount' in activity || 'rightAmount' in activity) {
-    return pngIcon('/pump-128.png'); // Pump activity
+    return <ActivityIcon type="pump" size="sm" />;
   }
   if ('type' in activity) {
     if ('duration' in activity) {
-      return pngIcon('/crib-128.png'); // Sleep activity
+      return <ActivityIcon type="sleep" size="sm" />;
     }
     if ('amount' in activity) {
       if ((activity as any).type === 'SOLIDS') {
-        return pngIcon('/solids-128.png'); // Solids feed
+        return <ActivityIcon type="food" size="sm" />;
       }
-      return pngIcon('/bottle-128.png'); // Feed activity
+      return <ActivityIcon type="feed" size="sm" />;
     }
     if ('condition' in activity) {
-      return pngIcon('/diaper-128.png'); // Diaper activity
+      return <ActivityIcon type="diaper" size="sm" />;
     }
   }
   if ('content' in activity) {
-    return pngIcon('/note-128.png'); // Note activity
+    return <ActivityIcon type="note" size="sm" />;
   }
   if ('soapUsed' in activity) {
-    return pngIcon('/bath-128.png'); // Bath activity
+    return <ActivityIcon type="bath" size="sm" />;
   }
   if ('vaccineName' in activity) {
-    return pngIcon('/vaccine-128.png');
+    return <ActivityIcon type="vaccine" size="sm" />;
   }
   if ('title' in activity && 'category' in activity) {
-    return pngIcon('/milestone-128.png'); // Milestone activity
+    return <ActivityIcon type="milestone" size="sm" />;
   }
   if ('value' in activity && 'unit' in activity) {
-    // Per-type measurement illustrations, falling back to the generic icon
-    switch (activity.type) {
-      case 'WEIGHT':
-        return pngIcon('/weight-192.png');
-      case 'HEIGHT':
-        return pngIcon('/height-192.png');
-      case 'HEAD_CIRCUMFERENCE':
-        return pngIcon('/hc-measurement-192.png');
-      case 'TEMPERATURE':
-        return pngIcon('/temperature-192.png');
-      default:
-        return pngIcon('/measurement-128.png');
+    if (activity.type === 'TEMPERATURE') {
+      return <ActivityIcon type="temperature" size="sm" />;
     }
+    return <ActivityIcon type="measurement" size="sm" />;
   }
   return null;
 };

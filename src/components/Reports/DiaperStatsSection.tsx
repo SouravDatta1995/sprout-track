@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Icon } from 'lucide-react';
-import { diaper } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { cn } from '@/src/lib/utils';
 import { Card, CardContent } from '@/src/components/ui/card';
 import {
@@ -35,7 +35,7 @@ const DiaperStatsSection: React.FC<DiaperStatsSectionProps> = ({ stats, activiti
     <>
       <AccordionItem value="diaper">
         <AccordionTrigger className={cn(styles.accordionTrigger, "reports-accordion-trigger")}>
-          <Icon iconNode={diaper} aria-hidden="true" className={cn(styles.accordionTriggerIcon, "reports-accordion-trigger-icon reports-icon-diaper-wet")} />
+          <ActivityIcon type="diaper" size="sm" container={false} iconClassName={cn(styles.accordionTriggerIcon, "reports-accordion-trigger-icon reports-icon-diaper-wet")} />
           <span>{t('Diaper Statistics')}</span>
         </AccordionTrigger>
         <AccordionContent className={styles.accordionContent}>

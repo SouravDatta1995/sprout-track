@@ -1,12 +1,12 @@
 import React from 'react';
 
 interface SvgIconProps extends React.SVGProps<SVGSVGElement> {
-  size: number;
+  size?: number;
   strokeWidth?: number;
 }
 
 export function BottleIcon({
-  size,
+  size = 24,
   strokeWidth = 1.75,
   ...props
 }: SvgIconProps): React.ReactElement {
@@ -32,7 +32,7 @@ export function BottleIcon({
 }
 
 export function DiaperIcon({
-  size,
+  size = 24,
   strokeWidth = 1.75,
   ...props
 }: SvgIconProps): React.ReactElement {
@@ -59,7 +59,7 @@ export function DiaperIcon({
 }
 
 export function BreastPumpIcon({
-  size,
+  size = 24,
   strokeWidth = 1.75,
   ...props
 }: SvgIconProps): React.ReactElement {

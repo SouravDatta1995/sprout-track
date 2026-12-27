@@ -55,59 +55,9 @@ html.dark .slug-page-content {
   background-color: var(--st-canvas);
 }
 
-@keyframes formulaRipple {
-  0% {
-    clip-path: polygon(
-      0 0,
-      15% 4%,
-      33% 0,
-      66% 5%,
-      85% 0,
-      100% 3%,
-      100% 100%,
-      0 100%
-    );
-  }
-  50% {
-    clip-path: polygon(
-      0 2%,
-      20% 0,
-      40% 4%,
-      60% 1%,
-      80% 3%,
-      100% 0,
-      100% 100%,
-      0 100%
-    );
-  }
-  100% {
-    clip-path: polygon(
-      0 0,
-      15% 4%,
-      33% 0,
-      66% 5%,
-      85% 0,
-      100% 3%,
-      100% 100%,
-      0 100%
-    );
-  }
-}
-
-@keyframes twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
-}
-
-@keyframes fadeInOut {
-  0% { opacity: 0; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.8); }
 }
 
 @layer utilities {
@@ -204,29 +154,6 @@ html.dark .slug-page-content {
   .sleep-button {
     position: relative;
     overflow: hidden;
-  }
-
-  .star {
-    position: absolute;
-    color: rgba(255, 255, 255, 0.3);
-    z-index: 0;
-  }
-
-  .star.twinkle {
-    animation: twinkle 2s ease-in-out infinite;
-  }
-
-  .poop-emoji {
-    position: absolute;
-    opacity: 0;
-    z-index: 0;
-    animation-fill-mode: both;
-  }
-
-  .poop-emoji.animate {
-    animation: 
-      fadeInOut var(--duration, 4s) ease-in-out var(--delay, 0s) infinite,
-      spin var(--spin-duration, 8s) linear var(--delay, 0s) infinite;
   }
 }
 

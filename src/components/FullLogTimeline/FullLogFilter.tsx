@@ -9,7 +9,6 @@ import {
   Bath,
   ChevronDown,
   Calendar as CalendarIcon,
-  LampWallDown,
   Trophy,
   Ruler,
   PillBottle,
@@ -17,7 +16,7 @@ import {
   Syringe,
   Apple,
 } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { FilterType, FullLogFilterProps } from './full-log-timeline.types';
 import {
   DropdownMenu,
@@ -62,12 +61,12 @@ const FullLogFilter: React.FC<FullLogFilterProps> = ({
   // Define filter types and their icons
   const filterOptions = [
     { type: 'sleep', icon: <Moon className="h-4 w-4" aria-hidden="true" />, labelKey: 'Sleep' },
-    { type: 'feed', icon: <Icon iconNode={bottleBaby} className="h-4 w-4" aria-hidden="true" />, labelKey: 'Feed' },
-    { type: 'diaper', icon: <Icon iconNode={diaper} className="h-4 w-4" aria-hidden="true" />, labelKey: 'Diaper' },
+    { type: 'feed', icon: <ActivityIcon type="feed" size="xs" container={false} />, labelKey: 'Feed' },
+    { type: 'diaper', icon: <ActivityIcon type="diaper" size="xs" container={false} />, labelKey: 'Diaper' },
     { type: 'bath', icon: <Bath className="h-4 w-4" aria-hidden="true" />, labelKey: 'Bath' },
     { type: 'note', icon: <Edit className="h-4 w-4" aria-hidden="true" />, labelKey: 'Note' },
-    { type: 'pump', icon: <LampWallDown className="h-4 w-4" aria-hidden="true" />, labelKey: 'Pump' },
-    ...(enableBreastMilkTracking ? [{ type: 'breast-milk-adjustment' as const, icon: <LampWallDown className="h-4 w-4" aria-hidden="true" />, labelKey: 'Milk Adjust' as const }] : []),
+    { type: 'pump', icon: <ActivityIcon type="pump" size="xs" container={false} />, labelKey: 'Pump' },
+    ...(enableBreastMilkTracking ? [{ type: 'breast-milk-adjustment' as const, icon: <ActivityIcon type="pump" size="xs" container={false} />, labelKey: 'Milk Adjust' as const }] : []),
     { type: 'milestone', icon: <Trophy className="h-4 w-4" aria-hidden="true" />, labelKey: 'Milestone' },
     { type: 'measurement', icon: <Ruler className="h-4 w-4" aria-hidden="true" />, labelKey: 'Measurement' },
     { type: 'medicine', icon: <PillBottle className="h-4 w-4" aria-hidden="true" />, labelKey: 'Medicine' },

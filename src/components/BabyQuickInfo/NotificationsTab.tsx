@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Bath, MapPin, Ruler, Scale, RotateCw, StickyNote } from 'lucide-react';
-import { diaper } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { Icon } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { formatWeightDisplay } from '@/src/utils/weightUnits';
@@ -80,7 +80,7 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
           {lastActivities?.lastPoopDiaper ? (
             <div className={cn(styles.activityItem, "baby-quick-info-activity-item")}>
               <div className={cn(styles.activityIconContainer, "baby-quick-info-activity-icon-container")}>
-                <Icon iconNode={diaper} className="h-4 w-4" aria-hidden="true" />
+                <ActivityIcon type="diaper" size="xs" container={false} />
               </div>
               <div className={cn(styles.activityContent, "baby-quick-info-activity-content")}>
                 <div className={cn(styles.activityTitle, "baby-quick-info-activity-title")}>
