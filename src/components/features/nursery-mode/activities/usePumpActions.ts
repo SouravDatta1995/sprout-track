@@ -1,5 +1,8 @@
 'use client';
 
+import type { ActiveTimerResponse } from '@/app/api/types';
+import type { PumpSide as ServerPumpSide } from '@/src/lib/timers/types';
+import { segmentElapsedSeconds } from '@/src/lib/timers/lifecycle';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocalization } from '@/src/context/localization';
 import { formatPumpNote, PumpNoteLabels } from '@/src/utils/nursery/activityDetail';
@@ -11,12 +14,26 @@ import type { BottleUnit } from '@/src/utils/defaultBottleUnit';
 type PumpSide = 'left' | 'right' | 'both';
 type PumpPhase = 'idle' | 'timing' | 'paused' | 'selecting_action';
 
+export interface PumpServerSync {
+  timer: ActiveTimerResponse | null;
+  now: Date;
+  onStart: (side: ServerPumpSide) => Promise<void>;
+  onPause: (id: string) => Promise<void>;
+  onResume: (id: string) => Promise<void>;
+  onSwitchSide: (id: string, side: ServerPumpSide) => Promise<void>;
+  onStop: (timer: ActiveTimerResponse) => void;
+}
+
 /**
- * Pump activity state machine — transplanted 1:1 from PumpTile.tsx.
- * Local timer; enableBreastMilkTracking===false skips action selection;
- * POST /api/pump-log on submit.
+ * Pump activity state machine — supports server-synced ActiveTimer ('PUMP')
+ * sessions when `serverSync` is provided, with localStorage fallback.
+ * enableBreastMilkTracking===false skips action selection on local fallback;
+ * server-synced Stop opens TimerConfirmSheet to protect milk inventory accuracy.
  */
-export function usePumpActions({ babyId, toUTCString, onLog, onUndoable, enableBreastMilkTracking = true }: ActivityHookArgs): ActivityView {
+export function usePumpActions(
+  { babyId, toUTCString, onLog, onUndoable, enableBreastMilkTracking = true }: ActivityHookArgs,
+  serverSync?: PumpServerSync
+): ActivityView {
   const { t } = useLocalization();
   const [phase, setPhase] = useState<PumpPhase>('idle');
   const [activeSide, setActiveSide] = useState<PumpSide | null>(null);
@@ -259,9 +276,77 @@ export function usePumpActions({ babyId, toUTCString, onLog, onUndoable, enableB
   // (folded in on switch), `elapsed` is whichever side is currently live.
   const totalElapsed = sideDuration.left + sideDuration.right + elapsed;
 
+  if (serverSync?.timer) {
+    const serverTimer = serverSync.timer;
+    const rawSide = (serverTimer.activeSide ?? 'BOTH').toLowerCase();
+    const sSide: PumpSide = rawSide === 'left' || rawSide === 'right' ? rawSide : 'both';
+    const isPaused = serverTimer.isPaused;
+    const liveDelta = segmentElapsedSeconds(
+      serverTimer.currentStartTime ? new Date(serverTimer.currentStartTime) : null,
+      isPaused,
+      serverSync.now
+    );
+
+    let sideTimer: string;
+    if (sSide === 'both') {
+      const bothTotal = serverTimer.duration + liveDelta;
+      sideTimer = `${sideLabels.both}: ${formatMMSS(bothTotal)}`;
+    } else {
+      const other = sSide === 'left' ? 'right' : 'left';
+      const activeBanked = sSide === 'left' ? serverTimer.leftDuration : serverTimer.rightDuration;
+      const otherBanked = other === 'left' ? serverTimer.leftDuration : serverTimer.rightDuration;
+      const shortOtherLabel = other === 'left' ? t('Left') : t('Right');
+      sideTimer = `${sideLabels[sSide]}: ${formatMMSS(activeBanked + liveDelta)}`;
+      if (otherBanked > 0) sideTimer += ` (${shortOtherLabel}: ${formatMMSS(otherBanked)})`;
+    }
+
+    const serverButtons: ActionButton[] = [];
+    if (sSide === 'left' || sSide === 'right') {
+      const nextSide: ServerPumpSide = sSide === 'left' ? 'RIGHT' : 'LEFT';
+      serverButtons.push({
+        key: 'switch',
+        label: t('Switch'),
+        onClick: () => { void serverSync.onSwitchSide(serverTimer.id, nextSide); },
+      });
+    }
+    serverButtons.push(
+      isPaused
+        ? { key: 'resume', label: t('Resume'), onClick: () => { void serverSync.onResume(serverTimer.id); } }
+        : { key: 'pause', label: t('Pause'), onClick: () => { void serverSync.onPause(serverTimer.id); } }
+    );
+    serverButtons.push({
+      key: 'stop',
+      label: t('Stop'),
+      onClick: () => serverSync.onStop(serverTimer),
+      emphasized: true,
+    });
+
+    return {
+      id: 'pump',
+      icon: 'pump',
+      label: t('Pump'),
+      statusText: isPaused ? `${t('Paused')} · ${sideTimer}` : sideTimer,
+      active: true,
+      question: false,
+      amountPrompt: null,
+      buttons: serverButtons,
+    };
+  }
+
   let statusText: string | null = null;
   let buttons: ActionButton[] = [];
   let amountPrompt: AmountPrompt | null = null;
+
+  const startWithSyncFallback = (side: PumpSide) => {
+    if (!serverSync) {
+      handleStart(side);
+      return;
+    }
+    const serverSide: ServerPumpSide = side === 'left' ? 'LEFT' : side === 'right' ? 'RIGHT' : 'BOTH';
+    serverSync.onStart(serverSide).catch(() => {
+      handleStart(side);
+    });
+  };
 
   if (phase === 'selecting_action') {
     statusText = `${formatMMSS(totalElapsed)} — ${t('Select Action')}`;
@@ -314,9 +399,9 @@ export function usePumpActions({ babyId, toUTCString, onLog, onUndoable, enableB
     buttons.push({ key: 'stop', label: t('Stop'), onClick: handleStop, emphasized: true, keepOpen: enableBreastMilkTracking !== false });
   } else {
     buttons = [
-      { key: 'startLeft', label: t('Start Left'), onClick: () => handleStart('left') },
-      { key: 'startRight', label: t('Start Right'), onClick: () => handleStart('right') },
-      { key: 'startBoth', label: t('Start Both'), onClick: () => handleStart('both') },
+      { key: 'startLeft', label: t('Start Left'), onClick: () => startWithSyncFallback('left') },
+      { key: 'startRight', label: t('Start Right'), onClick: () => startWithSyncFallback('right') },
+      { key: 'startBoth', label: t('Start Both'), onClick: () => startWithSyncFallback('both') },
     ];
   }
 

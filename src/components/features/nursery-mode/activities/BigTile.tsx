@@ -42,7 +42,7 @@ export function BigTile({ view, log, iconColor, iconShape }: BigTileProps): Reac
   // Breastfeeding/pumping are long-running sessions — surface their controls directly
   // on the tile face so switching sides, pausing, or stopping doesn't take two taps
   // (open the modal, then tap the button).
-  const showQuickActions = (view.id === 'feed' || view.id === 'pump') && active;
+  const showQuickActions = (view.id === 'feed' || view.id === 'pump' || view.id === 'play' || view.id === 'bath') && active;
 
   // A lone "advance to the next decision" button (e.g. sleep's "Start Sleep") needs
   // no confirmation tap of its own — fire it immediately so the modal opens straight

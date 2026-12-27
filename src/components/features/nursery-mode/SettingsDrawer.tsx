@@ -11,6 +11,7 @@ import {
   NurserySettings,
   NurseryScene,
   NurseryLayout,
+  NurseryLightingPreset,
   PALETTES,
   BASE_CHIPS,
   PATTERN_PALETTES,
@@ -44,6 +45,21 @@ export interface SettingsDrawerProps {
   showFullscreen: boolean;
 }
 
+type DrawerTab = 'look' | 'timers' | 'scene' | 'display';
+
+const DRAWER_TABS: [DrawerTab, string][] = [
+  ['look', 'Look'],
+  ['timers', 'Timers'],
+  ['scene', 'Scene Art'],
+  ['display', 'Display'],
+];
+
+const LIGHTING_PRESETS: [NurseryLightingPreset, string][] = [
+  ['sage', 'Sage Night'],
+  ['redShift', 'Red-Shift'],
+  ['custom', 'Custom Scene'],
+];
+
 const AMBIENT_PATTERNS: [string, string][] = [
   ['aurora', 'Aurora'],
   ['waves', 'Waves'],
@@ -63,10 +79,13 @@ const ACT_ROWS: { id: keyof NurserySettings['acts']; icon: IconName; label: stri
   { id: 'diaper', icon: 'diaper', label: 'Diaper' },
   { id: 'sleep', icon: 'moon', label: 'Sleep' },
   { id: 'food', icon: 'food', label: 'Food' },
+  { id: 'play', icon: 'play', label: 'Play / Tummy Time' },
+  { id: 'bath', icon: 'bath', label: 'Bath' },
 ];
 
 const TIMER_ROWS: { id: keyof NurserySettings['timers']; icon: IconName; label: string }[] = [
   { id: 'wake', icon: 'sun', label: 'Awake Time' },
+  { id: 'wakeWindow', icon: 'moon', label: 'Wake Window' },
   { id: 'feed', icon: 'bottle', label: 'Time since last feed' },
   { id: 'diaper', icon: 'diaper', label: 'Time since last diaper' },
   { id: 'meds', icon: 'pill', label: 'Medications' },
@@ -144,6 +163,7 @@ export function SettingsDrawer({
   const objectsTouchedRef = useRef(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<DrawerTab>('look');
   const [sleepLocationOptions, setSleepLocationOptions] = useState<string[]>([...DEFAULT_SLEEP_LOCATIONS]);
 
   // Family's sleep locations (defaults + custom, minus hidden) — same source SleepForm uses.
@@ -203,10 +223,24 @@ export function SettingsDrawer({
           <h2>{t('Settings')}</h2>
           <button type="button" className="close" onClick={onClose}>{t('Close')}</button>
         </div>
+        <div className="nursery-tabs" role="tablist" aria-label={t('Settings')}>
+          {DRAWER_TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              className={activeTab === id ? 'on' : ''}
+              onClick={() => setActiveTab(id)}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
         <div className="nursery-dw-b">
 
           {/* Wake lock / fullscreen */}
-          {(showWakeLock || showFullscreen) && (
+          {activeTab === 'display' && (showWakeLock || showFullscreen) && (
             <div className="nursery-sect">
               {showWakeLock && (
                 <button
@@ -235,43 +269,72 @@ export function SettingsDrawer({
             </div>
           )}
 
-          {/* Layout */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Layout')}</div>
-            <div className="nursery-seg">
-              {(['cards', 'tiles'] as NurseryLayout[]).map(v => (
-                <button key={v} type="button" className={settings.layout === v ? 'on' : ''} onClick={() => updateSettings({ layout: v })}>
-                  {t(v === 'cards' ? 'Cards' : 'Big Tiles')}
-                </button>
-              ))}
+          {/* Lighting preset */}
+          {activeTab === 'look' && (
+            <div className="nursery-sect">
+              <div className="nursery-slabel">{t('Lighting preset')}</div>
+              <div className="nursery-seg">
+                {LIGHTING_PRESETS.map(([preset, label]) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={settings.lightingPreset === preset ? 'on' : ''}
+                    onClick={() => {
+                      if (preset === 'sage') {
+                        updateSettings({ lightingPreset: 'sage', hue: 174, dim: 28, sat: 24, trans: 64 });
+                      } else {
+                        updateSettings({ lightingPreset: preset });
+                      }
+                    }}
+                  >
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Layout */}
+          {activeTab === 'look' && (
+            <div className="nursery-sect">
+              <div className="nursery-slabel">{t('Layout')}</div>
+              <div className="nursery-seg">
+                {(['cards', 'tiles'] as NurseryLayout[]).map(v => (
+                  <button key={v} type="button" className={settings.layout === v ? 'on' : ''} onClick={() => updateSettings({ layout: v })}>
+                    {t(v === 'cards' ? 'Cards' : 'Big Tiles')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Scene */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Scene')}</div>
-            <div className="nursery-scenes">
-              {SCENES.map(([m, labelKey]) => (
-                <button key={m} type="button" className={'nursery-scene' + (settings.scene === m ? ' on' : '')} onClick={() => updateSettings({ scene: m })}>
-                  {m === 'tapestry' ? (
-                    isRug(tapestry.backdrop) ? (
-                      <RugPreviewDiv file={rugFileForBackdrop(tapestry.backdrop)} base={tapestry.base} colors={tapestry.colors} className="prev" />
+          {activeTab === 'scene' && (
+            <div className="nursery-sect">
+              <div className="nursery-slabel">{t('Scene')}</div>
+              <div className="nursery-scenes">
+                {SCENES.map(([m, labelKey]) => (
+                  <button key={m} type="button" className={'nursery-scene' + (settings.scene === m ? ' on' : '')} onClick={() => updateSettings({ scene: m })}>
+                    {m === 'tapestry' ? (
+                      isRug(tapestry.backdrop) ? (
+                        <RugPreviewDiv file={rugFileForBackdrop(tapestry.backdrop)} base={tapestry.base} colors={tapestry.colors} className="prev" />
+                      ) : (
+                        <div className="prev" style={backdropStyle(tapestry.backdrop, tapestry.base)} />
+                      )
                     ) : (
-                      <div className="prev" style={backdropStyle(tapestry.backdrop, tapestry.base)} />
-                    )
-                  ) : (
-                    <div className="prev" style={scenePreviewStyle(m, settings.hue)}>
-                      {m === 'photo' && <Icon n="image" s={22} />}
-                    </div>
-                  )}
-                  <div className="nm">{t(labelKey)}</div>
-                </button>
-              ))}
+                      <div className="prev" style={scenePreviewStyle(m, settings.hue)}>
+                        {m === 'photo' && <Icon n="image" s={22} />}
+                      </div>
+                    )}
+                    <div className="nm">{t(labelKey)}</div>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Ambient background */}
-          {settings.scene === 'ambient' && (
+          {activeTab === 'scene' && settings.scene === 'ambient' && (
             <div className="nursery-sect">
               <div className="nursery-slabel">{t('Background')}</div>
               <div className="nursery-patts">
@@ -397,7 +460,7 @@ export function SettingsDrawer({
           )}
 
           {/* Tapestry */}
-          {settings.scene === 'tapestry' && (
+          {activeTab === 'scene' && settings.scene === 'tapestry' && (
             <div className="nursery-sect">
               <div className="nursery-slabel">{t('Backdrop')}</div>
               <div className="nursery-patts">
@@ -535,7 +598,7 @@ export function SettingsDrawer({
           )}
 
           {/* Starlit */}
-          {settings.scene === 'starlit' && (
+          {activeTab === 'scene' && settings.scene === 'starlit' && (
             <div className="nursery-sect">
               <div className="nursery-slabel">{t('Starfield')}</div>
               <div className="nursery-trow">
@@ -563,7 +626,7 @@ export function SettingsDrawer({
           )}
 
           {/* Photo */}
-          {settings.scene === 'photo' && (
+          {activeTab === 'scene' && settings.scene === 'photo' && (
             <div className="nursery-sect">
               <div className="nursery-slabel">{t('Photo')}</div>
               {photosEnabled ? (
@@ -602,131 +665,139 @@ export function SettingsDrawer({
             </div>
           )}
 
-          {/* Background hue / dim / saturation */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Background hue')}</div>
-            <input
-              className="nursery-srange nursery-hue-track" type="range" min={0} max={360} value={settings.hue}
-              aria-label={t('Background hue')}
-              onChange={e => updateSettings({ hue: Number(e.target.value) })}
-            />
-            <div className="nursery-sval">{settings.hue}°</div>
-          </div>
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Dim')}</div>
-            <input
-              className="nursery-srange" style={{ background: `linear-gradient(90deg,#0b0d16,oklch(0.7 0.12 ${settings.hue}))` }}
-              type="range" min={0} max={100} value={settings.dim}
-              aria-label={t('Dim')}
-              onChange={e => updateSettings({ dim: Number(e.target.value) })}
-            />
-            <div className="nursery-sval">{settings.dim}%</div>
-          </div>
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Saturation')}</div>
-            <input
-              className="nursery-srange" style={{ background: `linear-gradient(90deg,#6b7280,oklch(0.6 0.2 ${settings.hue}))` }}
-              type="range" min={0} max={100} value={settings.sat}
-              aria-label={t('Saturation')}
-              onChange={e => updateSettings({ sat: Number(e.target.value) })}
-            />
-            <div className="nursery-sval">{settings.sat}%</div>
-          </div>
-
-          {/* Button transparency */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Button transparency')}</div>
-            <input
-              className="nursery-srange" style={{ background: `linear-gradient(90deg, oklch(0.7 0.1 ${settings.hue}), rgba(255,255,255,.12))` }}
-              type="range" min={0} max={100} value={settings.trans}
-              aria-label={t('Button transparency')}
-              onChange={e => updateSettings({ trans: Number(e.target.value) })}
-            />
-            <div className="nursery-sval">{settings.trans}%</div>
-          </div>
+          {/* Background hue / dim / saturation / transparency */}
+          {activeTab === 'look' && (
+            <>
+              <div className="nursery-sect">
+                <div className="nursery-slabel">{t('Background hue')}</div>
+                <input
+                  className="nursery-srange nursery-hue-track" type="range" min={0} max={360} value={settings.hue}
+                  aria-label={t('Background hue')}
+                  onChange={e => updateSettings({ hue: Number(e.target.value) })}
+                />
+                <div className="nursery-sval">{settings.hue}°</div>
+              </div>
+              <div className="nursery-sect">
+                <div className="nursery-slabel">{t('Dim')}</div>
+                <input
+                  className="nursery-srange" style={{ background: `linear-gradient(90deg,#0b0d16,oklch(0.7 0.12 ${settings.hue}))` }}
+                  type="range" min={0} max={100} value={settings.dim}
+                  aria-label={t('Dim')}
+                  onChange={e => updateSettings({ dim: Number(e.target.value) })}
+                />
+                <div className="nursery-sval">{settings.dim}%</div>
+              </div>
+              <div className="nursery-sect">
+                <div className="nursery-slabel">{t('Saturation')}</div>
+                <input
+                  className="nursery-srange" style={{ background: `linear-gradient(90deg,#6b7280,oklch(0.6 0.2 ${settings.hue}))` }}
+                  type="range" min={0} max={100} value={settings.sat}
+                  aria-label={t('Saturation')}
+                  onChange={e => updateSettings({ sat: Number(e.target.value) })}
+                />
+                <div className="nursery-sval">{settings.sat}%</div>
+              </div>
+              <div className="nursery-sect">
+                <div className="nursery-slabel">{t('Button transparency')}</div>
+                <input
+                  className="nursery-srange" style={{ background: `linear-gradient(90deg, oklch(0.7 0.1 ${settings.hue}), rgba(255,255,255,.12))` }}
+                  type="range" min={0} max={100} value={settings.trans}
+                  aria-label={t('Button transparency')}
+                  onChange={e => updateSettings({ trans: Number(e.target.value) })}
+                />
+                <div className="nursery-sval">{settings.trans}%</div>
+              </div>
+            </>
+          )}
 
           {/* Icon shape / color */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Icon shape')}</div>
-            <div className="nursery-seg">
-              {(['circle', 'square'] as const).map(v => (
-                <button key={v} type="button" className={settings.iconShape === v ? 'on' : ''} onClick={() => updateSettings({ iconShape: v })}>
-                  {t(v === 'circle' ? 'Circle' : 'Square')}
-                </button>
-              ))}
-            </div>
-            <div className="nursery-slabel" style={{ marginTop: 16 }}>{t('Icon color')}</div>
-            <div className="nursery-swatches">
-              {ICON_SWATCHES.map((c, i) => (
-                c === null ? (
-                  <button key="auto" type="button" className={'nursery-sw auto' + (settings.iconColor === null ? ' on' : '')} onClick={() => updateSettings({ iconColor: null })}>
-                    {t('AUTO')}
-                  </button>
-                ) : (
-                  <button
-                    key={i} type="button" className={'nursery-sw' + (settings.iconColor === c ? ' on' : '')}
-                    style={{ background: c }} onClick={() => updateSettings({ iconColor: c })}
-                  />
-                )
-              ))}
-            </div>
-          </div>
-
-          {/* Activity tiles */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Activity tiles')}</div>
-            {ACT_ROWS.map(a => (
-              <div key={a.id} className="nursery-trow">
-                <span className="tn"><Icon n={a.icon} s={20} />{t(a.label)}</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className={'nursery-tstate' + (settings.acts[a.id] ? ' on' : '')}>{settings.acts[a.id] ? t('ON') : t('OFF')}</span>
-                  <button
-                    type="button" className={'nursery-sw-toggle' + (settings.acts[a.id] ? ' on' : '')}
-                    onClick={() => updateSettings({ acts: { ...settings.acts, [a.id]: !settings.acts[a.id] } })}
-                  />
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Timer blocks */}
-          <div className="nursery-sect">
-            <div className="nursery-slabel">{t('Timers')}</div>
-            {TIMER_ROWS.map(r => (
-              <div key={r.id} className="nursery-trow">
-                <span className="tn"><Icon n={r.icon} s={20} />{t(r.label)}</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className={'nursery-tstate' + (settings.timers[r.id] ? ' on' : '')} aria-hidden="true">{settings.timers[r.id] ? t('ON') : t('OFF')}</span>
-                  <button
-                    type="button" role="switch" aria-checked={settings.timers[r.id]} aria-label={t(r.label)}
-                    className={'nursery-sw-toggle' + (settings.timers[r.id] ? ' on' : '')}
-                    onClick={() => updateSettings({ timers: { ...settings.timers, [r.id]: !settings.timers[r.id] } })}
-                  />
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Sleep locations */}
-          {settings.acts.sleep && (
+          {activeTab === 'display' && (
             <div className="nursery-sect">
-              <div className="nursery-slabel">{t('Sleep Locations')}</div>
-              {sleepLocationOptions.map(name => {
-                const on = settings.sleep.locations.includes(name);
-                return (
-                  <div key={name} className="nursery-trow">
-                    <span className="tn">{localizeSleepLocation(name, t)}</span>
+              <div className="nursery-slabel">{t('Icon shape')}</div>
+              <div className="nursery-seg">
+                {(['circle', 'square'] as const).map(v => (
+                  <button key={v} type="button" className={settings.iconShape === v ? 'on' : ''} onClick={() => updateSettings({ iconShape: v })}>
+                    {t(v === 'circle' ? 'Circle' : 'Square')}
+                  </button>
+                ))}
+              </div>
+              <div className="nursery-slabel" style={{ marginTop: 16 }}>{t('Icon color')}</div>
+              <div className="nursery-swatches">
+                {ICON_SWATCHES.map((c, i) => (
+                  c === null ? (
+                    <button key="auto" type="button" className={'nursery-sw auto' + (settings.iconColor === null ? ' on' : '')} onClick={() => updateSettings({ iconColor: null })}>
+                      {t('AUTO')}
+                    </button>
+                  ) : (
+                    <button
+                      key={i} type="button" className={'nursery-sw' + (settings.iconColor === c ? ' on' : '')}
+                      style={{ background: c }} onClick={() => updateSettings({ iconColor: c })}
+                    />
+                  )
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Activity tiles & Timer blocks */}
+          {activeTab === 'timers' && (
+            <>
+              <div className="nursery-sect">
+                <div className="nursery-slabel">{t('Activity tiles')}</div>
+                {ACT_ROWS.map(a => (
+                  <div key={a.id} className="nursery-trow">
+                    <span className="tn"><Icon n={a.icon} s={20} />{t(a.label)}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span className={'nursery-tstate' + (on ? ' on' : '')}>{on ? t('ON') : t('OFF')}</span>
+                      <span className={'nursery-tstate' + (settings.acts[a.id] ? ' on' : '')} aria-hidden="true">{settings.acts[a.id] ? t('ON') : t('OFF')}</span>
                       <button
-                        type="button" className={'nursery-sw-toggle' + (on ? ' on' : '')}
-                        onClick={() => toggleSleepLocation(name)}
+                        type="button" role="switch" aria-checked={settings.acts[a.id]} aria-label={t(a.label)}
+                        className={'nursery-sw-toggle' + (settings.acts[a.id] ? ' on' : '')}
+                        onClick={() => updateSettings({ acts: { ...settings.acts, [a.id]: !settings.acts[a.id] } })}
                       />
                     </span>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+
+              <div className="nursery-sect">
+                <div className="nursery-slabel">{t('Timers')}</div>
+                {TIMER_ROWS.map(r => (
+                  <div key={r.id} className="nursery-trow">
+                    <span className="tn"><Icon n={r.icon} s={20} />{t(r.label)}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <span className={'nursery-tstate' + (settings.timers[r.id] ? ' on' : '')} aria-hidden="true">{settings.timers[r.id] ? t('ON') : t('OFF')}</span>
+                      <button
+                        type="button" role="switch" aria-checked={settings.timers[r.id]} aria-label={t(r.label)}
+                        className={'nursery-sw-toggle' + (settings.timers[r.id] ? ' on' : '')}
+                        onClick={() => updateSettings({ timers: { ...settings.timers, [r.id]: !settings.timers[r.id] } })}
+                      />
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {settings.acts.sleep && (
+                <div className="nursery-sect">
+                  <div className="nursery-slabel">{t('Sleep Locations')}</div>
+                  {sleepLocationOptions.map(name => {
+                    const on = settings.sleep.locations.includes(name);
+                    return (
+                      <div key={name} className="nursery-trow">
+                        <span className="tn">{localizeSleepLocation(name, t)}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          <span className={'nursery-tstate' + (on ? ' on' : '')} aria-hidden="true">{on ? t('ON') : t('OFF')}</span>
+                          <button
+                            type="button" role="switch" aria-checked={on} aria-label={localizeSleepLocation(name, t)}
+                            className={'nursery-sw-toggle' + (on ? ' on' : '')}
+                            onClick={() => toggleSleepLocation(name)}
+                          />
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
 
         </div>

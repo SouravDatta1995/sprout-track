@@ -17,7 +17,7 @@ describe('normalizeNurserySettings', () => {
     expect(out.hue).toBe(230);
     expect(out.dim).toBe(15);
     expect(out.sat).toBe(25);
-    expect(out.acts).toEqual({ feed: true, pump: false, diaper: false, sleep: true, food: false });
+    expect(out.acts).toEqual({ feed: true, pump: false, diaper: false, sleep: true, food: false, play: false, bath: false });
     expect(out.scene).toBe('ambient');
   });
   it('defaults acts.food to false when missing from stored settings', () => {
@@ -58,18 +58,18 @@ describe('normalizeNurserySettings', () => {
     expect(normalizeNurserySettings({ ...NURSERY_DEFAULTS, sleep: {} }).sleep.locations).toEqual(['Crib', 'Contact']);
   });
   it('defaults all timer blocks on when missing from stored settings', () => {
-    expect(normalizeNurserySettings({ v: 1 }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true });
-    expect(normalizeNurserySettings({ hue: 230, brightness: 15, visibleTiles: ['feed'] }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true });
+    expect(normalizeNurserySettings({ v: 1 }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true, wakeWindow: true });
+    expect(normalizeNurserySettings({ hue: 230, brightness: 15, visibleTiles: ['feed'] }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true, wakeWindow: true });
   });
   it('defaults the diaper timer on for settings saved before it existed', () => {
-    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: false } }).timers).toEqual({ wake: false, feed: false, diaper: true, meds: true });
+    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: false } }).timers).toEqual({ wake: false, feed: false, diaper: true, meds: true, wakeWindow: true });
   });
   it('defaults timers.meds to true for legacy settings missing meds key', () => {
-    expect(normalizeNurserySettings({ v: 1, timers: { wake: true, feed: false, diaper: true } }).timers).toEqual({ wake: true, feed: false, diaper: true, meds: true });
-    expect(normalizeNurserySettings({ timers: { wake: true, feed: false, diaper: true } }).timers).toEqual({ wake: true, feed: false, diaper: true, meds: true });
+    expect(normalizeNurserySettings({ v: 1, timers: { wake: true, feed: false, diaper: true } }).timers).toEqual({ wake: true, feed: false, diaper: true, meds: true, wakeWindow: true });
+    expect(normalizeNurserySettings({ timers: { wake: true, feed: false, diaper: true } }).timers).toEqual({ wake: true, feed: false, diaper: true, meds: true, wakeWindow: true });
   });
   it('preserves timer block toggles', () => {
-    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: true, diaper: false, meds: false } }).timers).toEqual({ wake: false, feed: true, diaper: false, meds: false });
-    expect(normalizeNurserySettings({ v: 1, timers: 'off' }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true });
+    expect(normalizeNurserySettings({ v: 1, timers: { wake: false, feed: true, diaper: false, meds: false, wakeWindow: false } }).timers).toEqual({ wake: false, feed: true, diaper: false, meds: false, wakeWindow: false });
+    expect(normalizeNurserySettings({ v: 1, timers: 'off' }).timers).toEqual({ wake: true, feed: true, diaper: true, meds: true, wakeWindow: true });
   });
 });

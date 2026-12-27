@@ -2,15 +2,17 @@ import { SPRITE_SETS, RUGS } from '@/src/components/features/nursery-mode/sprite
 
 export type NurseryScene = 'ambient' | 'starlit' | 'tapestry' | 'photo';
 export type NurseryLayout = 'cards' | 'tiles';
+export type NurseryLightingPreset = 'sage' | 'redShift' | 'custom';
 
 export interface NurserySettings {
   v: 1;
+  lightingPreset: NurseryLightingPreset;
   scene: NurseryScene; layout: NurseryLayout;
   hue: number; dim: number; sat: number; trans: number;
   iconShape: 'circle' | 'square'; iconColor: string | null;
-  acts: { feed: boolean; pump: boolean; diaper: boolean; sleep: boolean; food: boolean };
+  acts: { feed: boolean; pump: boolean; diaper: boolean; sleep: boolean; food: boolean; play: boolean; bath: boolean };
   /** Glanceable timer blocks above the activity area (issue #219). */
-  timers: { wake: boolean; feed: boolean; diaper: boolean; meds: boolean };
+  timers: { wake: boolean; feed: boolean; diaper: boolean; meds: boolean; wakeWindow: boolean };
   ambient: {
     pattern: string; auroraRange: number; waveMotion: number; rock: number;
     bubbles: { count: number; min: number; max: number };
@@ -106,16 +108,17 @@ export const CSS_BACKDROPS: { id: string; label: string }[] = [
 
 export const NURSERY_DEFAULTS: NurserySettings = {
   v: 1,
+  lightingPreset: 'sage',
   scene: 'ambient',
   layout: 'cards',
-  hue: 248,
-  dim: 46,
-  sat: 38,
-  trans: 58,
+  hue: 174,
+  dim: 28,
+  sat: 24,
+  trans: 64,
   iconShape: 'square',
   iconColor: null,
-  acts: { feed: true, pump: true, diaper: true, sleep: true, food: false },
-  timers: { wake: true, feed: true, diaper: true, meds: true },
+  acts: { feed: true, pump: true, diaper: true, sleep: true, food: false, play: false, bath: false },
+  timers: { wake: true, feed: true, diaper: true, meds: true, wakeWindow: true },
   ambient: {
     pattern: 'aurora',
     auroraRange: 50,
@@ -256,6 +259,8 @@ function migrateLegacy(raw: Record<string, unknown>): NurserySettings {
     diaper: includesTile('diaper'),
     sleep: includesTile('sleep'),
     food: false, // the food tile postdates legacy settings
+    play: false,
+    bath: false,
   };
   return base;
 }
@@ -288,8 +293,18 @@ export function normalizeNurserySettings(raw: unknown): NurserySettings {
   const bubbleMax = clamp(rawBubbles.max, 10, 160, NURSERY_DEFAULTS.ambient.bubbles.max);
   const bubbleCount = clamp(rawBubbles.count, 4, 80, NURSERY_DEFAULTS.ambient.bubbles.count);
 
+  const hasCustomLegacyScene =
+    raw.lightingPreset === undefined &&
+    (raw.scene !== undefined || raw.hue !== undefined);
+  const lightingPreset = oneOf<NurseryLightingPreset>(
+    raw.lightingPreset,
+    ['sage', 'redShift', 'custom'],
+    hasCustomLegacyScene ? 'custom' : NURSERY_DEFAULTS.lightingPreset
+  );
+
   return {
     v: 1,
+    lightingPreset,
     scene: scene,
     layout: layout,
     hue: clamp(raw.hue, 0, 360, NURSERY_DEFAULTS.hue),
@@ -304,12 +319,15 @@ export function normalizeNurserySettings(raw: unknown): NurserySettings {
       diaper: boolOrDefault(rawActs.diaper, NURSERY_DEFAULTS.acts.diaper),
       sleep: boolOrDefault(rawActs.sleep, NURSERY_DEFAULTS.acts.sleep),
       food: boolOrDefault(rawActs.food, NURSERY_DEFAULTS.acts.food),
+      play: boolOrDefault(rawActs.play, NURSERY_DEFAULTS.acts.play),
+      bath: boolOrDefault(rawActs.bath, NURSERY_DEFAULTS.acts.bath),
     },
     timers: {
       wake: boolOrDefault(rawTimers.wake, NURSERY_DEFAULTS.timers.wake),
       feed: boolOrDefault(rawTimers.feed, NURSERY_DEFAULTS.timers.feed),
       diaper: boolOrDefault(rawTimers.diaper, NURSERY_DEFAULTS.timers.diaper),
       meds: boolOrDefault(rawTimers.meds, NURSERY_DEFAULTS.timers.meds),
+      wakeWindow: boolOrDefault(rawTimers.wakeWindow, NURSERY_DEFAULTS.timers.wakeWindow),
     },
     ambient: {
       pattern: normalizeAmbientPattern(rawAmbient.pattern),
