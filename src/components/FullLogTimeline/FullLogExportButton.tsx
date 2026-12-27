@@ -3,20 +3,20 @@ import { Button } from '@/src/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useLocalization } from '@/src/context/localization';
 import { useTimezone } from '@/app/context/timezone';
-import { FilterType } from './full-log-timeline.types';
+import { FullLogFilterKey } from './full-log-timeline.types';
 
 interface FullLogExportButtonProps {
   babyId: string;
   startDate: Date;
   endDate: Date;
-  activeFilter: FilterType;
+  activeFilters: FullLogFilterKey[];
 }
 
 const FullLogExportButton: React.FC<FullLogExportButtonProps> = ({
   babyId,
   startDate,
   endDate,
-  activeFilter,
+  activeFilters,
 }) => {
   const { t, language } = useLocalization();
   const { userTimezone } = useTimezone();
@@ -56,8 +56,8 @@ const FullLogExportButton: React.FC<FullLogExportButtonProps> = ({
         language: language || 'en',
       });
 
-      if (activeFilter) {
-        params.set('filter', activeFilter);
+      if (activeFilters.length > 0) {
+        params.set('filter', activeFilters.join(','));
       }
 
       const authToken = localStorage.getItem('authToken');

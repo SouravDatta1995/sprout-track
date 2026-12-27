@@ -5,6 +5,7 @@ import { withAuthContext, AuthResult } from '../../utils/auth';
 import { toUTC, formatForResponse } from '../../utils/timezone';
 import { objectArrayToCsv } from '../../utils/csv-export';
 import { legacyOzToLb } from '@/src/utils/weightUnits';
+import { parseFilterParam } from '@/src/components/Timeline/filterUtils';
 import * as ExcelJS from 'exceljs';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -386,8 +387,10 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
     const startDateUTC = startDate ? toUTC(startDate) : undefined;
     const endDateUTC = endDate ? toUTC(endDate) : undefined;
 
-    // Determine which types to fetch based on filter
-    const shouldFetch = (type: string) => !filter || filter === type;
+    // Determine which types to fetch based on filter (supports comma-separated multi-select)
+    const requestedFilters = parseFilterParam(filter);
+    const requestedSet = new Set(requestedFilters.map((f) => (f === 'poop' ? 'diaper' : f)));
+    const shouldFetch = (type: string) => requestedSet.size === 0 || requestedSet.has(type);
     const emptyPromise = Promise.resolve([]);
 
     const [sleepLogs, feedLogs, diaperLogs, noteLogs, bathLogs, pumpLogs, playLogs, milestoneLogs, measurementLogs, medicineLogs, breastMilkAdjustments, vaccineLogs, foodLogs] = await Promise.all([

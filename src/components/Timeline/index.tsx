@@ -13,7 +13,8 @@ import GiveMedicineForm from '@/src/components/forms/GiveMedicineForm';
 import ActivityForm from '@/src/components/forms/ActivityForm';
 import VaccineForm from '@/src/components/forms/VaccineForm';
 import DailyStats from '@/src/components/DailyStats';
-import { ActivityType, FilterType, LegacyTimelineProps } from './types';
+import { ActivityType, TimelineFilterKey, LegacyTimelineProps } from './types';
+import { isBreastMilkAdjustmentActivity, matchesAnyFilter } from './filterUtils';
 import TimelineFilter from './TimelineFilter';
 import TimelineActivityList from './TimelineActivityList';
 import TimelineActivityDetails from './TimelineActivityDetails';
@@ -25,7 +26,7 @@ const Timeline = ({ activities, onActivityDeleted }: LegacyTimelineProps) => {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [defaultBottleUnit, setDefaultBottleUnit] = useState(() => readCachedDefaultBottleUnit());
   const [selectedActivity, setSelectedActivity] = useState<ActivityType | null>(null);
-  const [activeFilter, setActiveFilter] = useState<FilterType>(null);
+  const [activeFilters, setActiveFilters] = useState<TimelineFilterKey[]>([]);
   const [editModalType, setEditModalType] = useState<'sleep' | 'feed' | 'diaper' | 'medicine' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'play' | 'vaccine' | 'food' | 'photo' | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
@@ -232,39 +233,12 @@ const Timeline = ({ activities, onActivityDeleted }: LegacyTimelineProps) => {
   const sortedActivities = useMemo(() => {
     // Filter out breast-milk-adjustment activities when tracking is disabled
     const baseActivities = !breastMilkTrackingEnabled
-      ? dateFilteredActivities.filter(activity => !('reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)))
+      ? dateFilteredActivities.filter((activity) => !isBreastMilkAdjustmentActivity(activity))
       : dateFilteredActivities;
 
-    const filtered = !activeFilter || activeFilter === null
-      ? baseActivities
-      : baseActivities.filter(activity => {
-          switch (activeFilter) {
-            case 'sleep':
-              return 'duration' in activity;
-            case 'feed':
-              return 'amount' in activity && !('foodId' in activity);
-            case 'diaper':
-              return 'condition' in activity;
-            case 'medicine':
-              return 'doseAmount' in activity && 'medicineId' in activity;
-            case 'note':
-              return 'content' in activity;
-            case 'bath':
-              return 'soapUsed' in activity;
-            case 'pump':
-              return 'leftAmount' in activity || 'rightAmount' in activity;
-            case 'breast-milk-adjustment':
-              return 'reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity);
-            case 'milestone':
-              return 'title' in activity && 'category' in activity;
-            case 'measurement':
-              return 'value' in activity && 'unit' in activity;
-            case 'vaccine':
-              return 'vaccineName' in activity;
-            default:
-              return true;
-          }
-        });
+    const filtered = baseActivities.filter((activity) =>
+      matchesAnyFilter(activity, activeFilters, { diaperMode: 'all' })
+    );
 
     const sorted = [...filtered].sort((a, b) => {
       const timeA = new Date(getActivityTime(a));
@@ -273,7 +247,7 @@ const Timeline = ({ activities, onActivityDeleted }: LegacyTimelineProps) => {
     });
 
     return sorted;
-  }, [dateFilteredActivities, activeFilter, breastMilkTrackingEnabled]);
+  }, [dateFilteredActivities, activeFilters, breastMilkTrackingEnabled]);
 
   const handleDelete = async (activity: ActivityType) => {
     // Note: confirm dialog is browser-native and cannot be localized easily
@@ -310,10 +284,10 @@ const Timeline = ({ activities, onActivityDeleted }: LegacyTimelineProps) => {
       <CardHeader className="bg-gradient-to-r from-teal-600 to-teal-700 p-0">
         <TimelineFilter
           selectedDate={selectedDate}
-          activeFilter={activeFilter}
+          activeFilters={activeFilters}
           onDateChange={handleDateChange}
           onDateSelection={handleDateSelection}
-          onFilterChange={setActiveFilter}
+          onFiltersChange={setActiveFilters}
           enableBreastMilkTracking={breastMilkTrackingEnabled}
         />
       </CardHeader>

@@ -14,6 +14,7 @@ import { useLocalization } from '@/src/context/localization';
  */
 const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
   activities,
+  totalCount,
   settings,
   isLoading,
   itemsPerPage,
@@ -24,6 +25,9 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
   onItemsPerPageChange,
 }) => {
   const { t } = useLocalization();
+  const effectiveTotal = totalCount ?? activities.length;
+  const startItem = effectiveTotal === 0 ? 0 : itemsPerPage === 0 ? 1 : (currentPage - 1) * itemsPerPage + 1;
+  const endItem = itemsPerPage === 0 ? effectiveTotal : Math.min(startItem + activities.length - 1, effectiveTotal);
   
   return (
     <>
@@ -98,20 +102,27 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
       </div>
 
       {/* Pagination Controls */}
-      {activities.length > 0 && (
-        <div className={cn(styles.paginationContainer, "full-log-timeline-pagination-container")}>
-          <select
-            className={cn(styles.paginationSelect, "full-log-timeline-pagination-select")}
-            value={itemsPerPage}
-            onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-          >
-            <option value="5">{t('5 per page')}</option>
-            <option value="10">{t('10 per page')}</option>
-            <option value="20">{t('20 per page')}</option>
-            <option value="50">{t('50 per page')}</option>
-          </select>
+      {effectiveTotal > 0 && (
+        <div className={cn(styles.paginationContainer, "flex-wrap gap-2 full-log-timeline-pagination-container")}>
+          <div className="flex items-center gap-3">
+            <select
+              className={cn(styles.paginationSelect, "full-log-timeline-pagination-select")}
+              value={itemsPerPage}
+              onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
+            >
+              <option value="5">{t('5 per page')}</option>
+              <option value="10">{t('10 per page')}</option>
+              <option value="20">{t('20 per page')}</option>
+              <option value="50">{t('50 per page')}</option>
+              <option value="100">100</option>
+              <option value="0">{t('All')}</option>
+            </select>
+            <span className={cn("text-xs text-text-muted tabular-nums", "full-log-timeline-pagination-text")}>
+              {t('Showing')} {startItem}–{endItem} {t('of')} {effectiveTotal}
+            </span>
+          </div>
           
-          {totalPages > 1 && (
+          {itemsPerPage !== 0 && totalPages > 1 && (
             <div className={cn(styles.paginationControls, "full-log-timeline-pagination-controls")}>
               <Button
                 variant="outline"
@@ -122,7 +133,7 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
                 {'<'}
               </Button>
               <span className={cn(styles.paginationText, "full-log-timeline-pagination-text")}>
-                {t('Page')} {currentPage} of {totalPages}
+                {t('Page')} {currentPage} {t('of')} {totalPages}
               </span>
               <Button
                 variant="outline"

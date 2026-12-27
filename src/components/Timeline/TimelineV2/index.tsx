@@ -14,7 +14,8 @@ import VaccineForm from '@/src/components/forms/VaccineForm';
 import FoodForm from '@/src/components/forms/FoodForm';
 import PhotoForm from '@/src/components/forms/PhotoForm';
 import PhotoDetail from '@/src/components/PhotoDetail';
-import { ActivityType, FilterType, TimelineProps } from '../types';
+import { ActivityType, TimelineFilterKey, TimelineProps } from '../types';
+import { isBreastMilkAdjustmentActivity, matchesAnyFilter, toggleFilterSelection } from '../filterUtils';
 import { computeLatestStatus } from '@/src/utils/latestStatus';
 import TimelineV2DailyStats from './TimelineV2DailyStats';
 import TimelineV2ActivityList from './TimelineV2ActivityList';
@@ -32,7 +33,7 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
   const [defaultBottleUnit, setDefaultBottleUnit] = useState(() => readCachedDefaultBottleUnit());
   const [selectedActivity, setSelectedActivity] = useState<ActivityType | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoResponse | null>(null);
-  const [activeFilter, setActiveFilter] = useState<FilterType>(null);
+  const [activeFilters, setActiveFilters] = useState<TimelineFilterKey[]>([]);
   const [editModalType, setEditModalType] = useState<'sleep' | 'feed' | 'diaper' | 'medicine' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'play' | 'vaccine' | 'food' | 'photo' | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date>(() => initialDate ?? new Date());
   const [isHeatmapVisible, setIsHeatmapVisible] = useState<boolean>(false);
@@ -213,8 +214,8 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
     handleDateSelection(newDate);
   };
 
-  const handleFilterChange = (filter: FilterType) => {
-    setActiveFilter(activeFilter === filter ? null : filter);
+  const handleFilterChange = (filter: TimelineFilterKey) => {
+    setActiveFilters((prev) => toggleFilterSelection(prev, filter));
   };
 
   // Fetch settings and refresh them when a warm PWA becomes active again.
@@ -326,56 +327,12 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
   const sortedActivities = useMemo(() => {
     // Filter out breast-milk-adjustment activities when tracking is disabled
     const baseActivities = !breastMilkTrackingEnabled
-      ? dateFilteredActivities.filter(activity => !('reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)))
+      ? dateFilteredActivities.filter((activity) => !isBreastMilkAdjustmentActivity(activity))
       : dateFilteredActivities;
 
-    const filtered = !activeFilter || activeFilter === null
-      ? baseActivities
-      : baseActivities.filter(activity => {
-          switch (activeFilter) {
-            case 'sleep':
-              return 'duration' in activity;
-            case 'feed':
-              // Bottle and breast feeds only; any unconverted SOLIDS feeds
-              // are left out (solids live under the food filter now) and
-              // breast-milk adjustments (amount without type) stay excluded
-              return 'amount' in activity && 'type' in activity &&
-                     (activity as any).type !== 'SOLIDS';
-            case 'diaper':
-              return 'condition' in activity && 'type' in activity &&
-                     (activity.type === 'WET' || activity.type === 'BOTH');
-            case 'poop':
-              return 'condition' in activity && 'type' in activity &&
-                     (activity.type === 'DIRTY' || activity.type === 'BOTH');
-            case 'medicine':
-              return 'doseAmount' in activity && 'medicineId' in activity;
-            case 'note':
-              return 'content' in activity;
-            case 'bath':
-              return 'soapUsed' in activity;
-            case 'pump':
-              return 'leftAmount' in activity || 'rightAmount' in activity;
-            case 'breast-milk-adjustment':
-              return 'reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity);
-            case 'milestone':
-              return 'title' in activity && 'category' in activity;
-            case 'measurement':
-              return 'value' in activity && 'unit' in activity;
-            case 'play':
-              return 'activities' in activity && 'type' in activity && ['TUMMY_TIME', 'INDOOR_PLAY', 'OUTDOOR_PLAY', 'WALK', 'CUSTOM'].includes((activity as any).type);
-            case 'vaccine':
-              return 'vaccineName' in activity;
-            case 'food':
-              // Food logs (issue #203) - foodId is unique to food logs
-              return 'foodId' in activity;
-            case 'photo':
-              // Match what the Photos Today stat counts: standalone photo
-              // logs plus any activity with attached photos
-              return 'photoLogId' in activity || !!(activity as any).photos?.length;
-            default:
-              return true;
-          }
-        });
+    const filtered = baseActivities.filter((activity) =>
+      matchesAnyFilter(activity, activeFilters, { diaperMode: 'split' })
+    );
 
     const sorted = [...filtered].sort((a, b) => {
       const timeA = new Date(getActivityTime(a));
@@ -384,7 +341,7 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
     });
 
     return sorted;
-  }, [dateFilteredActivities, activeFilter, breastMilkTrackingEnabled]);
+  }, [dateFilteredActivities, activeFilters, breastMilkTrackingEnabled]);
 
   const handleDelete = async (activity: ActivityType) => {
     if (!confirm('Are you sure you want to delete this activity?')) return;
@@ -439,10 +396,11 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
         heatmapActivities={heatmapActivities}
         date={selectedDate}
         isLoading={isLoadingActivities}
-        activeFilter={activeFilter}
+        activeFilters={activeFilters}
         onDateChange={handleDateChange}
         onDateSelection={handleDateSelection}
-        onFilterChange={handleFilterChange}
+        onToggleFilter={handleFilterChange}
+        onClearFilters={() => setActiveFilters([])}
         isHeatmapVisible={isHeatmapVisible}
         onHeatmapToggle={() => setIsHeatmapVisible((prev) => !prev)}
         breastMilkBalance={breastMilkTrackingEnabled ? breastMilkBalance : undefined}

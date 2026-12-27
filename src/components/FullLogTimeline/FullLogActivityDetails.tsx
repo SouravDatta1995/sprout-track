@@ -12,6 +12,8 @@ import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
 import { FeedLogResponse } from '@/app/api/types';
 import LinkedFeedsSection from '@/src/components/forms/FeedForm/LinkedFeedsSection';
+import { isFoodLogActivity } from '@/src/utils/foodLogUtils';
+import { isBreastMilkAdjustmentActivity, isPlayActivity } from '@/src/components/Timeline/filterUtils';
 
 import './full-log-timeline.css';
 
@@ -56,17 +58,19 @@ const FullLogActivityDetails: React.FC<FullLogActivityDetailsProps> = ({
   
   const handleEdit = () => {
     if (activity) {
-      // Food log (issue #203) - foodId is unique to food logs
-      if ('foodId' in activity) {
+      if ('photoLogId' in activity) {
+        onEdit(activity, 'photo');
+      }
+      // Food log (issue #203 / #247) - supports single-food and multi-food meals
+      else if (isFoodLogActivity(activity)) {
         onEdit(activity, 'food');
       }
       // Check play activity before sleep since both have duration and type
-      else
-      if ('activities' in activity && 'type' in activity && ['TUMMY_TIME', 'INDOOR_PLAY', 'OUTDOOR_PLAY', 'WALK', 'CUSTOM'].includes((activity as any).type)) {
+      else if (isPlayActivity(activity)) {
         onEdit(activity, 'play');
       }
       // Check for breast milk adjustment before pump
-      else if ('reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)) {
+      else if (isBreastMilkAdjustmentActivity(activity)) {
         onEdit(activity, 'breast-milk-adjustment');
       }
       // Check for pump activity first since it can also have duration

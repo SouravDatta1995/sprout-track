@@ -13,13 +13,16 @@ import GiveMedicineForm from '@/src/components/forms/GiveMedicineForm';
 import ActivityForm from '@/src/components/forms/ActivityForm';
 import VaccineForm from '@/src/components/forms/VaccineForm';
 import FoodForm from '@/src/components/forms/FoodForm';
-import { ActivityType, FilterType, FullLogTimelineProps } from './full-log-timeline.types';
+import PhotoForm from '@/src/components/forms/PhotoForm';
+import { ActivityType, FullLogFilterKey, FullLogTimelineProps } from './full-log-timeline.types';
 import FullLogFilter from './FullLogFilter';
 import FullLogSearchBar from './FullLogSearchBar';
 import FullLogActivityList from './FullLogActivityList';
 import FullLogActivityDetails from './FullLogActivityDetails';
 import FullLogExportButton from './FullLogExportButton';
 import { getActivityEndpoint, getActivityTime } from '@/src/components/Timeline/utils';
+import { isBreastMilkAdjustmentActivity, matchesAnyFilter } from '@/src/components/Timeline/filterUtils';
+import { isFoodLogActivity } from '@/src/utils/foodLogUtils';
 import { PumpLogResponse, MedicineLogResponse, BreastMilkAdjustmentResponse, PlayLogResponse, VaccineLogResponse, FoodLogResponse } from '@/app/api/types';
 import { cn } from '@/src/lib/utils';
 import styles from './full-log-timeline.styles';
@@ -39,15 +42,16 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
   endDate,
   onDateRangeChange,
   babyId,
+  isLoading: propIsLoading,
 }) => {
   const { t } = useLocalization();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<ActivityType | null>(null);
-  const [activeFilter, setActiveFilter] = useState<FilterType>(null);
-  const [editModalType, setEditModalType] = useState<'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food' | null>(null);
+  const [activeFilters, setActiveFilters] = useState<FullLogFilterKey[]>([]);
+  const [editModalType, setEditModalType] = useState<'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food' | 'photo' | null>(null);
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Fetch settings on component mount
@@ -244,14 +248,21 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
       return false;
     }
 
-    // Food log search (issue #203) - foodId is unique to food logs
-    if ('foodId' in activity) {
+    // Food log search (issue #203 / #247)
+    if (isFoodLogActivity(activity)) {
       const act = activity as any;
       if (act.food?.name && act.food.name.toLowerCase().includes(searchLower)) return true;
       if (act.foodItems?.some((item: { name?: string }) => item.name?.toLowerCase().includes(searchLower))) return true;
       if (act.notes && act.notes.toLowerCase().includes(searchLower)) return true;
       if (act.reactionDescription && act.reactionDescription.toLowerCase().includes(searchLower)) return true;
       return false;
+    }
+
+    // Photo log search
+    if ('photoLogId' in activity || (Array.isArray((activity as any).photos) && (activity as any).photos.length > 0)) {
+      const act = activity as any;
+      if (act.notes && act.notes.toLowerCase().includes(searchLower)) return true;
+      if (act.photos?.some((photo: { caption?: string | null }) => photo.caption?.toLowerCase().includes(searchLower))) return true;
     }
 
     // Vaccine activity search
@@ -277,114 +288,44 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
 
   const breastMilkTrackingEnabled = (settings as any)?.enableBreastMilkTracking ?? true;
 
-  // Filter and sort activities
-  const sortedActivities = useMemo(() => {
-    // Filter out breast-milk-adjustment activities when tracking is disabled
+  // Reset to page 1 whenever filters, search, or date range change so rows are never stranded off-page
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeFilters, searchQuery, startDate, endDate]);
+
+  // Single source of truth for filtered + sorted activities (prevents list/pagination drift)
+  const filteredSortedActivities = useMemo(() => {
     const baseActivities = !breastMilkTrackingEnabled
-      ? activities.filter(activity => !('reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)))
+      ? activities.filter((activity) => !isBreastMilkAdjustmentActivity(activity))
       : activities;
 
-    // First filter by activity type
-    const typeFiltered = !activeFilter
-      ? baseActivities
-      : baseActivities.filter(activity => {
-          switch (activeFilter) {
-            case 'sleep':
-              return 'duration' in activity;
-            case 'feed':
-              return 'amount' in activity && !('foodId' in activity);
-            case 'diaper':
-              return 'condition' in activity;
-            case 'note':
-              return 'content' in activity;
-            case 'bath':
-              return 'soapUsed' in activity;
-            case 'pump':
-              return 'leftAmount' in activity || 'rightAmount' in activity;
-            case 'breast-milk-adjustment':
-              return 'reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity);
-            case 'milestone':
-              return 'title' in activity && 'category' in activity;
-            case 'measurement':
-              return 'value' in activity && 'unit' in activity;
-            case 'medicine':
-              return 'doseAmount' in activity && 'medicineId' in activity;
-            case 'play':
-              return 'activities' in activity && 'type' in activity && ['TUMMY_TIME', 'INDOOR_PLAY', 'OUTDOOR_PLAY', 'WALK', 'CUSTOM'].includes((activity as any).type);
-            case 'vaccine':
-              return 'vaccineName' in activity;
-            case 'food':
-              // Food logs (issue #203) - foodId is unique to food logs
-              return 'foodId' in activity;
-            default:
-              return true;
-          }
-        });
+    const typeFiltered = baseActivities.filter((activity) =>
+      matchesAnyFilter(activity, activeFilters, { diaperMode: 'all' })
+    );
 
-    // Then filter by search query
     const searchFiltered = !searchQuery
       ? typeFiltered
-      : typeFiltered.filter(activity => matchesSearch(activity, searchQuery));
+      : typeFiltered.filter((activity) => matchesSearch(activity, searchQuery));
 
-    const sorted = [...searchFiltered].sort((a, b) => {
+    return [...searchFiltered].sort((a, b) => {
       const timeA = new Date(getActivityTime(a));
       const timeB = new Date(getActivityTime(b));
       return timeB.getTime() - timeA.getTime();
     });
+  }, [activities, activeFilters, searchQuery, matchesSearch, breastMilkTrackingEnabled]);
 
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return sorted.slice(startIndex, startIndex + itemsPerPage);
-  }, [activities, activeFilter, currentPage, itemsPerPage, searchQuery, matchesSearch, breastMilkTrackingEnabled]);
-
-  // Calculate total pages
   const totalPages = useMemo(() => {
-    // Filter out breast-milk-adjustment activities when tracking is disabled
-    const baseActivities = !breastMilkTrackingEnabled
-      ? activities.filter(activity => !('reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity)))
-      : activities;
+    if (itemsPerPage === 0) return 1;
+    return Math.max(1, Math.ceil(filteredSortedActivities.length / itemsPerPage));
+  }, [filteredSortedActivities.length, itemsPerPage]);
 
-    // First filter by activity type
-    const typeFiltered = !activeFilter
-      ? baseActivities
-      : baseActivities.filter(activity => {
-          switch (activeFilter) {
-            case 'sleep':
-              return 'duration' in activity;
-            case 'feed':
-              return 'amount' in activity && !('foodId' in activity);
-            case 'diaper':
-              return 'condition' in activity;
-            case 'note':
-              return 'content' in activity;
-            case 'bath':
-              return 'soapUsed' in activity;
-            case 'pump':
-              return 'leftAmount' in activity || 'rightAmount' in activity;
-            case 'breast-milk-adjustment':
-              return 'reason' in activity && 'amount' in activity && !('type' in activity) && !('leftAmount' in activity);
-            case 'milestone':
-              return 'title' in activity && 'category' in activity;
-            case 'measurement':
-              return 'value' in activity && 'unit' in activity;
-            case 'medicine':
-              return 'doseAmount' in activity && 'medicineId' in activity;
-            case 'vaccine':
-              return 'vaccineName' in activity;
-            case 'food':
-              // Food logs (issue #203) - foodId is unique to food logs
-              return 'foodId' in activity;
-            default:
-              return true;
-          }
-        });
+  const safePage = Math.min(currentPage, totalPages);
 
-    // Then filter by search query
-    const searchFiltered = !searchQuery 
-      ? typeFiltered 
-      : typeFiltered.filter(activity => matchesSearch(activity, searchQuery));
-    
-    return Math.ceil(searchFiltered.length / itemsPerPage);
-  }, [activities, activeFilter, itemsPerPage, searchQuery, matchesSearch, breastMilkTrackingEnabled]);
+  const sortedActivities = useMemo(() => {
+    if (itemsPerPage === 0) return filteredSortedActivities;
+    const startIndex = (safePage - 1) * itemsPerPage;
+    return filteredSortedActivities.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredSortedActivities, safePage, itemsPerPage]);
 
   // Handle activity deletion
   const handleDelete = async (activity: ActivityType) => {
@@ -411,7 +352,7 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
   };
 
   // Handle activity editing
-  const handleEdit = (activity: ActivityType, type: 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food') => {
+  const handleEdit = (activity: ActivityType, type: 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'breast-milk-adjustment' | 'milestone' | 'measurement' | 'medicine' | 'play' | 'vaccine' | 'food' | 'photo') => {
     setSelectedActivity(activity);
     setEditModalType(type);
   };
@@ -434,8 +375,8 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
         <div className="flex items-center gap-2">
           <div className="flex-1">
             <FullLogFilter
-              activeFilter={activeFilter}
-              onFilterChange={setActiveFilter}
+              activeFilters={activeFilters}
+              onFiltersChange={setActiveFilters}
               startDate={startDate}
               endDate={endDate}
               onDateRangeChange={onDateRangeChange}
@@ -448,7 +389,7 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
               babyId={babyId}
               startDate={startDate}
               endDate={endDate}
-              activeFilter={activeFilter}
+              activeFilters={activeFilters}
             />
           )}
         </div>
@@ -463,10 +404,11 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
       {/* Activity List */}
       <FullLogActivityList
         activities={sortedActivities}
+        totalCount={filteredSortedActivities.length}
         settings={settings}
-        isLoading={isLoading}
+        isLoading={propIsLoading ?? isLoading}
         itemsPerPage={itemsPerPage}
-        currentPage={currentPage}
+        currentPage={safePage}
         totalPages={totalPages}
         onActivitySelect={setSelectedActivity}
         onPageChange={handlePageChange}
@@ -672,7 +614,22 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
             }}
             babyId={selectedActivity.babyId}
             initialTime={'time' in selectedActivity && selectedActivity.time ? String(selectedActivity.time) : getActivityTime(selectedActivity)}
-            activity={'foodId' in selectedActivity ? (selectedActivity as unknown as FoodLogResponse) : undefined}
+            activity={isFoodLogActivity(selectedActivity) ? (selectedActivity as unknown as FoodLogResponse) : undefined}
+            onSuccess={() => {
+              setEditModalType(null);
+              setSelectedActivity(null);
+              onActivityDeleted?.();
+            }}
+          />
+          <PhotoForm
+            isOpen={editModalType === 'photo'}
+            onClose={() => {
+              setEditModalType(null);
+              setSelectedActivity(null);
+            }}
+            babyId={selectedActivity.babyId}
+            initialTime={getActivityTime(selectedActivity)}
+            activity={'photoLogId' in selectedActivity ? { photoLogId: (selectedActivity as any).photoLogId } : undefined}
             onSuccess={() => {
               setEditModalType(null);
               setSelectedActivity(null);
