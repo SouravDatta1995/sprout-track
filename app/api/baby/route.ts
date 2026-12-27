@@ -120,6 +120,21 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
       );
     }
 
+    const rawWake = (updateData as { wakeWindowMinutes?: unknown }).wakeWindowMinutes;
+    if (rawWake !== undefined && rawWake !== null) {
+      if (
+        typeof rawWake !== 'number' ||
+        !Number.isInteger(rawWake) ||
+        rawWake < 15 ||
+        rawWake > 720
+      ) {
+        return NextResponse.json<ApiResponse<BabyResponse>>(
+          { success: false, error: 'wakeWindowMinutes must be an integer between 15 and 720 or null' },
+          { status: 400 }
+        );
+      }
+    }
+
     const baby = await prisma.baby.update({
       where: { id },
       data: {

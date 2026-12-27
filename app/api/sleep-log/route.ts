@@ -48,6 +48,14 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       },
     });
 
+    // Clear any running wake-window countdown once baby goes to sleep so stale nap alerts never fire.
+    // Wake-window countdowns are NOT auto-started on wake-up (user manually taps Start).
+    if (!endTimeUTC && prisma.activeTimer?.deleteMany) {
+      await prisma.activeTimer.deleteMany({
+        where: { babyId: sleepLog.babyId, familyId: userFamilyId, kind: 'WAKE_WINDOW' },
+      }).catch(console.error);
+    }
+
     // Format dates as ISO strings for response
     const response: SleepLogResponse = {
       ...sleepLog,

@@ -31,10 +31,16 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     
     const timeUTC = toUTC(body.time);
     
+    const duration =
+      typeof (body as any).duration === 'number' && Number.isFinite((body as any).duration)
+        ? Math.max(0, Math.round((body as any).duration))
+        : null;
+
     const bathLog = await prisma.bathLog.create({
       data: {
         ...body,
         time: timeUTC,
+        duration,
         caretakerId: caretakerId,
         soapUsed: body.soapUsed ?? true,
         shampooUsed: body.shampooUsed ?? true,
