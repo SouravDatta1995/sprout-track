@@ -1,580 +1,211 @@
-/* Dark mode overrides for Reports component */
+/* Calm Sage token-backed overrides for Reports & Recharts SVG chrome */
 
-/* Main container */
 html.dark .reports-container {
-  background-color: #111827 !important; /* gray-900 */
-}
-
-/* Header */
-html.dark .reports-header {
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-header-title {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-/* Date range picker */
-html.dark .reports-date-range-label {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .reports-date-range-button {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-date-range-button:hover {
-  background-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-date-range-icon {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Tab navigation */
-html.dark .reports-tab-container {
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-tab-button {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .reports-tab-button:hover {
-  background-color: #374151 !important; /* gray-700 */
-  color: #f3f4f6 !important; /* gray-100 */
-}
-
-html.dark .reports-tab-button-active {
-  background-color: rgba(20, 184, 166, 0.1) !important; /* teal-500/10 */
-  color: #5eead4 !important; /* teal-300 */
-  border-color: #5eead4 !important; /* teal-300 */
-}
-
-/* Loading state */
-html.dark .reports-loading-text {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Error state */
-html.dark .reports-error-text {
-  color: #ef4444 !important; /* red-500 */
-}
-
-/* Empty state */
-html.dark .reports-empty-text {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Stat cards */
-html.dark .reports-stat-card {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
-}
-
-html.dark .reports-stat-card-value {
-  color: #f3f4f6 !important; /* gray-100 */
-}
-
-html.dark .reports-stat-card-label {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .reports-stat-card-sublabel {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Accordion sections */
-html.dark .reports-accordion-trigger {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-accordion-trigger:hover {
-  background-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-accordion-trigger-icon {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .reports-section-title {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-/* Location list */
-html.dark .reports-location-item {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-location-name {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-location-count {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Medicine list */
-html.dark .reports-medicine-item {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-medicine-name {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-medicine-details {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Placeholder content */
-html.dark .reports-placeholder-icon {
-  color: #4b5563 !important; /* gray-600 */
-}
-
-html.dark .reports-placeholder-title {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .reports-placeholder-text {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* No baby selected state */
-html.dark .reports-no-baby-icon {
-  color: #4b5563 !important; /* gray-600 */
-}
-
-html.dark .reports-no-baby-text {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-/* Icon colors for stats */
-html.dark .reports-icon-sleep {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .reports-icon-feed {
-  color: #7dd3fc !important; /* sky-300 */
-}
-
-html.dark .reports-icon-diaper-wet {
-  color: #5eead4 !important; /* teal-300 */
-}
-
-html.dark .reports-icon-diaper-poop {
-  color: #fbbf24 !important; /* amber-400 */
-}
-
-html.dark .reports-icon-bath {
-  color: #fb923c !important; /* orange-400 */
-}
-
-html.dark .reports-icon-pump {
-  color: #c084fc !important; /* purple-400 */
-}
-
-html.dark .reports-icon-note {
-  color: #fef08a !important; /* yellow-200 */
-}
-
-html.dark .reports-icon-medicine {
-  color: #4ade80 !important; /* green-400 */
-}
-
-html.dark .reports-icon-milestone {
-  color: #60a5fa !important; /* blue-400 */
-}
-
-html.dark .reports-icon-measurement {
-  color: #f87171 !important; /* red-400 */
-}
-
-html.dark .reports-icon-food {
-  color: #a3e635 !important; /* lime-400 - food tracker */
-}
-
-/* Milestones tab */
-html.dark .reports-age-header {
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-age-title {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-milestone-count {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .reports-milestone-card {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-milestone-icon-bg {
-  background-color: rgba(251, 191, 36, 0.2) !important; /* amber with low opacity */
-}
-
-html.dark .reports-milestone-title {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-milestone-description {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .reports-milestone-date {
-  color: #6b7280 !important; /* gray-500 */
-}
-
-html.dark .reports-milestone-category {
-  background-color: #374151 !important; /* gray-700 */
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Growth Chart styles */
-html.dark .growth-chart-container {
-  background-color: transparent !important;
-}
-
-html.dark .growth-chart-button-group {
-  background-color: transparent !important;
-}
-
-html.dark .growth-chart-button {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .growth-chart-button:hover {
-  background-color: #374151 !important; /* gray-700 */
-  color: #f3f4f6 !important; /* gray-100 */
-}
-
-html.dark .growth-chart-button-active {
-  background-color: rgba(20, 184, 166, 0.15) !important; /* teal-500/15 */
-  border-color: #14b8a6 !important; /* teal-500 */
-  color: #5eead4 !important; /* teal-300 */
-}
-
-html.dark .growth-chart-button-active:hover {
-  background-color: rgba(20, 184, 166, 0.25) !important; /* teal-500/25 */
-}
-
-html.dark .growth-chart-zoom-controls {
-  background-color: transparent !important;
-}
-
-html.dark .growth-chart-zoom-button {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .growth-chart-zoom-button:hover {
-  background-color: #374151 !important; /* gray-700 */
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .growth-chart-zoom-label {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .growth-chart-wrapper {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
-/* Chart elements */
-html.dark .growth-chart-grid line {
-  stroke: #374151 !important; /* gray-700 */
-}
-
-html.dark .growth-chart-axis text {
-  fill: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .growth-chart-axis line,
-html.dark .growth-chart-axis path {
-  stroke: #4b5563 !important; /* gray-600 */
-}
-
-/* Recharts specific dark mode */
-html.dark .growth-chart-wrapper .recharts-cartesian-grid-horizontal line,
-html.dark .growth-chart-wrapper .recharts-cartesian-grid-vertical line {
-  stroke: #374151 !important; /* gray-700 */
-}
-
-html.dark .growth-chart-wrapper .recharts-cartesian-axis-tick-value {
-  fill: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .growth-chart-wrapper .recharts-cartesian-axis-line {
-  stroke: #4b5563 !important; /* gray-600 */
-}
-
-html.dark .growth-chart-wrapper .recharts-label {
-  fill: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .growth-chart-wrapper .recharts-legend-item-text {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .growth-chart-wrapper .recharts-default-legend {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-/* Tooltip */
-html.dark .growth-chart-tooltip {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
-}
-
-html.dark .growth-chart-tooltip-label {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .growth-chart-tooltip-measurement {
-  color: #fb923c !important; /* orange-400 */
-}
-
-html.dark .growth-chart-tooltip-percentiles {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Loading state */
-html.dark .growth-chart-loading-text {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Error state */
-html.dark .growth-chart-error-text {
-  color: #ef4444 !important; /* red-500 */
-}
-
-/* Empty state */
-html.dark .growth-chart-empty-text {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Legend info */
-html.dark .growth-chart-legend-info {
-  background-color: transparent !important;
-}
-
-html.dark .growth-chart-legend-text {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .growth-chart-legend-subtext {
-  color: #6b7280 !important; /* gray-500 */
-}
-
-/* No data message */
-html.dark .growth-chart-no-data {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  color: #9ca3af !important; /* gray-400 */
-}
-
-/* Tooltip percentile */
-html.dark .growth-chart-tooltip-percentile {
-  color: #5eead4 !important; /* teal-300 */
-}
-
-/* Measurements list */
-html.dark .growth-chart-measurements-list {
-  background-color: #111827 !important; /* gray-900 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .growth-chart-measurements-title {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .growth-chart-measurement-item {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .growth-chart-measurement-value {
-  color: #f3f4f6 !important; /* gray-100 */
-}
-
-html.dark .growth-chart-measurement-percentile {
-  color: #5eead4 !important; /* teal-300 */
-}
-
-html.dark .growth-chart-measurement-age {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .growth-chart-measurement-date {
-  color: #6b7280 !important; /* gray-500 */
-}
-
-/* Activity chart - dark mode */
-html.dark .activity-chart-container {
-  background-color: transparent !important;
-}
-
-html.dark .activity-chart-scroll {
-  scrollbar-color: #4b5563 transparent;
-}
-
-html.dark .activity-chart-day-label {
-  color: #9ca3af !important; /* gray-400 */
-}
-
-html.dark .activity-chart-day-wrapper {
-  background-color: #020617 !important; /* slate-950 */
-}
-
-html.dark .activity-chart-tooltip {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-  color: #e5e7eb !important; /* gray-200 */
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4) !important;
-}
-
+  background-color: var(--st-canvas);
+}
+
+html.dark .reports-header,
+html.dark .reports-tab-container,
+html.dark .reports-age-header,
+html.dark .reports-health-vaccine-detail,
+html.dark .heatmap-legend {
+  border-color: var(--st-border);
+}
+
+html.dark .reports-header-title,
+html.dark .reports-stat-card-value,
+html.dark .reports-accordion-trigger,
+html.dark .reports-location-name,
+html.dark .reports-medicine-name,
+html.dark .reports-age-title,
+html.dark .reports-milestone-title,
+html.dark .reports-health-vaccine-name,
+html.dark .reports-play-type-name,
+html.dark .growth-chart-tooltip-label,
+html.dark .growth-chart-measurement-value,
 html.dark .activity-chart-tooltip-title {
-  color: #e5e7eb !important; /* gray-200 */
+  color: var(--st-text);
 }
 
-html.dark .activity-chart-tooltip-body {
-  color: #d1d5db !important; /* gray-300 */
+html.dark .reports-date-range-label,
+html.dark .reports-date-range-icon,
+html.dark .reports-tab-button,
+html.dark .reports-loading-text,
+html.dark .reports-empty-text,
+html.dark .reports-stat-card-label,
+html.dark .reports-stat-card-sublabel,
+html.dark .reports-accordion-trigger-icon,
+html.dark .reports-section-title,
+html.dark .reports-location-count,
+html.dark .reports-medicine-details,
+html.dark .reports-placeholder-title,
+html.dark .reports-placeholder-text,
+html.dark .reports-no-baby-text,
+html.dark .reports-milestone-count,
+html.dark .reports-milestone-description,
+html.dark .reports-milestone-date,
+html.dark .growth-chart-zoom-label,
+html.dark .growth-chart-tooltip-percentiles,
+html.dark .growth-chart-loading-text,
+html.dark .growth-chart-empty-text,
+html.dark .growth-chart-legend-text,
+html.dark .growth-chart-legend-subtext,
+html.dark .growth-chart-measurement-age,
+html.dark .growth-chart-measurement-date,
+html.dark .activity-chart-day-label,
+html.dark .activity-chart-tooltip-body,
+html.dark .activity-chart-hour-label,
+html.dark .reports-health-vaccine-date,
+html.dark .reports-health-vaccine-detail-row,
+html.dark .reports-food-allergen-title,
+html.dark .heatmap-legend span,
+html.dark .reports-play-type-details {
+  color: var(--st-text-muted);
 }
 
-html.dark .activity-chart-grid-hour {
-  background-color: #4b5563 !important; /* gray-600 */
+html.dark .reports-date-range-button,
+html.dark .reports-stat-card,
+html.dark .reports-location-item,
+html.dark .reports-medicine-item,
+html.dark .reports-milestone-card,
+html.dark .growth-chart-button,
+html.dark .growth-chart-zoom-button,
+html.dark .growth-chart-wrapper,
+html.dark .growth-chart-tooltip,
+html.dark .growth-chart-no-data,
+html.dark .growth-chart-measurement-item,
+html.dark .activity-chart-tooltip,
+html.dark .activity-chart-day-wrapper,
+html.dark .reports-health-vaccine-item,
+html.dark .reports-food-enjoyment-cell,
+html.dark .reports-play-type-item {
+  background-color: var(--st-surface);
+  border-color: var(--st-border);
+  color: var(--st-text);
 }
 
-html.dark .activity-chart-grid-half {
-  background-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .activity-chart-event {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
-}
-
-html.dark .activity-chart-day-header {
-  background-color: #111827 !important; /* gray-900 */
-}
-
-html.dark .activity-chart-day-wrapper {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #4b5563 !important; /* gray-600 */
-}
-
-html.dark .activity-chart-hour-label {
-  color: #6b7280 !important; /* gray-500 */
-}
-
-/* Health tab - supplement icon */
-html.dark .reports-icon-supplement {
-  color: #86efac !important; /* green-300 */
-}
-
-/* Health tab - vaccine items */
-html.dark .reports-health-vaccine-item {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
-}
-
+html.dark .reports-date-range-button:hover,
+html.dark .reports-tab-button:hover,
+html.dark .reports-accordion-trigger:hover,
+html.dark .growth-chart-button:hover,
+html.dark .growth-chart-zoom-button:hover,
 html.dark .reports-health-vaccine-header:hover {
-  background-color: #374151 !important; /* gray-700 */
+  background-color: var(--st-surface-muted);
+  color: var(--st-text);
 }
 
-html.dark .reports-health-vaccine-icon-bg {
-  background-color: rgba(20, 184, 166, 0.15) !important; /* teal-500/15 */
+html.dark .reports-tab-button-active,
+html.dark .growth-chart-button-active,
+html.dark .growth-chart-button-active:hover {
+  background-color: var(--st-primary-soft);
+  border-color: var(--st-primary);
+  color: var(--st-primary);
 }
 
-html.dark .reports-health-vaccine-name {
-  color: #e5e7eb !important; /* gray-200 */
+html.dark .reports-error-text,
+html.dark .growth-chart-error-text {
+  color: var(--st-danger);
 }
 
-html.dark .reports-health-vaccine-date {
-  color: #9ca3af !important; /* gray-400 */
+html.dark .reports-placeholder-icon,
+html.dark .reports-no-baby-icon {
+  color: var(--st-text-muted);
 }
 
-html.dark .reports-health-vaccine-detail {
-  border-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-health-vaccine-detail-row {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-/* Stats tab - food tracker section (issue #203) */
-html.dark .reports-food-progress-track {
-  background-color: #374151 !important; /* gray-700 */
-}
-
-html.dark .reports-food-enjoyment-cell {
-  background-color: #1f2937 !important; /* gray-800 */
-}
-
-html.dark .reports-food-allergen-title {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-html.dark .reports-food-allergen-item {
-  background-color: rgba(245, 158, 11, 0.1) !important;
-  border-color: rgba(245, 158, 11, 0.3) !important;
-}
-
-html.dark .reports-food-allergen-item .text-gray-800 {
-  color: #e5e7eb !important; /* gray-200 */
-}
-
-html.dark .reports-food-allergen-item .text-gray-600 {
-  color: #d1d5db !important; /* gray-300 */
-}
-
-/* Health tab - consistency bars */
+html.dark .reports-milestone-category,
+html.dark .reports-food-progress-track,
 html.dark .reports-health-consistency-bar {
-  background-color: #374151 !important; /* gray-700 */
+  background-color: var(--st-surface-muted);
+  color: var(--st-text-muted);
 }
 
 html.dark .reports-health-consistency-fill {
-  background-color: #14b8a6 !important; /* teal-500 */
+  background-color: var(--st-primary);
 }
 
-/* Heatmap dark mode */
-html.dark .heatmap-legend {
-  border-color: #374151 !important; /* gray-700 */
+html.dark .reports-milestone-icon-bg {
+  background-color: var(--st-warn-soft);
 }
 
-html.dark .heatmap-legend span {
-  color: #9ca3af !important; /* gray-400 */
+html.dark .reports-health-vaccine-icon-bg {
+  background-color: var(--st-primary-soft);
 }
 
-html.dark .heatmap-slot {
+html.dark .reports-food-allergen-item {
+  background-color: var(--st-warn-soft);
+  border-color: var(--st-warn);
 }
 
-/* Activity/Play Stats Section */
-html.dark .reports-icon-activity {
-  color: #F3C4A2 !important;
+html.dark .reports-food-allergen-item .text-gray-800 {
+  color: var(--st-text);
 }
 
-html.dark .reports-play-type-item {
-  background-color: #1f2937 !important; /* gray-800 */
-  border-color: #374151 !important; /* gray-700 */
+html.dark .reports-food-allergen-item .text-gray-600 {
+  color: var(--st-text-muted);
 }
 
-html.dark .reports-play-type-name {
-  color: #f3f4f6 !important; /* gray-100 */
+html.dark .growth-chart-measurements-list,
+html.dark .activity-chart-day-header {
+  background-color: var(--st-canvas);
+  border-color: var(--st-border);
 }
 
-html.dark .reports-play-type-details {
-  color: #9ca3af !important; /* gray-400 */
+html.dark .growth-chart-tooltip-measurement {
+  color: var(--st-warn);
 }
+
+html.dark .growth-chart-tooltip-percentile,
+html.dark .growth-chart-measurement-percentile {
+  color: var(--st-primary);
+}
+
+html.dark .activity-chart-scroll {
+  scrollbar-color: var(--st-border) transparent;
+}
+
+html.dark .activity-chart-grid-hour {
+  background-color: var(--st-border);
+}
+
+html.dark .activity-chart-grid-half {
+  background-color: var(--st-surface-muted);
+}
+
+/* Recharts SVG element adaptation */
+html.dark .growth-chart-grid line,
+html.dark .growth-chart-wrapper .recharts-cartesian-grid-horizontal line,
+html.dark .growth-chart-wrapper .recharts-cartesian-grid-vertical line {
+  stroke: var(--st-border);
+}
+
+html.dark .growth-chart-axis text,
+html.dark .growth-chart-wrapper .recharts-cartesian-axis-tick-value,
+html.dark .growth-chart-wrapper .recharts-label {
+  fill: var(--st-text-muted);
+}
+
+html.dark .growth-chart-axis line,
+html.dark .growth-chart-axis path,
+html.dark .growth-chart-wrapper .recharts-cartesian-axis-line {
+  stroke: var(--st-border);
+}
+
+html.dark .growth-chart-wrapper .recharts-legend-item-text,
+html.dark .growth-chart-wrapper .recharts-default-legend {
+  color: var(--st-text-muted);
+}
+
+/* Desaturated Calm Sage stat icon tints */
+html.dark .reports-icon-sleep { color: var(--icon-sleep); }
+html.dark .reports-icon-feed { color: var(--icon-feed); }
+html.dark .reports-icon-diaper-wet { color: var(--icon-feed); }
+html.dark .reports-icon-diaper-poop { color: var(--icon-diaper); }
+html.dark .reports-icon-bath { color: var(--icon-bath); }
+html.dark .reports-icon-pump { color: var(--icon-pump); }
+html.dark .reports-icon-note { color: var(--icon-note); }
+html.dark .reports-icon-medicine { color: var(--icon-medicine); }
+html.dark .reports-icon-supplement { color: var(--icon-play); }
+html.dark .reports-icon-milestone { color: var(--icon-milestone); }
+html.dark .reports-icon-measurement { color: var(--icon-measurement); }
+html.dark .reports-icon-food { color: var(--icon-food); }
+html.dark .reports-icon-activity { color: var(--icon-play); }

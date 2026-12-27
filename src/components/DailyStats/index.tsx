@@ -456,9 +456,9 @@ export const DailyStats: React.FC<DailyStatsProps> = ({ activities, date, isLoad
             stats={[
               ...(awakeTime !== '0h 0m' ? [{ icon: <Sun className="h-3 w-3 text-amber-500" aria-hidden="true" />, label: "Awake", value: awakeTime }] : []),
               ...(sleepTime !== '0h 0m' ? [{ icon: <Moon className="h-3 w-3 text-gray-700" aria-hidden="true" />, label: "Sleep", value: sleepTime }] : []),
-              ...(totalConsumed !== 'None' ? [{ icon: <Icon iconNode={bottleBaby} className="h-3 w-3 text-sky-600" aria-hidden="true" />, label: "Bottle", value: totalConsumed }] : []),
-              ...(diaperChanges !== '0' ? [{ icon: <Icon iconNode={diaper} className="h-3 w-3 text-teal-600" aria-hidden="true" />, label: "Diapers", value: diaperChanges }] : []),
-              ...(poopCount !== '0' ? [{ icon: <Icon iconNode={diaper} className="h-3 w-3 text-amber-700" aria-hidden="true" />, label: "Poops", value: poopCount }] : []),
+              ...(totalConsumed !== 'None' ? [{ icon: <ActivityIcon type="bottle" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Bottle", value: totalConsumed }] : []),
+              ...(diaperChanges !== '0' ? [{ icon: <ActivityIcon type="diaper" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Diapers", value: diaperChanges }] : []),
+              ...(poopCount !== '0' ? [{ icon: <ActivityIcon type="diaper" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Poops", value: poopCount }] : []),
               ...(solidsConsumed !== 'None' ? [{ icon: <Utensils className="h-3 w-3 text-green-600" aria-hidden="true" />, label: "Solids", value: solidsConsumed }] : []),
               ...(leftBreastTime !== '0h 0m' ? [{ icon: <Droplet className="h-3 w-3 text-blue-500" aria-hidden="true" />, label: "Left", value: leftBreastTime }] : []),
               ...(rightBreastTime !== '0h 0m' ? [{ icon: <Droplet className="h-3 w-3 text-red-500" aria-hidden="true" />, label: "Right", value: rightBreastTime }] : []),

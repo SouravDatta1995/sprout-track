@@ -2,7 +2,7 @@ import React from 'react';
 
 interface SvgIconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
-  strokeWidth?: number;
+  strokeWidth?: number | string;
 }
 
 export function BottleIcon({

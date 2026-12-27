@@ -100,7 +100,7 @@ const SleepLocationsChartModal: React.FC<SleepLocationsChartModalProps> = ({
                   formatter={(value: any) => [formatMinutes(value as number), t('Total Sleep')]}
                   labelFormatter={(label: any) => `${t('Location:')} ${label}`}
                 />
-                <Bar dataKey="minutes" fill="#6366f1" />
+                <Bar dataKey="minutes" fill="#46698F" />
               </BarChart>
             </ResponsiveContainer>
             <ChartDataTable

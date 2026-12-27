@@ -88,7 +88,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
   const { selectedBaby, setSelectedBaby, sleepingBabies } = useBaby();
   const { isSaasMode, notificationsEnabled } = useDeployment();
   const { t } = useLocalization();
-  const { theme, setTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const [mounted, setMounted] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -845,7 +845,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
             pathname={pathname || ''}
             photosEnabled={photosEnabled}
             isDark={isDark}
-            onToggleTheme={() => setTheme(isDark ? 'light' : 'dark')}
+            onToggleTheme={toggleTheme}
             onOpenQuickStats={() => setQuickStatsOpen(true)}
             onOpenSettings={() => setSettingsOpen(true)}
             onLogout={() => handleLogout()}
@@ -885,7 +885,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                 <div className="flex shrink-0 items-center gap-2">
                   {isAccountAuth && (
                     <AccountButton
-                      variant="default"
+                      variant="button"
                       className="h-9 px-2.5 text-xs"
                       showIcon={false}
                       hideFamilyDashboardLink={true}
@@ -894,7 +894,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
                   )}
                   <button
                     type="button"
-                    onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                    onClick={toggleTheme}
                     aria-label={isDark ? t('Day Mode') : t('Night Mode')}
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-text transition-colors hover:bg-primary-soft hover:text-primary"
                   >
@@ -952,7 +952,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
             onNavigate={(path) => router.push(path)}
             onOpenQuickStats={() => setQuickStatsOpen(true)}
             onOpenSettings={() => setSettingsOpen(true)}
-            onToggleTheme={() => setTheme(isDark ? 'light' : 'dark')}
+            onToggleTheme={toggleTheme}
             onOpenLanguage={() => setSideNavOpen(true)}
             onLogout={() => handleLogout()}
           />

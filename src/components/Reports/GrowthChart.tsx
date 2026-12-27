@@ -810,7 +810,7 @@ const GrowthChart: React.FC<GrowthChartProps> = ({ className }) => {
               {latestMeasurement && (
                 <ReferenceLine
                   y={latestMeasurement.displayValue}
-                  stroke="#f97316"
+                  stroke="#A86214"
                   strokeWidth={1.5}
                   strokeDasharray="6 4"
                   label={{
@@ -853,7 +853,7 @@ const GrowthChart: React.FC<GrowthChartProps> = ({ className }) => {
                 type="monotone"
                 dataKey="p50"
                 name="50th"
-                stroke="#14b8a6"
+                stroke="#1F6E66"
                 strokeWidth={2}
                 dot={false}
               />
@@ -889,9 +889,9 @@ const GrowthChart: React.FC<GrowthChartProps> = ({ className }) => {
                 type="monotone"
                 dataKey="measurement"
                 name={`${selectedBaby.firstName}'s ${measurementType === 'head_circumference' ? 'head' : measurementType}`}
-                stroke="#f97316"
+                stroke="#A86214"
                 strokeWidth={2}
-                dot={{ fill: '#f97316', strokeWidth: 2, r: 5 }}
+                dot={{ fill: '#A86214', strokeWidth: 2, r: 5 }}
                 activeDot={{ r: 8, fill: '#ea580c' }}
                 connectNulls={true}
               />

@@ -111,9 +111,9 @@ const TemperatureStatsSection: React.FC<TemperatureStatsSectionProps> = ({
                     <Line
                       type="monotone"
                       dataKey="value"
-                      stroke="#f97316"
+                      stroke="#A86214"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: "#f97316" }}
+                      dot={{ r: 4, fill: "#A86214" }}
                       activeDot={{ r: 6, fill: "#ea580c" }}
                     />
                   </LineChart>

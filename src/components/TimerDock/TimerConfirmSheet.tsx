@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import type { ActiveTimerResponse } from '@/app/api/types';
 import { useLocalization } from '@/src/context/localization';
 import { computeElapsedSeconds } from '@/src/lib/timers/lifecycle';
+import { readCachedDefaultBottleUnit } from '@/src/utils/defaultBottleUnit';
 
 export async function submitConfirmedTimerLog(params: {
   timerId: string;
@@ -87,17 +88,24 @@ export function TimerConfirmSheet({
     setError(null);
 
     const startIso = startLocal ? new Date(startLocal).toISOString() : timer.sessionStartTime;
-    const mins = Math.max(0, Number.parseInt(durationMinutes, 10) || 0);
+    const parsedMins = Number.parseInt(durationMinutes, 10);
+    const mins = Number.isFinite(parsedMins) ? Math.max(0, parsedMins) : 0;
     const endIso = new Date(new Date(startIso).getTime() + mins * 60_000).toISOString();
     const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+    const defaultUnit = readCachedDefaultBottleUnit();
+    const parseAmount = (raw: string): number | null => {
+      if (!raw.trim()) return null;
+      const num = Number.parseFloat(raw);
+      return Number.isFinite(num) && num >= 0 ? num : null;
+    };
 
     let endpoint = '/api/play-log';
     let payload: Record<string, unknown> = { babyId: timer.babyId };
 
     if (timer.kind === 'PUMP') {
       endpoint = '/api/pump-log';
-      const l = leftAmount ? Number.parseFloat(leftAmount) : null;
-      const r = rightAmount ? Number.parseFloat(rightAmount) : null;
+      const l = parseAmount(leftAmount);
+      const r = parseAmount(rightAmount);
       const total = (l ?? 0) + (r ?? 0);
       payload = {
         babyId: timer.babyId,
@@ -108,16 +116,19 @@ export function TimerConfirmSheet({
         leftAmount: l,
         rightAmount: r,
         totalAmount: total > 0 ? total : null,
+        unitAbbr: l !== null || r !== null ? defaultUnit : null,
         notes: notes || null,
       };
     } else if (timer.kind === 'BOTTLE') {
       endpoint = '/api/feed-log';
+      const amt = parseAmount(bottleAmount);
       payload = {
         babyId: timer.babyId,
         time: startIso,
         type: 'BOTTLE',
         bottleType,
-        amount: bottleAmount ? Number.parseFloat(bottleAmount) : null,
+        amount: amt,
+        unitAbbr: amt !== null ? defaultUnit : null,
         duration: mins,
         notes: notes || null,
       };
