@@ -169,6 +169,50 @@ export type ActiveActivityResponse = Omit<ActiveActivity, 'currentStartTime' | '
   updatedAt: string;
 };
 
+// Unified active timer & countdown session types
+export type ActiveTimerKindValue =
+  | 'PUMP'
+  | 'BATH'
+  | 'BOTTLE'
+  | 'PLAY'
+  | 'WAKE_WINDOW'
+  | 'CUSTOM';
+
+export interface ActiveTimerResponse {
+  id: string;
+  kind: ActiveTimerKindValue;
+  label: string | null;
+  playType: PlayType | null;
+  activeSide: string | null;
+  leftDuration: number;
+  rightDuration: number;
+  subCategory: string | null;
+  notes: string | null;
+  isPaused: boolean;
+  duration: number;
+  currentStartTime: string | null;
+  sessionStartTime: string;
+  goalSeconds: number | null;
+  goalVersion: number;
+  targetEndAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  babyId: string;
+  familyId: string | null;
+  caretakerId: string | null;
+}
+
+export interface ActiveTimerSnapshotResponse {
+  breastFeed: ActiveBreastFeedResponse | null;
+  sleep: {
+    id: string;
+    startTime: string;
+    type: SleepType;
+    location: string | null;
+  } | null;
+  timers: ActiveTimerResponse[];
+}
+
 // Diaper log types
 export type DiaperLogResponse = Omit<DiaperLog, 'time' | 'createdAt' | 'updatedAt' | 'deletedAt'> & {
   time: string;
