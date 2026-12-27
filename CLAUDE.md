@@ -104,8 +104,10 @@ already bitten us in production, so treat the following as hard rules and see
   - `[component].styles.ts` — CVA style definitions with Tailwind classes for light mode variants
   - `[component].css` — plain CSS file with `html.dark` selectors for dark mode overrides using custom class names (e.g., `.button-dark-outline`, `.button-dark-ghost`)
   - `[component].types.ts` — TypeScript type definitions
-- **Dark mode uses `html.dark` CSS selectors in plain `.css` files, not Tailwind `dark:` classes.** This is intentional — Tailwind’s `dark:` classes respond to system preferences, which bypasses the in-app theme toggle. The `html.dark` class is controlled by the app’s theme context so the toggle works correctly regardless of system settings. Do not use `dark:` prefixed Tailwind classes.
-- Light mode = Tailwind utilities via CVA in `styles.ts`. Dark mode = `html.dark .class-name` overrides in `[component].css`. Both are applied to the component together.
+- **Dark mode uses `html.dark` controlled by the in-app theme context, backed by `@custom-variant dark (&:where(.dark, .dark *));` in `app/globals.css`.** Do not rely on OS `prefers-color-scheme` directly.
+- **Calm Sage design tokens (`app/globals.css`):** Prefer semantic Tailwind tokens backed by `--st-*` CSS variables (`bg-canvas`, `bg-surface`, `bg-surface-muted`, `border-border`, `text-text`, `text-text-muted`, `bg-primary`, `bg-primary-soft`, `text-primary`, `text-primary-fg`, `text-warn`/`bg-warn-soft`, `text-danger`/`bg-danger-soft`). Optional Nursery Mode OLED Red-Shift applies `.nursery-red-shift` overrides. Legacy component `.css` files with `html.dark .class-name` still exist in unmigrated areas; avoid introducing new `!important` overrides.
+- **Activity icons:** Use `<ActivityIcon type="..." />` from `src/components/ui/activity-icon/` (uniform 1.75px monoline SVGs in desaturated Soft Tint squircles) instead of raster PNG stickers or `@lucide/lab` icons.
+- **Unified activity timers (`ActiveTimer`):** `src/lib/timers/` (`lifecycle.ts`, `validation.ts`), `app/api/active-timers/` (dynamic `[id]` route calls `getAuthenticatedUser(req)` directly because `withAuthContext` drops Next 16 `params`), `src/hooks/useActiveTimers.ts`, and `src/components/TimerDock/`. Stopping `PUMP`/`BOTTLE`/`PLAY`/`BATH` confirms via `TimerConfirmSheet` and deletes `ActiveTimer` only after the authoritative `POST` log route succeeds. Logging an open `SleepLog` auto-cancels any active `WAKE_WINDOW` timer. `TIMER_GOAL_REACHED` alerts run in `src/lib/notifications/goalTimerCheck.ts`.
 - Define a shared design system with consistent variables for colors, spacing, and typography
 - Keep styles modular and component-specific using Tailwind utility classes
 - Implement responsive design using Tailwind breakpoints
@@ -308,7 +310,7 @@ honor that, it doesn't belong in this layer.
 
 ## Testing
 
-- Tests run with Vitest (`npm test` / `npm run test:watch`) and live in the top-level `tests/` folder as `*.test.ts` files (node environment, `@/` path alias available)
+- Tests run with Vitest (`npm test` / `npm run test:watch`) and live in the top-level `tests/` folder as `*.test.ts` and `*.test.tsx` files (node environment, `@/` path alias available)
 - **Every new change or feature must include test scoping**: as part of planning any change, identify what new behavior needs tests and write them alongside the implementation — new functionality without tests is incomplete
 - **Review existing test coverage before adding tests**: check `tests/` for existing files covering the same area — update or extend them when behavior changes, and avoid duplicating coverage that already exists
 - Extract non-trivial logic (grouping, validation, calculations, data shaping) into pure functions in `src/utils/` or route-adjacent helper modules so it can be unit tested without a database or React renderer

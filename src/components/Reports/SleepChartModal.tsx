@@ -130,9 +130,9 @@ const SleepChartModal: React.FC<SleepChartModalProps> = ({
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#14b8a6"
+                  stroke="#1F6E66"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "#14b8a6" }}
+                  dot={{ r: 3, fill: "#1F6E66" }}
                   activeDot={{ r: 5, fill: "#0f766e" }}
                 />
               </LineChart>

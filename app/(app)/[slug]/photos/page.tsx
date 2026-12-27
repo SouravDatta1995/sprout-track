@@ -41,8 +41,8 @@ function PhotosPage() {
 
   if (photosEnabled === null) {
     return (
-      <div className="flex h-[calc(100vh-192px)] items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600" aria-hidden="true" />
+      <div className="flex h-[calc(100vh-192px)] items-center justify-center bg-canvas">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" aria-hidden="true" />
         <span className="sr-only">{t('Loading')}...</span>
       </div>
     );
@@ -50,11 +50,11 @@ function PhotosPage() {
 
   if (photosEnabled === false) {
     return (
-      <div className="flex h-[calc(100vh-192px)] flex-col items-center justify-center text-center bg-white border-t border-gray-200">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
-          <ImageOff className="h-8 w-8 text-gray-400" aria-hidden="true" />
+      <div className="flex h-[calc(100vh-192px)] flex-col items-center justify-center text-center bg-surface border-t border-border">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface-muted">
+          <ImageOff className="h-8 w-8 text-text-muted" aria-hidden="true" />
         </div>
-        <p className="text-sm text-gray-500">{t('Photos are not enabled')}</p>
+        <p className="text-sm text-text-muted">{t('Photos are not enabled')}</p>
       </div>
     );
   }

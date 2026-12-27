@@ -270,9 +270,9 @@ const BathChartModal: React.FC<BathChartModalProps> = ({
                     <Line
                       type="monotone"
                       dataKey="value"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                     />
                   </LineChart>
@@ -323,7 +323,7 @@ const BathChartModal: React.FC<BathChartModalProps> = ({
                       formatter={(value: any) => [`${value.toFixed(1)}`, t('Avg Baths')]}
                       labelFormatter={(label: any) => `${t('Week:')} ${label}`}
                     />
-                    <Bar dataKey="value" fill="#6366f1" />
+                    <Bar dataKey="value" fill="#46698F" />
                   </BarChart>
                 </ResponsiveContainer>
                 <ChartDataTable
@@ -378,9 +378,9 @@ const BathChartModal: React.FC<BathChartModalProps> = ({
                       labelFormatter={(label: any) => `${t('Week:')} ${label}`}
                     />
                     <Legend verticalAlign="top" wrapperStyle={{ paddingBottom: 4 }} />
-                    <Bar dataKey="soap" stackId="baths" fill="#6366f1" name={t('Soap Only')} />
-                    <Bar dataKey="shampoo" stackId="baths" fill="#14b8a6" name={t('Shampoo Only')} />
-                    <Bar dataKey="both" stackId="baths" fill="#f59e0b" name={t('Both')} />
+                    <Bar dataKey="soap" stackId="baths" fill="#46698F" name={t('Soap Only')} />
+                    <Bar dataKey="shampoo" stackId="baths" fill="#1F6E66" name={t('Shampoo Only')} />
+                    <Bar dataKey="both" stackId="baths" fill="#A86E2E" name={t('Both')} />
                   </BarChart>
                 </ResponsiveContainer>
                 <ChartDataTable

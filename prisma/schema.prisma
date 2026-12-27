@@ -118,6 +118,16 @@ enum NotificationEventType {
   FEED_TIMER_EXPIRED
   DIAPER_TIMER_EXPIRED
   MEDICINE_TIMER_EXPIRED
+  TIMER_GOAL_REACHED
+}
+
+enum ActiveTimerKind {
+  PUMP
+  BATH
+  BOTTLE
+  PLAY
+  WAKE_WINDOW
+  CUSTOM
 }
 
 // Account model for email/password authentication
@@ -221,6 +231,7 @@ model Family {
   breastMilkAdjustments BreastMilkAdjustment[]
   activeBreastFeeds ActiveBreastFeed[]
   activeActivities  ActiveActivity[]
+  activeTimers      ActiveTimer[]
   vaccineLogs    VaccineLog[]
   apiKeys        ApiKey[]
   photos         Photo[]
@@ -257,6 +268,7 @@ model Baby {
   pumpWarningTime   String    @default("03:00") // Default 3 hours
   feedTimerFrom     String    @default("start") // "start" | "end" - count feed timer from start or end of feeding
   feedTimerTypes    String? // JSON array of feed categories that reset the feed timer (issue #225); null = all feeds count
+  wakeWindowMinutes Int? // Server-synced preferred wake window duration in minutes
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   deletedAt         DateTime?
@@ -284,6 +296,7 @@ model Baby {
   breastMilkAdjustments BreastMilkAdjustment[]
   activeBreastFeed ActiveBreastFeed?
   activeActivity   ActiveActivity?
+  activeTimers     ActiveTimer[]
   vaccineLogs  VaccineLog[]
   apiKeys      ApiKey[]
   photos       Photo[]
@@ -343,6 +356,7 @@ model Caretaker {
   breastMilkAdjustments BreastMilkAdjustment[]
   activeBreastFeeds ActiveBreastFeed[]
   activeActivities  ActiveActivity[]
+  activeTimers      ActiveTimer[]
   vaccineLogs   VaccineLog[]
   photos        Photo[]
   photoLogs     PhotoLog[]
@@ -769,6 +783,7 @@ model PlayLog {
 model BathLog {
   id          String    @id @default(uuid())
   time        DateTime // Single time when the bath occurred
+  duration    Int? // Optional bath duration in minutes
   bathType    String? // e.g. "Full Bath", "Sponge Bath", "Wipe Down", or custom value
   soapUsed    Boolean   @default(true)
   shampooUsed Boolean   @default(true)
@@ -1891,6 +1906,38 @@ model ActiveActivity {
 
   @@index([babyId])
   @@index([familyId])
+}
+
+model ActiveTimer {
+  id               String          @id @default(uuid())
+  kind             ActiveTimerKind
+  label            String?         // e.g. "Tummy Time", "Wake Window", custom title
+  playType         PlayType?       // Used when kind == PLAY
+  activeSide       String?         // Used when kind == PUMP: "LEFT" | "RIGHT" | "BOTH"
+  leftDuration     Int             @default(0) // Accumulated seconds on left side (for PUMP)
+  rightDuration    Int             @default(0) // Accumulated seconds on right side (for PUMP)
+  subCategory      String?
+  notes            String?
+  isPaused         Boolean         @default(false)
+  duration         Int             @default(0) // Accumulated elapsed seconds before currentStartTime
+  currentStartTime DateTime?       // Null when paused
+  sessionStartTime DateTime        @default(now()) // Editable for backdating/late starts
+  goalSeconds      Int?            // Optional countdown / goal target in seconds
+  goalVersion      Int             @default(1) // Incremented when target shifts so alerts re-arm
+  targetEndAt      DateTime?       // Precomputed fire time when running
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  baby        Baby       @relation(fields: [babyId], references: [id], onDelete: Cascade)
+  babyId      String
+  family      Family?    @relation(fields: [familyId], references: [id])
+  familyId    String?
+  caretaker   Caretaker? @relation(fields: [caretakerId], references: [id])
+  caretakerId String?
+
+  @@index([babyId, kind]) // App-level singleton check for non-CUSTOM; allows concurrent CUSTOM timers
+  @@index([familyId])
+  @@index([targetEndAt])
 }
 
 // API Key for external integrations (Home Assistant, webhooks, etc.)

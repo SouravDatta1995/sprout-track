@@ -30,12 +30,15 @@ import { NoBabySelected } from '@/src/components/ui/no-baby-selected';
 import ActiveFeedBanner from '@/src/components/ActiveFeedBanner';
 import ActiveActivityBanner from '@/src/components/ActiveActivityBanner';
 import RemindersStrip from '@/src/components/RemindersStrip';
+import { useActiveTimers } from '@/src/hooks/useActiveTimers';
+import { AgeGuidanceCard } from '@/src/components/AgeGuidanceCard';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled, fetchPhotos } from '@/src/utils/photoClientApi';
 import { formatLocalDateTimeInput } from '@/src/utils/dateTimeInput';
 
 function HomeContent(): React.ReactElement {
   const { selectedBaby, setSelectedBaby, sleepingBabies, setSleepingBabies, feedingBabies, setFeedingBabies, accountStatus, isAccountAuth, isCheckingAccountStatus } = useBaby();
+  const activeTimers = useActiveTimers(selectedBaby?.id);
   const { family } = useFamily();
   const { t } = useLocalization();
   const params = useParams();
@@ -121,6 +124,9 @@ function HomeContent(): React.ReactElement {
         setInitialMedicineId(medicineIdParam || undefined);
         setInitialMedicineIsSupplement(undefined);
         setShowMedicineModal(true);
+        break;
+      case 'timers':
+        window.dispatchEvent(new CustomEvent('openTimersSheet'));
         break;
       default:
         break;
@@ -567,13 +573,91 @@ function HomeContent(): React.ReactElement {
   }, [selectedBaby?.id]);
 
   return (
-    <div className="relative isolate">
-      {/* Activity Tile Group */}
+    <div className="relative isolate mx-auto max-w-4xl space-y-2 pb-6">
+      {/* Reminders Summary Strip (sorted overdue / soonest due first) */}
+      {selectedBaby?.id && (
+        <RemindersStrip
+          babyId={selectedBaby.id}
+          refreshKey={refreshTrigger}
+          onLogReminder={(item: ReminderItem) => {
+            if (item.kind === 'feed') {
+              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
+                handleFeedPause();
+              }
+              setShowFeedModal(true);
+            } else if (item.kind === 'diaper') {
+              setShowDiaperModal(true);
+            } else if (item.kind === 'pump') {
+              setShowPumpModal(true);
+            } else if (item.kind === 'medicine') {
+              setInitialMedicineId(item.medicineId);
+              setInitialMedicineIsSupplement(item.isSupplement);
+              setShowMedicineModal(true);
+            }
+          }}
+        />
+      )}
+
+      {/* Actionable Age-Based Guidance Card */}
+      {selectedBaby?.id && selectedBaby.birthDate && (
+        <AgeGuidanceCard
+          babyId={selectedBaby.id}
+          birthDate={selectedBaby.birthDate}
+          currentWakeWindowMinutes={(selectedBaby as { wakeWindowMinutes?: number | null }).wakeWindowMinutes}
+          onUpdateBaby={async (patch) => {
+            const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+            const res = await fetch('/api/baby', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify({ id: selectedBaby.id, ...patch }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json.success && json.data) {
+              setSelectedBaby(json.data);
+              triggerRefresh();
+            }
+          }}
+          onStartWakeWindow={async (goalMinutes) => {
+            await activeTimers.startTimer({
+              babyId: selectedBaby.id,
+              kind: 'WAKE_WINDOW',
+              label: t('Wake Window'),
+              goalSeconds: goalMinutes * 60,
+            });
+          }}
+          onLogMilestone={() => setShowMilestoneModal(true)}
+          onLogFood={() => setShowFoodModal(true)}
+        />
+      )}
+
+      {/* Quick Log Grid */}
       {selectedBaby?.id && (
         <ActivityTileGroup
           selectedBaby={selectedBaby}
           sleepingBabies={sleepingBabies}
           feedingBabies={feedingBabies}
+          activeKinds={new Set([
+            ...(sleepingBabies.has(selectedBaby.id) ? ['sleep'] : []),
+            ...(feedingBabies.has(selectedBaby.id) ? ['feed'] : []),
+            ...(activeTimers.snapshot?.timers ?? []).map((tm) => tm.kind.toLowerCase()),
+          ])}
+          onQuickStartTimer={(activityKey) => {
+            if (!selectedBaby?.id) return;
+            if (activityKey === 'sleep') {
+              setShowSleepModal(true);
+            } else if (activityKey === 'feed') {
+              setShowFeedModal(true);
+            } else if (activityKey === 'pump') {
+              void activeTimers.startTimer({ babyId: selectedBaby.id, kind: 'PUMP', label: t('Pump'), activeSide: 'BOTH', goalSeconds: 15 * 60 }).catch(() => setShowPumpModal(true));
+            } else if (activityKey === 'play') {
+              void activeTimers.startTimer({ babyId: selectedBaby.id, kind: 'PLAY', playType: 'TUMMY_TIME', label: t('Tummy Time'), goalSeconds: 10 * 60 }).catch(() => setShowActivityModal(true));
+            } else if (activityKey === 'bath') {
+              void activeTimers.startTimer({ babyId: selectedBaby.id, kind: 'BATH', label: t('Bath') }).catch(() => setShowBathModal(true));
+            }
+          }}
           sleepStartTime={sleepStartTime}
           lastSleepEndTime={lastSleepEndTime}
           lastFeedTime={lastFeedTime}
@@ -632,33 +716,9 @@ function HomeContent(): React.ReactElement {
         />
       )}
 
-      {/* Reminders Summary Strip */}
-      {selectedBaby?.id && (
-        <RemindersStrip
-          babyId={selectedBaby.id}
-          refreshKey={refreshTrigger}
-          onLogReminder={(item: ReminderItem) => {
-            if (item.kind === 'feed') {
-              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
-                handleFeedPause();
-              }
-              setShowFeedModal(true);
-            } else if (item.kind === 'diaper') {
-              setShowDiaperModal(true);
-            } else if (item.kind === 'pump') {
-              setShowPumpModal(true);
-            } else if (item.kind === 'medicine') {
-              setInitialMedicineId(item.medicineId);
-              setInitialMedicineIsSupplement(item.isSupplement);
-              setShowMedicineModal(true);
-            }
-          }}
-        />
-      )}
-
       {/* Timeline Section */}
       {selectedBaby?.id && (
-        <Card className="overflow-hidden border-0 shadow-none backdrop-blur-none relative z-0">
+        <Card className="relative z-0 mx-4 overflow-hidden rounded-[14px] border border-border bg-surface shadow-none backdrop-blur-none">
           <TimelineV2
             babyId={selectedBaby.id}
             refreshTrigger={refreshTrigger}

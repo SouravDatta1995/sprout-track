@@ -19,6 +19,7 @@ import { getBabyReminders } from '../reminders/query';
 import { type ReminderItem } from '../reminders/status';
 import { signActionToken } from './actionToken';
 import { isPublicReachableUrl } from './ntfyValidation';
+import { checkGoalTimers } from './goalTimerCheck';
 
 type AlertState = 'approaching' | 'due' | 'overdue';
 
@@ -491,8 +492,13 @@ export async function checkTimerExpirations(): Promise<number> {
     });
 
     if (timerPreferences.length === 0) {
-      console.log('[TimerCheck] No enabled timer preferences found');
-      return 0;
+      const goalSent = await checkGoalTimers(now).catch((err) => {
+        console.error('[TimerCheck] Error checking goal timers:', err);
+        return 0;
+      });
+      notificationsSent += goalSent;
+      console.log(`[TimerCheck] No enabled feed/diaper/med preferences; ${goalSent} goal alert(s) sent`);
+      return notificationsSent;
     }
 
     // Group preferences by baby and event type
@@ -748,6 +754,12 @@ export async function checkTimerExpirations(): Promise<number> {
         }
       }
     }
+
+    const goalSent = await checkGoalTimers(now).catch((err) => {
+      console.error('[TimerCheck] Error checking goal timers:', err);
+      return 0;
+    });
+    notificationsSent += goalSent;
 
     const duration = Date.now() - startTime;
     console.log(

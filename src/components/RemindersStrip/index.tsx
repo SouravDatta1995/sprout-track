@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BellOff, Icon, Pill, PillBottle } from 'lucide-react';
-import { bottleBaby, diaper } from '@lucide/lab';
+import { BellOff } from 'lucide-react';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { useLocalization } from '@/src/context/localization';
 import {
@@ -39,14 +39,16 @@ interface RemindersApiResponse {
 function renderReminderIcon(item: ReminderItem) {
   switch (item.kind) {
     case 'feed':
-      return <Icon iconNode={bottleBaby} className="h-4 w-4" aria-hidden="true" />;
+      return <ActivityIcon type="feed" size="xs" container={false} />;
     case 'diaper':
-      return <Icon iconNode={diaper} className="h-4 w-4" aria-hidden="true" />;
+      return <ActivityIcon type="diaper" size="xs" container={false} />;
     case 'medicine':
-      return item.isSupplement ? (
-        <Pill className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <PillBottle className="h-4 w-4" aria-hidden="true" />
+      return (
+        <ActivityIcon
+          type={item.isSupplement ? 'supplement' : 'medicine'}
+          size="xs"
+          container={false}
+        />
       );
     default:
       return null;

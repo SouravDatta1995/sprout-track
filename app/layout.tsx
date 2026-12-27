@@ -10,7 +10,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover' as const,
-  themeColor: '#0d9488',
+  themeColor: '#1F6E66',
 };
 
 export const metadata: Metadata = {
@@ -95,7 +95,7 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={cn('h-full', fontSans.variable)} suppressHydrationWarning>
-      <body className={cn('min-h-full bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-50 dark:bg-gradient-to-br dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 font-sans antialiased')} suppressHydrationWarning>
+      <body className={cn('min-h-full bg-canvas text-text font-sans antialiased')} suppressHydrationWarning>
         <LocalizationProvider>
           <TimezoneProvider>
             {children}

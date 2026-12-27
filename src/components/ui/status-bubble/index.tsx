@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Droplets, Moon, Sun, Icon } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { cn } from "@/src/lib/utils";
 import { statusBubbleStyles as styles } from './status-bubble.styles';
 import { StatusBubbleProps, StatusStyle } from './status-bubble.types';
@@ -97,17 +97,17 @@ export function StatusBubble({
       case 'feedActive':
         return {
           bgColor: styles.statusStyles.feedActive.bgColor,
-          icon: <Icon iconNode={bottleBaby} className={styles.icon} aria-hidden="true" />
+          icon: <ActivityIcon type="feed" size="xs" container={false} iconClassName={styles.icon} />
         };
       case 'feed':
         return {
           bgColor: isWarning ? styles.statusStyles.feed.warning : styles.statusStyles.feed.normal,
-          icon: <Icon iconNode={bottleBaby} className={styles.icon} aria-hidden="true" />
+          icon: <ActivityIcon type="feed" size="xs" container={false} iconClassName={styles.icon} />
         };
       case 'diaper':
         return {
           bgColor: isWarning ? styles.statusStyles.diaper.warning : styles.statusStyles.diaper.normal,
-          icon: <Icon iconNode={diaper} className={styles.icon} aria-hidden="true" />
+          icon: <ActivityIcon type="diaper" size="xs" container={false} iconClassName={styles.icon} />
         };
       case 'pump':
         return {

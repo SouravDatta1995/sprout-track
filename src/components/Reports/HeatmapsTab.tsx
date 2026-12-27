@@ -2,9 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Grid3X3, Loader2, Moon, Sun, BedDouble } from 'lucide-react';
-import { Icon } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
-import { LampWallDown } from 'lucide-react';
+import { BottleIcon, BreastPumpIcon, DiaperIcon } from '@/src/components/ui/activity-icon/custom-svgs';
 import { cn } from '@/src/lib/utils';
 import { styles } from './reports.styles';
 import { HeatmapsTabProps } from './reports.types';
@@ -33,9 +31,9 @@ const HEATMAP_ICONS: Record<HeatmapType, { icon: any; isLabIcon?: boolean }> = {
   bedtime: { icon: Moon },
   naps: { icon: BedDouble },
   allSleep: { icon: Moon },
-  feeds: { icon: bottleBaby, isLabIcon: true },
-  diapers: { icon: diaper, isLabIcon: true },
-  pumps: { icon: LampWallDown },
+  feeds: { icon: BottleIcon },
+  diapers: { icon: DiaperIcon },
+  pumps: { icon: BreastPumpIcon },
 };
 
 const HEATMAP_LABELS: Record<HeatmapType, string> = {
@@ -123,9 +121,7 @@ const HeatmapsTab: React.FC<HeatmapsTabProps> = ({
           const iconConfig = HEATMAP_ICONS[type];
           return (
             <div key={type} className="flex items-center gap-1">
-              {iconConfig.isLabIcon ? (
-                <Icon iconNode={iconConfig.icon} aria-hidden="true" className="h-3 w-3" style={{ color: colors.base }} />
-              ) : (
+              {(
                 <iconConfig.icon aria-hidden="true" className="h-3 w-3" style={{ color: colors.base }} />
               )}
               <span className="text-[10px] text-gray-500">{t(HEATMAP_LABELS[type])}</span>

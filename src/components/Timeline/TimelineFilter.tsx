@@ -8,12 +8,11 @@ import {
   ChevronRight,
   Bath,
   ChevronDown,
-  LampWallDown,
   Trophy,
   Ruler,
   PillBottle,
 } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { FilterType, TimelineFilterProps } from './types';
 import {
   DropdownMenu,
@@ -47,12 +46,12 @@ const TimelineFilter = ({
   // Define filter types and their icons
   const filterOptions = [
     { type: 'sleep', icon: <Moon className="h-4 w-4" aria-hidden="true" />, label: t('Sleep') },
-    { type: 'feed', icon: <Icon iconNode={bottleBaby} className="h-4 w-4" aria-hidden="true" />, label: t('Feed') },
-    { type: 'diaper', icon: <Icon iconNode={diaper} className="h-4 w-4" aria-hidden="true" />, label: t('Diaper') },
+    { type: 'feed', icon: <ActivityIcon type="feed" size="xs" container={false} />, label: t('Feed') },
+    { type: 'diaper', icon: <ActivityIcon type="diaper" size="xs" container={false} />, label: t('Diaper') },
     { type: 'bath', icon: <Bath className="h-4 w-4" aria-hidden="true" />, label: t('Bath') },
     { type: 'note', icon: <Edit className="h-4 w-4" aria-hidden="true" />, label: t('Note') },
-    { type: 'pump', icon: <LampWallDown className="h-4 w-4" aria-hidden="true" />, label: t('Pump') },
-    ...(enableBreastMilkTracking ? [{ type: 'breast-milk-adjustment' as const, icon: <LampWallDown className="h-4 w-4" aria-hidden="true" />, label: t('Milk Adjust') }] : []),
+    { type: 'pump', icon: <ActivityIcon type="pump" size="xs" container={false} />, label: t('Pump') },
+    ...(enableBreastMilkTracking ? [{ type: 'breast-milk-adjustment' as const, icon: <ActivityIcon type="pump" size="xs" container={false} />, label: t('Milk Adjust') }] : []),
     { type: 'milestone', icon: <Trophy className="h-4 w-4" aria-hidden="true" />, label: t('Milestone') },
     { type: 'measurement', icon: <Ruler className="h-4 w-4" aria-hidden="true" />, label: t('Measurement') },
     { type: 'medicine', icon: <PillBottle className="h-4 w-4" aria-hidden="true" />, label: t('Medicine') },

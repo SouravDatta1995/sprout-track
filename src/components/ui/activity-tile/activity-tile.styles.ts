@@ -48,37 +48,21 @@ export const activityTileStyles = {
   },
 
   icon: {
-    base: "h-16 w-16",
+    base: "h-6 w-6",
     variants: {
-      sleep: "text-gray-700",
-      feed: "text-blue-600",
-      diaper: "text-teal-600",
-      note: "text-yellow-600",
-      bath: "text-orange-600",
-      pump: "text-purple-600",
-      play: "text-orange-400",
-      measurement: "text-indigo-600",
-      medicine: "text-red-600",
-      vaccine: "text-red-600",
-      food: "text-lime-600",
-      milestone: "text-pink-600",
-      default: "text-gray-800"
-    },
-    // Default icon paths for each variant
-    defaultIcons: {
-      sleep: '/crib-128.png',
-      feed: '/bottle-128.png',
-      diaper: '/diaper-128.png',
-      note: '/note-128.png',
-      bath: '/bath-128.png',
-      pump: '/pump-128.png',
-      play: '/activity-128.png',
-      measurement: '/measurement-128.png',
-      milestone: '/milestone-128.png',
-      medicine: '/med-128.png',
-      vaccine: '/vaccine-128.png',
-      food: '/food-256.png',
-      default: '/default-128.png'
+      sleep: "text-[var(--icon-sleep)]",
+      feed: "text-[var(--icon-feed)]",
+      diaper: "text-[var(--icon-diaper)]",
+      note: "text-[var(--icon-note)]",
+      bath: "text-[var(--icon-bath)]",
+      pump: "text-[var(--icon-pump)]",
+      play: "text-[var(--icon-play)]",
+      measurement: "text-[var(--icon-measurement)]",
+      medicine: "text-[var(--icon-medicine)]",
+      vaccine: "text-[var(--icon-vaccine)]",
+      food: "text-[var(--icon-food)]",
+      milestone: "text-[var(--icon-milestone)]",
+      default: "text-text-muted"
     }
   },
   

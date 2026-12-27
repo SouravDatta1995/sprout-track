@@ -10,14 +10,13 @@ import {
   Utensils,
   Bath,
   Trophy,
-  LampWallDown,
   Ruler,
   Scale,
   RotateCw,
   Thermometer,
   PillBottle
 } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { Card } from '@/src/components/ui/card';
 import { cardStyles } from '@/src/components/ui/card/card.styles';
 import { useTheme } from '@/src/context/theme';
@@ -457,17 +456,17 @@ export const DailyStats: React.FC<DailyStatsProps> = ({ activities, date, isLoad
             stats={[
               ...(awakeTime !== '0h 0m' ? [{ icon: <Sun className="h-3 w-3 text-amber-500" aria-hidden="true" />, label: "Awake", value: awakeTime }] : []),
               ...(sleepTime !== '0h 0m' ? [{ icon: <Moon className="h-3 w-3 text-gray-700" aria-hidden="true" />, label: "Sleep", value: sleepTime }] : []),
-              ...(totalConsumed !== 'None' ? [{ icon: <Icon iconNode={bottleBaby} className="h-3 w-3 text-sky-600" aria-hidden="true" />, label: "Bottle", value: totalConsumed }] : []),
-              ...(diaperChanges !== '0' ? [{ icon: <Icon iconNode={diaper} className="h-3 w-3 text-teal-600" aria-hidden="true" />, label: "Diapers", value: diaperChanges }] : []),
-              ...(poopCount !== '0' ? [{ icon: <Icon iconNode={diaper} className="h-3 w-3 text-amber-700" aria-hidden="true" />, label: "Poops", value: poopCount }] : []),
+              ...(totalConsumed !== 'None' ? [{ icon: <ActivityIcon type="bottle" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Bottle", value: totalConsumed }] : []),
+              ...(diaperChanges !== '0' ? [{ icon: <ActivityIcon type="diaper" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Diapers", value: diaperChanges }] : []),
+              ...(poopCount !== '0' ? [{ icon: <ActivityIcon type="diaper" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Poops", value: poopCount }] : []),
               ...(solidsConsumed !== 'None' ? [{ icon: <Utensils className="h-3 w-3 text-green-600" aria-hidden="true" />, label: "Solids", value: solidsConsumed }] : []),
               ...(leftBreastTime !== '0h 0m' ? [{ icon: <Droplet className="h-3 w-3 text-blue-500" aria-hidden="true" />, label: "Left", value: leftBreastTime }] : []),
               ...(rightBreastTime !== '0h 0m' ? [{ icon: <Droplet className="h-3 w-3 text-red-500" aria-hidden="true" />, label: "Right", value: rightBreastTime }] : []),
               ...(noteCount !== '0' ? [{ icon: <StickyNote className="h-3 w-3 text-yellow-500" aria-hidden="true" />, label: "Notes", value: noteCount }] : []),
               ...(bathCount !== '0' ? [{ icon: <Bath className="h-3 w-3 text-orange-500" aria-hidden="true" />, label: "Baths", value: bathCount }] : []),
               ...(milestoneCount !== '0' ? [{ icon: <Trophy className="h-3 w-3 text-blue-500" aria-hidden="true" />, label: "Milestones", value: milestoneCount }] : []),
-              ...(pumpTotals !== 'None' ? [{ icon: <LampWallDown className="h-3 w-3 text-purple-500" aria-hidden="true" />, label: "Pumped", value: pumpTotals }] : []),
-              ...(breastMilkBalance ? [{ icon: <LampWallDown className="h-3 w-3 text-purple-500" aria-hidden="true" />, label: t('Breast Milk Stored'), value: breastMilkBalance }] : []),
+              ...(pumpTotals !== 'None' ? [{ icon: <ActivityIcon type="pump" size="xs" container={false} iconClassName="h-3 w-3" />, label: "Pumped", value: pumpTotals }] : []),
+              ...(breastMilkBalance ? [{ icon: <ActivityIcon type="pump" size="xs" container={false} iconClassName="h-3 w-3" />, label: t('Breast Milk Stored'), value: breastMilkBalance }] : []),
               ...(medicineCounts.length > 0 ? medicineCounts.map(med => ({ 
                 icon: <PillBottle className="h-3 w-3 text-green-600" aria-hidden="true" />, 
                 label: med.name, 
@@ -535,21 +534,21 @@ export const DailyStats: React.FC<DailyStatsProps> = ({ activities, date, isLoad
               />
               {totalConsumed !== 'None' && (
                 <StatItem 
-                  icon={<Icon iconNode={bottleBaby} className="h-4 w-4 text-sky-600" aria-hidden="true" />} 
+                  icon={<ActivityIcon type="feed" size="sm" container={false} />} 
                   label="Bottle" 
                   value={totalConsumed} 
                 />
               )}
               {diaperChanges !== '0' && (
                 <StatItem 
-                  icon={<Icon iconNode={diaper} className="h-4 w-4 text-teal-600" aria-hidden="true" />} 
+                  icon={<ActivityIcon type="diaper" size="sm" container={false} />} 
                   label="Diaper Changes" 
                   value={diaperChanges} 
                 />
               )}
               {poopCount !== '0' && (
                 <StatItem 
-                  icon={<Icon iconNode={diaper} className="h-4 w-4 text-amber-700" aria-hidden="true" />} 
+                  icon={<ActivityIcon type="diaper" size="sm" container={false} />} 
                   label="Poops" 
                   value={poopCount} 
                 />
@@ -598,14 +597,14 @@ export const DailyStats: React.FC<DailyStatsProps> = ({ activities, date, isLoad
               )}
               {pumpTotals !== 'None' && (
                 <StatItem
-                  icon={<LampWallDown className="h-4 w-4 text-purple-500" aria-hidden="true" />}
+                  icon={<ActivityIcon type="pump" size="sm" container={false} />}
                   label="Pumped"
                   value={pumpTotals}
                 />
               )}
               {breastMilkBalance && (
                 <StatItem
-                  icon={<LampWallDown className="h-4 w-4 text-purple-500" aria-hidden="true" />}
+                  icon={<ActivityIcon type="pump" size="sm" container={false} />}
                   label={t('Breast Milk Stored')}
                   value={breastMilkBalance}
                 />

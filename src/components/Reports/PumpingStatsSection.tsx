@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { LampWallDown } from 'lucide-react';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { cn } from '@/src/lib/utils';
 import { Card, CardContent } from '@/src/components/ui/card';
 import {
@@ -84,7 +84,7 @@ const PumpingStatsSection: React.FC<PumpingStatsSectionProps> = ({ stats, activi
     <>
       <AccordionItem value="pumping">
         <AccordionTrigger className={cn(styles.accordionTrigger, "reports-accordion-trigger")}>
-          <LampWallDown aria-hidden="true" className={cn(styles.accordionTriggerIcon, "reports-accordion-trigger-icon reports-icon-pump")} />
+          <ActivityIcon type="pump" size="sm" container={false} iconClassName={cn(styles.accordionTriggerIcon, "reports-accordion-trigger-icon reports-icon-pump")} />
           <span>{t('Pumping Statistics')}</span>
         </AccordionTrigger>
         <AccordionContent className={styles.accordionContent}>

@@ -386,3 +386,174 @@
 .nursery-preset-opt:hover { background: rgba(255,255,255,.08); }
 .nursery-preset-opt .nursery-preset-dots i { width: 16px; height: 16px; margin-left: -5px; border-width: 2px; }
 .nursery-preset-name { font-size: 13px; font-weight: 500; }
+
+/* ---- Calm Sage Low-Light & OLED Red-Shift presets ---- */
+.nursery-stage.nursery-sage { background: #111715; color: #E6ECE9; }
+.nursery-stage.nursery-sage .nursery-drawer { background: #18211E; border-left-color: #2A3733; color: #E6ECE9; }
+.nursery-stage.nursery-sage .nursery-dotlock { background: #5EB2A7; box-shadow: 0 0 8px #5EB2A7; }
+.nursery-stage.nursery-sage .nursery-togcard.on { background: rgba(94,178,167,.12); border-color: rgba(94,178,167,.42); }
+.nursery-stage.nursery-sage .nursery-togcard.on .k,
+.nursery-stage.nursery-sage .nursery-tstate.on { color: #99D6CF; }
+.nursery-stage.nursery-sage .nursery-sw-toggle.on,
+.nursery-stage.nursery-sage .nursery-scene.on .nm::after { background: #5EB2A7; }
+.nursery-stage.nursery-sage .nursery-preset-menu { background: rgba(24,33,30,.98); border-color: #2A3733; }
+
+.nursery-stage.nursery-red-shift { background: #090606; color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-ghost { color: rgba(227,171,163,.72); }
+.nursery-stage.nursery-red-shift .nursery-ghost:hover { color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-date,
+.nursery-stage.nursery-red-shift .nursery-card-meta .d,
+.nursery-stage.nursery-red-shift .nursery-footer .m,
+.nursery-stage.nursery-red-shift .nursery-footer .l { color: #A46F68; }
+.nursery-stage.nursery-red-shift .nursery-card-meta .t,
+.nursery-stage.nursery-red-shift .nursery-card-meta .status { color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-card,
+.nursery-stage.nursery-red-shift .nursery-tile,
+.nursery-stage.nursery-red-shift .nursery-timer,
+.nursery-stage.nursery-red-shift .nursery-med-pill {
+  background: rgba(20,11,11,.88);
+  border-color: #311B1B;
+  color: #E3ABA3;
+  box-shadow: 0 8px 32px rgba(0,0,0,.45);
+}
+.nursery-stage.nursery-red-shift .nursery-abtn,
+.nursery-stage.nursery-red-shift .nursery-tqa-btn {
+  background: rgba(30,17,17,.92);
+  border-color: #311B1B;
+  color: #E3ABA3;
+}
+.nursery-stage.nursery-red-shift .nursery-abtn:hover,
+.nursery-stage.nursery-red-shift .nursery-tqa-btn:hover { background: #2A1514; }
+.nursery-stage.nursery-red-shift .nursery-drawer { background: #140B0B; border-left-color: #311B1B; color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-dotlock { background: #C7675C; box-shadow: 0 0 8px #C7675C; }
+.nursery-stage.nursery-red-shift .nursery-togcard.on { background: #2A1514; border-color: #C7675C; }
+.nursery-stage.nursery-red-shift .nursery-togcard.on .k,
+.nursery-stage.nursery-red-shift .nursery-tstate.on { color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-sw-toggle.on,
+.nursery-stage.nursery-red-shift .nursery-scene.on .nm::after { background: #C7675C; }
+.nursery-stage.nursery-red-shift .nursery-preset-menu { background: rgba(20,11,11,.98); border-color: #311B1B; }
+.nursery-stage.nursery-red-shift .nursery-timer-sleeping { background: #1A0E0E; border-color: #462525; }
+.nursery-stage.nursery-red-shift .nursery-timer-sleeping .nursery-timer-value { color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-timer-warning { background: #2F1515; border-color: #D96862; }
+.nursery-stage.nursery-red-shift .nursery-timer-warning .nursery-timer-value { color: #F0B6B0; }
+.nursery-stage.nursery-red-shift .nursery-timer-badge { background: rgba(217,104,98,.22); color: #F0B6B0; }
+
+/* One-tap lighting preset chip in Nursery topbar */
+.nursery-topbar-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: clamp(10px, 1.8vw, 22px); }
+.nursery-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.07);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+.nursery-preset-chip:hover { background: rgba(255,255,255,.13); }
+.nursery-preset-chip.active { background: rgba(94,178,167,.18); border-color: rgba(94,178,167,.55); }
+.nursery-stage.nursery-red-shift .nursery-preset-chip { background: #1E1111; border-color: #311B1B; color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-preset-chip.active { background: #2A1514; border-color: #C7675C; }
+
+/* Touch target floor (44px+ global, 56px+ primary activity actions on desktop/tablet) */
+.nursery-ghost { min-height: 44px; display: inline-flex; align-items: center; }
+.nursery-abtn { min-height: 48px; }
+@media (min-width: 681px) {
+  .nursery-abtn { min-height: 56px; }
+}
+
+/* Manual Wake Window countdown strip beneath TimerBlocks */
+.nursery-wake-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  width: min(1080px, 92vw);
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,var(--cardline, .14));
+  background: rgba(255,255,255,var(--cardbg, .08));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: inherit;
+}
+.nursery-stage.nursery-red-shift .nursery-wake-strip {
+  background: rgba(20,11,11,.88);
+  border-color: #311B1B;
+}
+.nursery-wake-strip.overdue {
+  border-color: rgba(226,164,90,.55);
+  background: rgba(46,35,22,.45);
+}
+.nursery-stage.nursery-red-shift .nursery-wake-strip.overdue {
+  border-color: #D48A5A;
+  background: #2B1810;
+}
+.nursery-wake-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.nursery-wake-label { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.nursery-wake-time { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.nursery-wake-actions { display: flex; align-items: center; gap: 8px; }
+.nursery-wake-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.08);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nursery-wake-btn.primary {
+  background: rgba(94,178,167,.22);
+  border-color: rgba(94,178,167,.55);
+}
+.nursery-stage.nursery-red-shift .nursery-wake-btn { background: #1E1111; border-color: #311B1B; color: #E3ABA3; }
+.nursery-stage.nursery-red-shift .nursery-wake-btn.primary { background: #2A1514; border-color: #C7675C; }
+
+/* SettingsDrawer grouped tabs */
+.nursery-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 0 26px 14px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.05);
+  flex-shrink: 0;
+}
+.nursery-tabs button {
+  min-height: 40px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: rgba(255,255,255,.6);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 4px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.nursery-tabs button.on {
+  background: rgba(255,255,255,.14);
+  color: inherit;
+}
+.nursery-stage.nursery-sage .nursery-tabs button.on {
+  background: rgba(94,178,167,.2);
+  color: #E6ECE9;
+}
+.nursery-stage.nursery-red-shift .nursery-tabs button { color: #A46F68; }
+.nursery-stage.nursery-red-shift .nursery-tabs button.on { background: #2A1514; color: #E3ABA3; }
+@media (max-width: 680px) {
+  .nursery-wake-strip { width: 100%; max-width: 520px; }
+  .nursery-tabs { margin: 0 18px 12px; }
+}
+

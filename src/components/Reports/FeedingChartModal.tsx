@@ -48,15 +48,15 @@ const formatMinutes = (minutes: number): string => {
 // Generate colors for different types
 const generateColors = (count: number): string[] => {
   const colors = [
-    '#6366f1', // indigo
-    '#14b8a6', // teal
-    '#f59e0b', // amber
+    '#46698F', // indigo
+    '#1F6E66', // teal
+    '#A86E2E', // amber
     '#ef4444', // red
     '#8b5cf6', // violet
     '#06b6d4', // cyan
     '#10b981', // emerald
-    '#f97316', // orange
-    '#ec4899', // pink
+    '#A86214', // orange
+    '#9A4658', // pink
     '#84cc16', // lime
   ];
   return Array.from({ length: count }, (_, i) => colors[i % colors.length]);
@@ -345,9 +345,9 @@ const FeedingChartModal: React.FC<FeedingChartModalProps> = ({
                       yAxisId="count"
                       type="monotone"
                       dataKey="count"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                       name={t('Feed Count')}
                     />
@@ -443,9 +443,9 @@ const FeedingChartModal: React.FC<FeedingChartModalProps> = ({
                       yAxisId="count"
                       type="monotone"
                       dataKey="count"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                       name={t('Feed Count')}
                     />
@@ -453,14 +453,14 @@ const FeedingChartModal: React.FC<FeedingChartModalProps> = ({
                       yAxisId="duration"
                       dataKey="leftAvg"
                       stackId="duration"
-                      fill="#6366f1"
+                      fill="#46698F"
                       name={t('Left Avg')}
                     />
                     <Bar
                       yAxisId="duration"
                       dataKey="rightAvg"
                       stackId="duration"
-                      fill="#ec4899"
+                      fill="#9A4658"
                       name={t('Right Avg')}
                     />
                   </ComposedChart>
@@ -535,9 +535,9 @@ const FeedingChartModal: React.FC<FeedingChartModalProps> = ({
                       yAxisId="count"
                       type="monotone"
                       dataKey="count"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                       name={t('Feed Count')}
                     />

@@ -8,17 +8,24 @@ import { useLocalization } from '@/src/context/localization';
 import { useWakeLock } from '@/src/hooks/useWakeLock';
 import { useFullscreen } from '@/src/hooks/useFullscreen';
 import { useNurserySettings } from '@/src/hooks/useNurserySettings';
+import { useActiveTimers } from '@/src/hooks/useActiveTimers';
 import { autoIconColor } from '@/src/utils/nursery/colorMath';
 import { TileEntry, formatTileLogs } from '@/src/utils/nursery/tileLog';
 import { isWithinTileWindow } from '@/src/utils/nursery/activityFreshness';
 import { computeLatestStatus } from '@/src/utils/latestStatus';
 import { parseFeedTimerTypes, foodCountsForTimer } from '@/src/utils/feedTimerConfig';
+import { computeElapsedSeconds } from '@/src/lib/timers/lifecycle';
+import { getAgeGuidance } from '@/src/lib/age-guidance';
 import type { LatestStatusData } from '@/src/components/Timeline/types';
 import type { ReminderItem } from '@/src/lib/reminders/status';
+import type { ActiveTimerResponse } from '@/app/api/types';
 import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { isNativeApp } from '@/src/utils/native-app';
 import { nurseryDisplayControls } from '@/src/utils/shell-chrome';
+import { formatClockDuration } from '@/src/components/TimerDock';
+import { TimerConfirmSheet } from '@/src/components/TimerDock/TimerConfirmSheet';
 import { Baby } from '@prisma/client';
+import { Moon, Sun } from 'lucide-react';
 import { ClockBlock } from './ClockBlock';
 import { TimerBlocks } from './TimerBlocks';
 import { MedicationStrip } from './TimerBlocks/MedicationStrip';
@@ -30,10 +37,12 @@ import { usePumpActions } from './activities/usePumpActions';
 import { useDiaperActions } from './activities/useDiaperActions';
 import { useSleepActions } from './activities/useSleepActions';
 import { useFoodActions } from './activities/useFoodActions';
+import { buildPlayActivityView } from './activities/usePlayActions';
+import { buildBathActivityView } from './activities/useBathActions';
 import { ActivityCard } from './activities/ActivityCard';
 import { BigTile } from './activities/BigTile';
 import { UndoToast } from './activities/UndoToast';
-import { UndoInfo } from './activities/types';
+import { UndoInfo, undoDeleteLog } from './activities/types';
 import './nursery.css';
 
 export function NurseryModeContainer() {
@@ -46,6 +55,7 @@ export function NurseryModeContainer() {
   const wakeLock = useWakeLock();
   const fullscreen = useFullscreen();
   const { settings, isLoading, updateSettings } = useNurserySettings();
+  const activeTimers = useActiveTimers(selectedBaby?.id);
 
   const [entries, setEntries] = useState<Record<string, TileEntry>>({});
   // Feed/sleep/diaper status for the timer blocks — null until the first poll lands.
@@ -53,6 +63,8 @@ export function NurseryModeContainer() {
   const [medications, setMedications] = useState<ReminderItem[]>([]);
   const [babies, setBabies] = useState<Baby[]>([]);
   const [undo, setUndo] = useState<UndoInfo | null>(null);
+  const [confirmTimer, setConfirmTimer] = useState<ActiveTimerResponse | null>(null);
+  const [timerNow, setTimerNow] = useState(() => new Date());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [enableBreastMilkTracking, setEnableBreastMilkTracking] = useState(true);
   const [photosEnabled, setPhotosEnabled] = useState(false);
@@ -78,6 +90,7 @@ export function NurseryModeContainer() {
   const lastSeenRef = useRef<Record<string, string>>({});
   const lastSeenDayRef = useRef<string>('');
   const fetchActivityRef = useRef<(() => void) | null>(null);
+  const fetchRemindersRef = useRef<(() => void) | null>(null);
 
   // Listen for orientation changes
   useLayoutEffect(() => {
@@ -357,6 +370,7 @@ export function NurseryModeContainer() {
       }
     };
 
+    fetchRemindersRef.current = fetchReminders;
     fetchReminders();
     const id = setInterval(fetchReminders, 30000);
     const onVisible = () => {
@@ -366,21 +380,84 @@ export function NurseryModeContainer() {
 
     return () => {
       cancelled = true;
+      fetchRemindersRef.current = null;
       controller?.abort();
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [selectedBaby?.id, settings.timers.meds]);
 
+  const serverTimers = activeTimers.snapshot?.timers ?? [];
+  const pumpTimer = serverTimers.find(tm => tm.kind === 'PUMP') ?? null;
+  const playTimer = serverTimers.find(tm => tm.kind === 'PLAY') ?? null;
+  const bathTimer = serverTimers.find(tm => tm.kind === 'BATH') ?? null;
+  const wakeWindowTimer = serverTimers.find(tm => tm.kind === 'WAKE_WINDOW') ?? null;
+
+  const hasRunningServerTimer = [pumpTimer, playTimer, bathTimer, wakeWindowTimer].some(
+    tm => tm !== null && !tm.isPaused
+  );
+  useEffect(() => {
+    if (!hasRunningServerTimer) return;
+    setTimerNow(new Date());
+    const id = setInterval(() => setTimerNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, [hasRunningServerTimer]);
+
   // Localized here rather than in the poller: non-English bundles lazy-load, so
   // strings frozen at poll time stayed English for the life of the entry.
   const logs = useMemo(() => formatTileLogs(entries, timeFormat, t), [entries, timeFormat, t]);
 
+  const refreshActiveTimers = activeTimers.refresh;
   const handleLog = useCallback((tileId: string, note: string) => {
     setEntries(prev => ({ ...prev, [tileId]: { kind: 'note', at: new Date().toISOString(), note } }));
     // The write has landed — refresh now so the timer blocks don't wait for the next poll.
     fetchActivityRef.current?.();
-  }, []);
+    if (tileId === 'sleep') {
+      void refreshActiveTimers();
+    }
+  }, [refreshActiveTimers]);
+
+  const handleMarkMedicationGiven = useCallback(async (item: ReminderItem) => {
+    if (
+      !selectedBaby ||
+      !item.medicineId ||
+      typeof item.typicalDoseSize !== 'number' ||
+      item.typicalDoseSize <= 0
+    ) {
+      return;
+    }
+    try {
+      const authToken = localStorage.getItem('authToken');
+      const res = await fetch('/api/medicine-log', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({
+          babyId: selectedBaby.id,
+          medicineId: item.medicineId,
+          doseAmount: item.typicalDoseSize,
+          unitAbbr: item.unitAbbr ?? null,
+          time: toUTCString(new Date()),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
+        const logId = data.data?.id as string | undefined;
+        fetchRemindersRef.current?.();
+        if (logId) {
+          setUndo({
+            tileId: 'medicine',
+            message: `${item.label} ${t('logged')}`,
+            undo: () => undoDeleteLog('/api/medicine-log', logId),
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Failed to mark medication given:', err);
+    }
+  }, [selectedBaby, toUTCString, t]);
 
   // Stable identity: the container re-renders every second while an activity
   // timer runs, and UndoToast's auto-dismiss effect depends on this callback —
@@ -391,13 +468,17 @@ export function NurseryModeContainer() {
     if (!undo) return;
     const ok = await undo.undo();
     if (ok) {
-      setEntries(prev => {
-        const next = { ...prev };
-        delete next[undo.tileId];
-        return next;
-      });
-      lastSeenRef.current[undo.tileId] = '';
-      if (fetchActivityRef.current) fetchActivityRef.current();
+      if (undo.tileId === 'medicine') {
+        fetchRemindersRef.current?.();
+      } else {
+        setEntries(prev => {
+          const next = { ...prev };
+          delete next[undo.tileId];
+          return next;
+        });
+        lastSeenRef.current[undo.tileId] = '';
+        if (fetchActivityRef.current) fetchActivityRef.current();
+      }
     }
     setUndo(null);
   }, [undo]);
@@ -415,24 +496,91 @@ export function NurseryModeContainer() {
     setEntries({});
     setTimerStatus(null);
     setMedications([]);
+    setConfirmTimer(null);
     lastSeenRef.current = {};
   }, [babies, setSelectedBaby]);
+
+  const handleToggleRedShift = useCallback(() => {
+    if (settings.lightingPreset === 'redShift') {
+      updateSettings({ lightingPreset: 'sage', hue: 174, dim: 28, sat: 24, trans: 64 });
+    } else {
+      updateSettings({ lightingPreset: 'redShift' });
+    }
+  }, [settings.lightingPreset, updateSettings]);
 
   // Activity hooks — always called unconditionally (rules of hooks)
   const hookArgs = { babyId: selectedBaby?.id ?? '', toUTCString, onLog: handleLog, onUndoable: setUndo, enableBreastMilkTracking, sleepLocations: settings.sleep.locations };
   const feedView = useFeedActions(hookArgs);
-  const pumpView = usePumpActions(hookArgs);
+  const pumpView = usePumpActions(
+    hookArgs,
+    selectedBaby
+      ? {
+          timer: pumpTimer,
+          now: timerNow,
+          onStart: async (side) => {
+            await activeTimers.startTimer({
+              babyId: selectedBaby.id,
+              kind: 'PUMP',
+              label: t('Pump'),
+              activeSide: side,
+            });
+          },
+          onPause: activeTimers.pauseTimer,
+          onResume: activeTimers.resumeTimer,
+          onSwitchSide: activeTimers.switchPumpSide,
+          onStop: (timer) => setConfirmTimer(timer),
+        }
+      : undefined
+  );
   const diaperView = useDiaperActions(hookArgs);
   const sleepView = useSleepActions(hookArgs);
   const foodView = useFoodActions(hookArgs);
+  const playView = buildPlayActivityView({
+    timer: playTimer,
+    now: timerNow,
+    t,
+    onStart: () => {
+      if (!selectedBaby) return;
+      void activeTimers.startTimer({
+        babyId: selectedBaby.id,
+        kind: 'PLAY',
+        label: t('Tummy Time'),
+        playType: 'TUMMY_TIME',
+        goalSeconds: 10 * 60,
+      }).catch(err => console.error('Failed to start play timer:', err));
+    },
+    onPause: (id) => { void activeTimers.pauseTimer(id).catch(err => console.error(err)); },
+    onResume: (id) => { void activeTimers.resumeTimer(id).catch(err => console.error(err)); },
+    onStop: (timer) => setConfirmTimer(timer),
+  });
+  const bathView = buildBathActivityView({
+    timer: bathTimer,
+    now: timerNow,
+    t,
+    onStart: () => {
+      if (!selectedBaby) return;
+      void activeTimers.startTimer({
+        babyId: selectedBaby.id,
+        kind: 'BATH',
+        label: t('Bath'),
+      }).catch(err => console.error('Failed to start bath timer:', err));
+    },
+    onPause: (id) => { void activeTimers.pauseTimer(id).catch(err => console.error(err)); },
+    onResume: (id) => { void activeTimers.resumeTimer(id).catch(err => console.error(err)); },
+    onStop: (timer) => setConfirmTimer(timer),
+  });
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: '#0a0a1a' }}>
-        <div className="text-white/50 text-sm font-sans">{t('Loading')}...</div>
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center" style={{ background: '#111715' }}>
+        <div className="text-[#8FA099] text-sm font-sans">{t('Loading')}...</div>
       </div>
     );
   }
+
+  const isRedShift = settings.lightingPreset === 'redShift';
+  const isSage = settings.lightingPreset === 'sage';
+  const stageClass = `nursery-stage${isRedShift ? ' nursery-red-shift' : isSage ? ' nursery-sage' : ''}`;
 
   const trans = settings.trans;
   const cardBg = (0.16 - (trans / 100) * 0.15).toFixed(3);
@@ -440,12 +588,43 @@ export function NurseryModeContainer() {
   const line = (0.24 - (trans / 100) * 0.16).toFixed(3);
   const stageVars = { '--cardbg': cardBg, '--btnbg': btnBg, '--cardline': line, '--btnline': line } as CSSProperties;
 
-  const iconColor = settings.iconColor ?? (settings.scene === 'photo' && photoTint ? photoTint : autoIconColor(settings.hue));
+  const iconColor = isRedShift
+    ? '#E3ABA3'
+    : settings.iconColor ?? (settings.scene === 'photo' && photoTint ? photoTint : autoIconColor(settings.hue));
   const shape = settings.iconShape;
   const clockBabies = babies.map(b => ({ id: b.id, firstName: b.firstName }));
   const babyName = selectedBaby?.firstName ?? t('Sprout Track');
 
-  const views = [feedView, pumpView, diaperView, sleepView, foodView];
+  const defaultWakeWindowMinutes = selectedBaby
+    ? selectedBaby.wakeWindowMinutes ??
+      (selectedBaby.birthDate
+        ? getAgeGuidance(selectedBaby.birthDate).bracket.wakeWindowDefaultMinutes
+        : 90)
+    : 90;
+
+  let wakeWindowRemainingSec = 0;
+  let wakeWindowOverdue = false;
+  let wakeWindowDisplay = `${defaultWakeWindowMinutes}m`;
+  if (wakeWindowTimer) {
+    const elapsed = computeElapsedSeconds(
+      {
+        isPaused: wakeWindowTimer.isPaused,
+        duration: wakeWindowTimer.duration,
+        currentStartTime: wakeWindowTimer.currentStartTime ? new Date(wakeWindowTimer.currentStartTime) : null,
+        goalSeconds: wakeWindowTimer.goalSeconds,
+      },
+      timerNow
+    );
+    const goal = wakeWindowTimer.goalSeconds ?? defaultWakeWindowMinutes * 60;
+    const diff = goal - elapsed;
+    wakeWindowOverdue = diff < 0;
+    wakeWindowRemainingSec = Math.abs(diff);
+    wakeWindowDisplay = wakeWindowOverdue
+      ? `+${formatClockDuration(wakeWindowRemainingSec)}`
+      : formatClockDuration(wakeWindowRemainingSec);
+  }
+
+  const views = [feedView, pumpView, diaperView, sleepView, foodView, playView, bathView];
   const visible = views.filter(v => settings.acts[v.id]);
   const anyQuestion = visible.some(v => v.question);
   // Single-column mobile layout: surface running timers first instead of a fixed
@@ -475,18 +654,37 @@ export function NurseryModeContainer() {
       : t('Wake lock not supported');
 
   return (
-    <div className="nursery-stage" style={stageVars}>
+    <div className={stageClass} style={stageVars}>
       <style>{`* { -webkit-tap-highlight-color: transparent; }
         .nursery-stage input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: pointer; }`}</style>
 
-      <SceneBackground settings={settings} onPhotoTint={setPhotoTint} />
+      {isRedShift ? (
+        <div
+          className="nursery-bg"
+          aria-hidden="true"
+          style={{
+            background: 'radial-gradient(ellipse at 50% 0%, #210C0B 0%, #090606 68%)',
+          }}
+        />
+      ) : (
+        <SceneBackground settings={settings} onPhotoTint={setPhotoTint} />
+      )}
 
       <div className="nursery-fg">
         <div className="nursery-topbar" style={isLandscape ? { justifyContent: 'space-between' } : undefined}>
           {isLandscape && (
             <ClockBlock babyName={babyName} babies={clockBabies} selectedBabyId={selectedBaby?.id} onSelectBaby={handleSelectBaby} compact />
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(20px, 2.5vw, 40px)' }}>
+          <div className="nursery-topbar-actions">
+            <button
+              type="button"
+              className={`nursery-preset-chip${isRedShift ? ' active' : ''}`}
+              aria-pressed={isRedShift}
+              onClick={handleToggleRedShift}
+            >
+              {isRedShift ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              <span>{isRedShift ? t('Sage Night') : t('Red-Shift')}</span>
+            </button>
             <button type="button" className="nursery-ghost" onClick={() => setSettingsOpen(true)}>{t('Settings')}</button>
             <button type="button" className="nursery-ghost" onClick={handleExit}>{t('Exit')}</button>
           </div>
@@ -508,10 +706,67 @@ export function NurseryModeContainer() {
                 iconColor={iconColor}
                 iconShape={shape}
               />
+              {settings.timers.wakeWindow && (
+                <div className={`nursery-wake-strip${wakeWindowOverdue ? ' overdue' : ''}`} role="region" aria-label={t('Wake Window')}>
+                  <div className="nursery-wake-meta">
+                    <div>
+                      <div className="nursery-wake-label">{t('Wake Window')}</div>
+                      <div className="nursery-wake-time">
+                        {wakeWindowTimer
+                          ? `${wakeWindowDisplay}${wakeWindowTimer.isPaused ? ` · ${t('Paused')}` : wakeWindowOverdue ? ` ${t('overdue')}` : ` ${t('left')}`}`
+                          : `${defaultWakeWindowMinutes}m`}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="nursery-wake-actions">
+                    {wakeWindowTimer ? (
+                      <>
+                        <button
+                          type="button"
+                          className="nursery-wake-btn"
+                          onClick={() => {
+                            void (wakeWindowTimer.isPaused
+                              ? activeTimers.resumeTimer(wakeWindowTimer.id)
+                              : activeTimers.pauseTimer(wakeWindowTimer.id)
+                            ).catch(err => console.error(err));
+                          }}
+                        >
+                          {wakeWindowTimer.isPaused ? t('Resume') : t('Pause')}
+                        </button>
+                        <button
+                          type="button"
+                          className="nursery-wake-btn"
+                          onClick={() => {
+                            void activeTimers.cancelTimer(wakeWindowTimer.id).catch(err => console.error(err));
+                          }}
+                        >
+                          {t('Dismiss')}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="nursery-wake-btn primary"
+                        onClick={() => {
+                          void activeTimers.startTimer({
+                            babyId: selectedBaby.id,
+                            kind: 'WAKE_WINDOW',
+                            label: t('Wake Window'),
+                            goalSeconds: defaultWakeWindowMinutes * 60,
+                          }).catch(err => console.error(err));
+                        }}
+                      >
+                        {t('Start')} ({defaultWakeWindowMinutes}m)
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               <MedicationStrip
                 medications={medications}
                 show={settings.timers.meds}
                 iconColor={iconColor}
+                onMarkGiven={handleMarkMedicationGiven}
               />
             </div>
           )}
@@ -548,6 +803,21 @@ export function NurseryModeContainer() {
         showWakeLock={displayControls.showWakeLock}
         showFullscreen={displayControls.showFullscreen}
       />
+
+      {confirmTimer && (
+        <div className={isRedShift ? 'nursery-red-shift' : 'dark'}>
+          <TimerConfirmSheet
+            timer={confirmTimer}
+            onClose={() => setConfirmTimer(null)}
+            deleteAfterSave={activeTimers.deleteAfterSave}
+            onSaved={() => {
+              const kind = confirmTimer.kind.toLowerCase();
+              setConfirmTimer(null);
+              handleLog(kind, t('Logged'));
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

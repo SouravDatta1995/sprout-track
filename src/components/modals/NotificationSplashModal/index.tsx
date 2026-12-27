@@ -492,6 +492,20 @@ export default function NotificationSplashModal({
                       </Select>
                     )}
                   </div>
+
+                  {/* Timer Goal Reached */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm">{t('Timer Goal Reached')}</Label>
+                      <Switch
+                        checked={getPreference(baby.id, NotificationEventType.TIMER_GOAL_REACHED).enabled}
+                        onCheckedChange={(checked) =>
+                          handlePreferenceUpdate(baby.id, NotificationEventType.TIMER_GOAL_REACHED, { enabled: checked })
+                        }
+                        disabled={savingPreference === `${baby.id}-${NotificationEventType.TIMER_GOAL_REACHED}`}
+                      />
+                    </div>
+                  </div>
                 </CardContent>
                 </Card>
               ))}

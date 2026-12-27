@@ -132,9 +132,9 @@ const DiaperChartModal: React.FC<DiaperChartModalProps> = ({
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#14b8a6"
+                  stroke="#1F6E66"
                   strokeWidth={2}
-                  dot={{ r: 4, fill: '#14b8a6' }}
+                  dot={{ r: 4, fill: '#1F6E66' }}
                   activeDot={{ r: 6, fill: '#0f766e' }}
                 />
               </LineChart>

@@ -1,4 +1,4 @@
-import { Baby, SleepLog, FeedLog, DiaperLog, MoodLog, Note, Caretaker, Settings as PrismaSettings, Gender, SleepType, SleepQuality, FeedType, BreastSide, DiaperType, Mood, PumpLog, PlayLog, Milestone, MilestoneCategory, Measurement, MeasurementType, Medicine, MedicineLog, EmailConfig as PrismaEmailConfig, EmailProviderType, BreastMilkAdjustment, ActiveBreastFeed, ActiveActivity, VaccineLog, VaccineDocument, Food, FoodLog, FoodEnjoyment, BabyAllergen, AllergenType } from '@prisma/client';
+import { Baby, SleepLog, FeedLog, DiaperLog, MoodLog, Note, Caretaker, Settings as PrismaSettings, Gender, SleepType, SleepQuality, FeedType, BreastSide, DiaperType, Mood, PumpLog, PlayLog, PlayType, Milestone, MilestoneCategory, Measurement, MeasurementType, Medicine, MedicineLog, EmailConfig as PrismaEmailConfig, EmailProviderType, BreastMilkAdjustment, ActiveBreastFeed, ActiveActivity, VaccineLog, VaccineDocument, Food, FoodLog, FoodEnjoyment, BabyAllergen, AllergenType } from '@prisma/client';
 import type { MergedAllergen, NewFoodEntry } from '@/src/utils/foodLogUtils';
 
 // Family types
@@ -97,6 +97,7 @@ export interface BabyCreate {
   pumpWarningTime?: string;
   feedTimerFrom?: string;
   feedTimerTypes?: string | null;
+  wakeWindowMinutes?: number | null;
 }
 
 export interface BabyUpdate extends Partial<BabyCreate> {
@@ -168,6 +169,50 @@ export type ActiveActivityResponse = Omit<ActiveActivity, 'currentStartTime' | '
   createdAt: string;
   updatedAt: string;
 };
+
+// Unified active timer & countdown session types
+export type ActiveTimerKindValue =
+  | 'PUMP'
+  | 'BATH'
+  | 'BOTTLE'
+  | 'PLAY'
+  | 'WAKE_WINDOW'
+  | 'CUSTOM';
+
+export interface ActiveTimerResponse {
+  id: string;
+  kind: ActiveTimerKindValue;
+  label: string | null;
+  playType: PlayType | null;
+  activeSide: string | null;
+  leftDuration: number;
+  rightDuration: number;
+  subCategory: string | null;
+  notes: string | null;
+  isPaused: boolean;
+  duration: number;
+  currentStartTime: string | null;
+  sessionStartTime: string;
+  goalSeconds: number | null;
+  goalVersion: number;
+  targetEndAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  babyId: string;
+  familyId: string | null;
+  caretakerId: string | null;
+}
+
+export interface ActiveTimerSnapshotResponse {
+  breastFeed: ActiveBreastFeedResponse | null;
+  sleep: {
+    id: string;
+    startTime: string;
+    type: SleepType;
+    location: string | null;
+  } | null;
+  timers: ActiveTimerResponse[];
+}
 
 // Diaper log types
 export type DiaperLogResponse = Omit<DiaperLog, 'time' | 'createdAt' | 'updatedAt' | 'deletedAt'> & {
@@ -279,6 +324,7 @@ export interface BathLogCreate {
   bathType?: string | null;
   soapUsed?: boolean;
   shampooUsed?: boolean;
+  duration?: number | null;
   notes?: string;
   caretakerId?: string | null;
 }

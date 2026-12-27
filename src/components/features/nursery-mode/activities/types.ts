@@ -44,8 +44,8 @@ export interface SearchPrompt {
 }
 
 export interface ActivityView {
-  id: 'feed' | 'pump' | 'diaper' | 'sleep' | 'food';
-  icon: IconName; // bottle | pump | diaper | moon
+  id: 'feed' | 'pump' | 'diaper' | 'sleep' | 'food' | 'play' | 'bath';
+  icon: IconName; // bottle | pump | diaper | moon | food | play | bath
   label: string; // localized
   statusText: string | null; // active timer line, e.g. "Left Side — 4:12 · L: 4:12 R: 0:00"
   active: boolean; // a timer/session is running
@@ -59,7 +59,7 @@ export interface ActivityView {
 }
 
 export interface UndoInfo {
-  tileId: 'feed' | 'pump' | 'diaper' | 'sleep' | 'food';
+  tileId: 'feed' | 'pump' | 'diaper' | 'sleep' | 'food' | 'play' | 'bath' | 'medicine';
   message: string;
   /** Reverts the just-logged action (delete the entry, or resume a session); resolves true on success. */
   undo: () => Promise<boolean>;

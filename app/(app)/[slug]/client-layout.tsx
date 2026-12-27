@@ -16,6 +16,12 @@ import SettingsForm from '@/src/components/forms/SettingsForm';
 import { DebugSessionTimer } from '@/src/components/debugSessionTimer';
 import { TimezoneDebug } from '@/src/components/debugTimezone';
 import { SideNav, SideNavTrigger } from '@/src/components/ui/side-nav';
+import { BottomNav } from '@/src/components/AppShell/BottomNav';
+import { DesktopRail } from '@/src/components/AppShell/DesktopRail';
+import { MoreSheet } from '@/src/components/AppShell/MoreSheet';
+import { TimerDock } from '@/src/components/TimerDock';
+import { useTheme } from '@/src/context/theme';
+import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { Inter as FontSans } from 'next/font/google';
 import { cn } from '@/src/lib/utils';
 import { Baby } from '@prisma/client';
@@ -26,7 +32,7 @@ import { DynamicTitle } from '@/src/components/ui/dynamic-title';
 import { AccountButton } from '@/src/components/ui/account-button';
 import AccountManager from '@/src/components/account-manager';
 import dynamic from 'next/dynamic';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Moon, Sun } from 'lucide-react';
 import AccountExpirationBanner from '@/src/components/ui/account-expiration-banner';
 import NotificationSplashModal from '@/src/components/modals/NotificationSplashModal';
 import { PwaServiceWorker } from '@/src/components/PwaServiceWorker';
@@ -82,11 +88,18 @@ function AppContent({ children }: { children: React.ReactNode }) {
   const { selectedBaby, setSelectedBaby, sleepingBabies } = useBaby();
   const { isSaasMode, notificationsEnabled } = useDeployment();
   const { t } = useLocalization();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
   const [mounted, setMounted] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [quickStatsOpen, setQuickStatsOpen] = useState(false);
   const [sideNavOpen, setSideNavOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [photosEnabled, setPhotosEnabled] = useState(false);
   const [isWideScreen, setIsWideScreen] = useState(false);
+  useEffect(() => {
+    fetchPhotosEnabled().then(setPhotosEnabled).catch(() => {});
+  }, []);
   const [familyName, setFamilyName] = useState('');
   const [babies, setBabies] = useState<Baby[]>([]);
   const [showSetup] = useState(false); // Kept for layout compatibility; setup now uses dedicated route
@@ -817,125 +830,140 @@ function AppContent({ children }: { children: React.ReactNode }) {
   return (
     <>
       {shouldShowAppUI && (
-        <div className="h-dvh flex">
+        <div className="flex h-dvh bg-canvas text-text">
           <a
             href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-teal-700 focus:shadow-md"
+            className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary focus:shadow-md"
           >
             {t('Skip to main content')}
           </a>
-          {/* Side Navigation - non-modal on wide screens */}
-          {isWideScreen && (
-            <SideNav
-              isOpen={true}
-              nonModal={true}
-              onClose={() => {}}
-              currentPath={window.location.pathname}
-              onNavigate={(path) => {
-                // Add family slug to navigation paths
-                router.push(withFamilySlug(path));
-              }}
-              onSettingsClick={() => {
-                setSettingsOpen(true);
-              }}
-              onLogout={() => handleLogout()}
-              onSwitchFamily={
-                isNativeApp()
-                  ? () => navigateToShell({ type: 'loggedOut', reason: 'switch-family' })
-                  : undefined
-              }
-              isAdmin={isAdmin}
-              className="h-dvh sticky top-0"
-              familySlug={familySlug}
-              familyName={family?.name || familyName}
-            />
-          )}
-          
+
+          {/* Persistent slim Desktop Sidebar Rail */}
+          <DesktopRail
+            slug={familySlug}
+            familyName={family?.name || familyName}
+            pathname={pathname || ''}
+            photosEnabled={photosEnabled}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onOpenQuickStats={() => setQuickStatsOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onLogout={() => handleLogout()}
+          />
+
           {/* Main content area */}
-          <div className={`flex min-w-0 flex-col flex-1 h-dvh ${isWideScreen ? 'w-[calc(100%-16rem)]' : 'w-full'}`}>
-            <header className="w-full bg-gradient-to-r from-teal-600 to-teal-700 sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
-              <div className="mx-auto py-2">
-                <div className="flex justify-between items-center h-16"> {/* Fixed height for consistency */}
-                  <div className={`flex items-center ${isWideScreen ? 'ml-8' : 'ml-4 sm:ml-6 lg:ml-8'}`}>
-                    {/* Only show Sprout button on small screens */}
-                    {!isWideScreen ? (
-                      <SideNavTrigger
-                        onClick={() => setSideNavOpen(true)}
-                        isOpen={sideNavOpen}
-                        className="w-16 h-16 flex items-center justify-center cursor-pointer transition-transform duration-200 hover:scale-110 mr-4"
-                      >
-                        <Image
-                          src="/sprout-128.png"
-                          alt="Sprout Logo"
-                          width={64}
-                          height={64}
-                          className="object-contain drop-shadow-[2px_2px_3px_rgba(0,0,0,0.45)]"
-                          priority
-                        />
-                      </SideNavTrigger>
-                    ) : null}
-                    <div className="flex flex-col">
-                      {/* Show caretaker name for PIN-based authentication */}
-                      {!isAccountAuth && caretakerName && caretakerName !== 'system' && (
-                        <span className="text-white text-xs opacity-80">
-                          {t('Hi,')} {caretakerName}
-                        </span>
-                      )}
-                      {/* Show AccountButton for account-based authentication */}
-                      {isAccountAuth && (
-                        <div className="mb-1">
-                          <AccountButton
-                            variant="white"
-                            className="h-8 px-2 text-xs origin-left"
-                            showIcon={false}
-                            hideFamilyDashboardLink={true}
-                            onAccountManagerOpen={() => setShowAccountManager(true)}
-                          />
-                        </div>
-                      )}
-                      <h1 className="text-white text-sm font-medium">
-                        {family?.name || familyName} - {pathname?.includes('/log-entry')
-                          ? t('Log Entry')
-                          : pathname?.includes('/calendar')
-                          ? t('Calendar')
-                          : pathname?.includes('/reports')
-                          ? t('Reports')
-                          : t('Full Log')}
+          <div className="flex h-dvh min-w-0 flex-1 flex-col bg-canvas">
+            <header className="sticky top-0 z-40 w-full border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+              <div className="mx-auto flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {babies.length > 0 ? (
+                    <BabySelector
+                      selectedBaby={selectedBaby}
+                      onBabySelect={(baby) => setSelectedBaby(baby)}
+                      babies={babies}
+                      sleepingBabies={sleepingBabies}
+                      calculateAge={calculateAge}
+                      onOpenQuickStats={() => setQuickStatsOpen(true)}
+                    />
+                  ) : (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Image
+                        src="/sprout-128.png"
+                        alt="Sprout Track"
+                        width={28}
+                        height={28}
+                        className="h-7 w-7 rounded-lg object-contain"
+                        priority
+                      />
+                      <h1 className="truncate text-sm font-semibold text-text">
+                        {family?.name || familyName || 'Sprout Track'}
                       </h1>
                     </div>
-                  </div>
-                  <div className="flex items-center mr-4 sm:mr-6 lg:mr-8">
-                    {babies.length > 0 && (
-                      <BabySelector
-                        selectedBaby={selectedBaby}
-                        onBabySelect={(baby) => setSelectedBaby(baby)}
-                        babies={babies}
-                        sleepingBabies={sleepingBabies}
-                        calculateAge={calculateAge}
-                        onOpenQuickStats={() => setQuickStatsOpen(true)}
-                      />
+                  )}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {isAccountAuth && (
+                    <AccountButton
+                      variant="button"
+                      className="h-9 px-2.5 text-xs"
+                      showIcon={false}
+                      hideFamilyDashboardLink={true}
+                      onAccountManagerOpen={() => setShowAccountManager(true)}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    aria-label={isDark ? t('Day Mode') : t('Night Mode')}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-2.5 text-xs font-medium text-text transition-colors hover:bg-primary-soft hover:text-primary"
+                  >
+                    {isDark ? (
+                      <Sun size={14} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Moon size={14} strokeWidth={1.75} aria-hidden="true" />
                     )}
-                  </div>
+                    <span className="hidden sm:inline">
+                      {isDark ? t('Day') : t('Night')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/${familySlug}/nursery-mode`)}
+                    className="inline-flex min-h-[38px] items-center rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
+                  >
+                    {t('Nursery')}
+                  </button>
                 </div>
               </div>
             </header>
-            
+
             {/* Account Expiration Banner - shows for both account users and caretakers */}
             <AccountExpirationBanner isAccountAuth={isAccountAuth} />
-            
-            <main id="main-content" className="flex-1 min-h-0 min-w-0 overflow-y-auto relative z-0">
+
+            <main
+              id="main-content"
+              className="relative z-0 min-h-0 min-w-0 flex-1 overflow-y-auto pb-24 md:pb-6"
+            >
               {children}
             </main>
           </div>
 
-          {/* Modal Side Navigation - only for small screens */}
-          {!isWideScreen && (
+          {/* Persistent Cross-Page Active Timer Dock */}
+          <TimerDock
+            babyId={selectedBaby?.id}
+            wakeWindowMinutes={(selectedBaby as { wakeWindowMinutes?: number | null } | null)?.wakeWindowMinutes}
+          />
+
+          {/* Mobile Bottom Navigation */}
+          <BottomNav
+            slug={familySlug}
+            pathname={pathname || ''}
+            onOpenMore={() => setMoreSheetOpen(true)}
+          />
+
+          {/* Mobile More Sheet */}
+          <MoreSheet
+            isOpen={moreSheetOpen}
+            onClose={() => setMoreSheetOpen(false)}
+            slug={familySlug}
+            photosEnabled={photosEnabled}
+            isDark={isDark}
+            onNavigate={(path) => router.push(path)}
+            onOpenQuickStats={() => setQuickStatsOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onToggleTheme={toggleTheme}
+            onOpenLanguage={() => setSideNavOpen(true)}
+            onLogout={() => handleLogout()}
+          />
+
+          {/* Language / Legacy SideNav Drawer when explicitly requested from More */}
+          {!isWideScreen && sideNavOpen && (
             <SideNav
               isOpen={sideNavOpen}
               onClose={() => setSideNavOpen(false)}
               currentPath={window.location.pathname}
               onNavigate={(path) => {
-                // Add family slug to navigation paths
                 router.push(withFamilySlug(path));
                 setSideNavOpen(false);
               }}
@@ -959,12 +987,10 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
       {/* Show page content without app UI when on root slug page and not authenticated */}
       {!shouldShowAppUI && relockDecision === 'return-to-shell' && (
-        // Returning to the shell to reconnect — render the plain backdrop, never
-        // the web login, while the WebView navigates back to the native app.
-        <div className="min-h-screen bg-gradient-to-r from-teal-600 to-teal-700 pt-[env(safe-area-inset-top)]" />
+        <div className="min-h-screen bg-canvas pt-[env(safe-area-inset-top)]" />
       )}
       {!shouldShowAppUI && relockDecision !== 'return-to-shell' && (
-        <div className="min-h-screen bg-gradient-to-r from-teal-600 to-teal-700 pt-[env(safe-area-inset-top)]">
+        <div className="min-h-screen bg-canvas pt-[env(safe-area-inset-top)]">
           {children}
         </div>
       )}

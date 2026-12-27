@@ -377,9 +377,9 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                     <Line
                       type="monotone"
                       dataKey="value"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                     />
                   </LineChart>
@@ -434,9 +434,9 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                     <Line
                       type="monotone"
                       dataKey="value"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                     />
                   </LineChart>
@@ -518,9 +518,9 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                       yAxisId="total"
                       type="monotone"
                       dataKey="dayTotal"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={3}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                       name="Total"
                     />
@@ -528,9 +528,9 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                       yAxisId="total"
                       type="monotone"
                       dataKey="leftTotal"
-                      stroke="#6366f1"
+                      stroke="#46698F"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#6366f1' }}
+                      dot={{ r: 4, fill: '#46698F' }}
                       activeDot={{ r: 6, fill: '#4f46e5' }}
                       name={t('Left Total')}
                     />
@@ -538,9 +538,9 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                       yAxisId="total"
                       type="monotone"
                       dataKey="rightTotal"
-                      stroke="#ec4899"
+                      stroke="#9A4658"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#ec4899' }}
+                      dot={{ r: 4, fill: '#9A4658' }}
                       activeDot={{ r: 6, fill: '#db2777' }}
                       name={t('Right Total')}
                     />
@@ -548,14 +548,14 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                       yAxisId="avg"
                       dataKey="leftAvg"
                       stackId="avg"
-                      fill="#14b8a6"
+                      fill="#1F6E66"
                       name={t('Left Avg')}
                     />
                     <Bar
                       yAxisId="avg"
                       dataKey="rightAvg"
                       stackId="avg"
-                      fill="#f59e0b"
+                      fill="#A86E2E"
                       name={t('Right Avg')}
                     />
                   </ComposedChart>
@@ -635,16 +635,16 @@ const PumpingChartModal: React.FC<PumpingChartModalProps> = ({
                     <Bar
                       yAxisId="consumed"
                       dataKey="consumed"
-                      fill="#f59e0b"
+                      fill="#A86E2E"
                       name={t('Consumed')}
                     />
                     <Line
                       yAxisId="balance"
                       type="monotone"
                       dataKey="storedBalance"
-                      stroke="#14b8a6"
+                      stroke="#1F6E66"
                       strokeWidth={2}
-                      dot={{ r: 4, fill: '#14b8a6' }}
+                      dot={{ r: 4, fill: '#1F6E66' }}
                       activeDot={{ r: 6, fill: '#0f766e' }}
                       name={t('Stored Balance')}
                     />

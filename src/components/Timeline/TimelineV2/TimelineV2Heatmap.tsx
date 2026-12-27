@@ -1,6 +1,7 @@
 import React, { useMemo, useEffect, useRef } from 'react';
-import { Moon, Icon, LampWallDown } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
+import { Moon } from 'lucide-react';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
+import { BottleIcon, BreastPumpIcon, DiaperIcon } from '@/src/components/ui/activity-icon/custom-svgs';
 import { ActivityType } from '../types';
 import { useTimezone } from '@/app/context/timezone';
 import {
@@ -30,9 +31,9 @@ const DISPLAYED_HEATMAP_TYPES: HeatmapType[] = ['allSleep', 'feeds', 'diapers', 
 // Icon config per heatmap lane
 const HEATMAP_ICONS: Record<string, { icon: any; isLabIcon?: boolean }> = {
   allSleep: { icon: Moon },
-  feeds: { icon: bottleBaby, isLabIcon: true },
-  diapers: { icon: diaper, isLabIcon: true },
-  pumps: { icon: LampWallDown },
+  feeds: { icon: BottleIcon },
+  diapers: { icon: DiaperIcon },
+  pumps: { icon: BreastPumpIcon },
 };
 
 const TimelineV2Heatmap: React.FC<TimelineV2HeatmapProps> = ({
@@ -243,9 +244,7 @@ const TimelineV2Heatmap: React.FC<TimelineV2HeatmapProps> = ({
                         paddingTop: 4,
                       }}
                     >
-                      {iconConfig.isLabIcon ? (
-                        <Icon iconNode={iconConfig.icon} className="h-3 w-3" style={{ color: colors.base }} />
-                      ) : (
+                      {(
                         <iconConfig.icon className="h-3 w-3" style={{ color: colors.base }} />
                       )}
                     </div>

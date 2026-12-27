@@ -11,7 +11,6 @@ import {
   Bath,
   Loader2
 } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
 import { Icon } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Label } from '@/src/components/ui/label';

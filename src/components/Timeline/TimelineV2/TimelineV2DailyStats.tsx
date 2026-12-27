@@ -11,7 +11,6 @@ import {
   Pill,
   Edit,
   Bath,
-  LampWallDown,
   Trophy,
   Ruler,
   Icon,
@@ -22,7 +21,7 @@ import {
   Camera,
   Apple
 } from 'lucide-react';
-import { diaper, bottleBaby } from '@lucide/lab';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { Button } from '@/src/components/ui/button';
 import {
   Popover,
@@ -391,7 +390,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'feed',
         label: combinedLabel,
         value: feedStats.milkFeedCount.toString(),
-        icon: <Icon iconNode={bottleBaby} className="h-full w-full" aria-hidden="true" />,
+        icon: <ActivityIcon type="feed" size="sm" container={false} iconClassName="h-full w-full" />,
         bgColor: 'bg-gray-50',
         iconColor: 'text-[#7dd3fc]', // sky-300 - matches timeline
         borderColor: 'border-gray-500',
@@ -422,7 +421,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'diaper',
         label: t('Wet Diapers'),
         value: wetCount.toString(),
-        icon: <Icon iconNode={diaper} className="h-full w-full" aria-hidden="true" />,
+        icon: <ActivityIcon type="diaper" size="sm" container={false} iconClassName="h-full w-full" />,
         bgColor: 'bg-gray-50',
         iconColor: 'text-[#0d9488]', // teal-600 (green) - matches timeline for wet
         borderColor: 'border-gray-500',
@@ -436,7 +435,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'poop',
         label: t('Poops'),
         value: poopCount.toString(),
-        icon: <Icon iconNode={diaper} className="h-full w-full" aria-hidden="true" />,
+        icon: <ActivityIcon type="diaper" size="sm" container={false} iconClassName="h-full w-full" />,
         bgColor: 'bg-gray-50',
         iconColor: 'text-amber-700', // amber-700 for poops
         borderColor: 'border-gray-500',
@@ -547,7 +546,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: 'pump',
         label: formattedPumpAmounts || t('Pump'),
         value: pumpCount.toString(),
-        icon: <LampWallDown className="h-full w-full" aria-hidden="true" />,
+        icon: <ActivityIcon type="pump" size="sm" container={false} iconClassName="h-full w-full" />,
         bgColor: 'bg-gray-50',
         iconColor: 'text-[#c084fc]', // purple-400 - matches timeline
         borderColor: 'border-gray-500',
@@ -561,7 +560,7 @@ const TimelineV2DailyStats: React.FC<TimelineV2DailyStatsProps> = ({
         filter: null,
         label: t('Breast Milk Stored'),
         value: breastMilkBalance,
-        icon: <LampWallDown className="h-full w-full" aria-hidden="true" />,
+        icon: <ActivityIcon type="pump" size="sm" container={false} iconClassName="h-full w-full" />,
         bgColor: 'bg-gray-50',
         iconColor: 'text-[#c084fc]', // purple-400 - matches pump
         borderColor: 'border-gray-500',
