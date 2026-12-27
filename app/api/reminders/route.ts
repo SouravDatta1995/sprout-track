@@ -70,7 +70,12 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
       familyId,
     });
 
-    const reminders = await getBabyReminders(babyId, familyId, ownerKey);
+    const searchParams = new URL(req.url).searchParams;
+    const tz = searchParams.get('tz')?.trim() || null;
+
+    const reminders = tz
+      ? await getBabyReminders(babyId, familyId, ownerKey, undefined, tz)
+      : await getBabyReminders(babyId, familyId, ownerKey);
     if (!reminders) {
       return NextResponse.json<ApiResponse<null>>(
         {

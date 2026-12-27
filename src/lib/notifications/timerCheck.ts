@@ -256,6 +256,7 @@ function safeBuildMarkGivenUrl(
       medicineId: item.medicineId,
       doseAmount: item.typicalDoseSize,
       unitAbbr: item.unitAbbr ?? null,
+      scheduledFor: item.activeSlotKey ?? null,
       ownerKey,
       accountId: owner.accountId,
       caretakerId: owner.caretakerId,

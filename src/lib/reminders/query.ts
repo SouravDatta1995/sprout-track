@@ -6,6 +6,7 @@ import {
 import { buildReminderItems, ReminderItem } from './status';
 
 const ACTIVITY_LOOKBACK_MS = 48 * 60 * 60 * 1000;
+const SCHEDULE_HISTORY_LOOKBACK_MS = 8 * 24 * 60 * 60 * 1000;
 
 export interface BabyRemindersResult {
   babyId: string;
@@ -23,6 +24,7 @@ export async function getBabyReminders(
   familyId: string,
   ownerKey: string | null,
   now: Date = new Date(),
+  timeZone?: string | null,
 ): Promise<BabyRemindersResult | null> {
   const baby = await prisma.baby.findFirst({
     where: {
@@ -172,9 +174,18 @@ export async function getBabyReminders(
 
   const latestDoseByMedicineId = new Map<string, Date | null>();
   const recentDosesByMedicineId = new Map<string, Date[]>();
+  const recentDoseLogsByMedicineId = new Map<
+    string,
+    Array<{ id: string; time: Date; scheduledFor: string | null }>
+  >();
+  const skippedSlotsByMedicineId = new Map<string, string[]>();
   if (medicines.length > 0) {
     const medIds = medicines.map((m) => m.id);
-    const [grouped, recentLogs] = await Promise.all([
+    const hasScheduledMeds = medicines.some((m) => Boolean(m.scheduleTimes));
+    const scheduleLookback = new Date(now.getTime() - SCHEDULE_HISTORY_LOOKBACK_MS);
+    const scheduleMinDateKey = scheduleLookback.toISOString().slice(0, 10);
+
+    const [grouped, recentLogs, slotSkips] = await Promise.all([
       prisma.medicineLog.groupBy({
         by: ['medicineId'],
         where: {
@@ -184,16 +195,38 @@ export async function getBabyReminders(
         },
         _max: { time: true },
       }),
-      medicines.some((m) => Boolean(m.scheduleTimes))
+      hasScheduledMeds
         ? prisma.medicineLog.findMany({
             where: {
               babyId,
               medicineId: { in: medIds },
               deletedAt: null,
-              time: { gte: lookback },
+              OR: [
+                { time: { gte: scheduleLookback } },
+                { scheduledFor: { gte: scheduleMinDateKey } },
+              ],
             },
             orderBy: { time: 'asc' },
-            select: { medicineId: true, time: true },
+            select: {
+              id: true,
+              medicineId: true,
+              time: true,
+              scheduledFor: true,
+            },
+          })
+        : Promise.resolve([]),
+      hasScheduledMeds
+        ? prisma.medicineSlotSkip.findMany({
+            where: {
+              babyId,
+              familyId,
+              medicineId: { in: medIds },
+              slotKey: { gte: scheduleMinDateKey },
+            },
+            select: {
+              medicineId: true,
+              slotKey: true,
+            },
           })
         : Promise.resolve([]),
     ]);
@@ -204,6 +237,19 @@ export async function getBabyReminders(
       const list = recentDosesByMedicineId.get(log.medicineId) ?? [];
       list.push(log.time);
       recentDosesByMedicineId.set(log.medicineId, list);
+
+      const logList = recentDoseLogsByMedicineId.get(log.medicineId) ?? [];
+      logList.push({
+        id: log.id,
+        time: log.time,
+        scheduledFor: log.scheduledFor ?? null,
+      });
+      recentDoseLogsByMedicineId.set(log.medicineId, logList);
+    }
+    for (const skip of slotSkips) {
+      const list = skippedSlotsByMedicineId.get(skip.medicineId) ?? [];
+      list.push(skip.slotKey);
+      skippedSlotsByMedicineId.set(skip.medicineId, list);
     }
   }
 
@@ -251,8 +297,11 @@ export async function getBabyReminders(
       ...med,
       lastDoseTime: latestDoseByMedicineId.get(med.id) ?? null,
       recentDoseTimes: recentDosesByMedicineId.get(med.id) ?? [],
+      recentDoseLogs: recentDoseLogsByMedicineId.get(med.id) ?? [],
+      skippedSlotKeys: skippedSlotsByMedicineId.get(med.id) ?? [],
     })),
     snoozes,
+    timeZone,
     now,
   });
 

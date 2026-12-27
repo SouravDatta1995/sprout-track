@@ -41,6 +41,8 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   activity,
   initialMedicineId,
   initialIsSupplement,
+  initialScheduledFor,
+  initialSlotLabel,
 }) => {
   const { t } = useLocalization();
   const [activeTab, setActiveTab] = useState<string>('active-doses');
@@ -178,6 +180,8 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         activity={activity}
         isSupplement={isSupplementMode}
         initialMedicineId={preselectedMedicineId}
+        initialScheduledFor={preselectedMedicineId ? initialScheduledFor : undefined}
+        initialSlotLabel={preselectedMedicineId ? initialSlotLabel : undefined}
       />
     </>
   );

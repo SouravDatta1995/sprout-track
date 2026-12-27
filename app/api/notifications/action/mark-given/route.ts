@@ -8,6 +8,7 @@ import {
   notifyActivityCreated,
   resetTimerNotificationState,
 } from '@/src/lib/notifications/activityHook';
+import { isValidSlotKey } from '@/src/lib/reminders/schedules';
 
 const IDEMPOTENCY_WINDOW_MS = 2 * 60_000;
 
@@ -77,6 +78,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const scheduledFor = isValidSlotKey(payload.scheduledFor)
+    ? payload.scheduledFor.trim()
+    : null;
+
   // Idempotency guard: prevent accidental double-dosing from rapid repeat taps.
   const recentCutoff = new Date(Date.now() - IDEMPOTENCY_WINDOW_MS);
   const existingRecent = await prisma.medicineLog.findFirst({
@@ -99,6 +104,16 @@ export async function POST(req: NextRequest) {
     });
   }
 
+  if (scheduledFor) {
+    await prisma.medicineSlotSkip.deleteMany({
+      where: {
+        babyId: payload.babyId,
+        medicineId: payload.medicineId,
+        slotKey: scheduledFor,
+      },
+    });
+  }
+
   const now = new Date();
   const created = await prisma.medicineLog.create({
     data: {
@@ -108,6 +123,7 @@ export async function POST(req: NextRequest) {
       caretakerId: payload.caretakerId ?? null,
       doseAmount: payload.doseAmount,
       unitAbbr: payload.unitAbbr ?? medicine.unitAbbr ?? null,
+      scheduledFor,
       time: now,
       notes: 'Quick-logged from notification',
     },
