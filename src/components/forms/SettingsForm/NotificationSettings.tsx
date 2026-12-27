@@ -123,6 +123,11 @@ const TIMER_PREFERENCE_ITEMS = [
     labelKey: 'Medicine Timer Expired',
     idSlug: 'medicine',
   },
+  {
+    eventType: NotificationEventType.TIMER_GOAL_REACHED,
+    labelKey: 'Timer Goal Reached',
+    idSlug: 'timer-goal',
+  },
 ] as const;
 
 export default function NotificationSettings({
