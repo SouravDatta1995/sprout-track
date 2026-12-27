@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ActivityTile } from '@/src/components/ui/activity-tile';
+import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { StatusBubble } from "@/src/components/ui/status-bubble";
 import { effectiveFeedTime as getEffectiveFeedTime } from "@/src/utils/latestStatus";
 import { SleepLogResponse, FeedLogResponse, DiaperLogResponse, NoteResponse, BathLogResponse, PumpLogResponse, PlayLogResponse, MeasurementResponse, MilestoneResponse, MedicineLogResponse, VaccineLogResponse, FoodLogResponse, ActivitySettings } from '@/app/api/types';
@@ -677,11 +678,7 @@ export function ActivityTileGroup({
               variant="default"
               isButton={true}
               icon={
-                // rounded-full + slight zoom crops the light antialiasing halo
-                // baked into the icon's edge (visible against dark backgrounds)
-                <span className="block h-16 w-16 overflow-hidden rounded-full" aria-hidden="true">
-                  <img src="/photo-192.png" alt="" width={64} height={64} className="h-full w-full scale-[1.06] object-cover" />
-                </span>
+                <ActivityIcon type="photo" size="md" container={true} />
               }
               onClick={() => {
                 updateUnlockTimer();

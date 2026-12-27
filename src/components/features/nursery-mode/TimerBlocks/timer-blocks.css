@@ -46,67 +46,169 @@
 
 .nursery-timer-empty .nursery-timer-value { color: rgba(255,255,255,.4); }
 
-/* compact low-light medication pill strip beneath the timer blocks */
+/* compact low-light medication cards beneath the timer blocks */
 .nursery-meds {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   width: min(1080px, 92vw);
   flex-shrink: 0;
 }
 
+.nursery-meds-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+@media (min-width: 681px) {
+  .nursery-meds-list {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+}
+
 .nursery-med-pill {
-  display: inline-flex;
+  position: relative;
+  overflow: hidden;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  max-width: 100%;
-  padding: 6px 12px;
-  border-radius: 999px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px 9px;
+  border-radius: 13px;
   border: 1px solid rgba(255,255,255,var(--cardline, .14));
   background: rgba(255,255,255,var(--cardbg, .08));
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 20px rgba(0,0,0,.16);
-  color: rgba(255,255,255,.88);
-  font-size: clamp(11px, .95vw, 13px);
+  box-shadow: 0 4px 16px rgba(0,0,0,.16);
+  color: rgba(230,236,233,.94);
+  font-size: 12px;
   line-height: 1.2;
-  text-decoration: none;
-  transition: background .25s, border-color .25s, color .25s;
+  transition: background .2s, border-color .2s;
 }
-.nursery-med-pill:hover { background: rgba(255,255,255,calc(var(--cardbg, .08) + .05)); color: #fff; }
-.nursery-med-pill:focus-visible { outline: 2px solid rgba(255,255,255,.65); outline-offset: 2px; }
-.nursery-med-icon { display: inline-flex; flex-shrink: 0; color: rgba(255,255,255,.72); }
-.nursery-med-name { max-width: 130px; font-weight: 600; color: rgba(255,255,255,.9); }
-.nursery-med-bar { width: 42px; flex-shrink: 0; }
-.nursery-med-status { flex-shrink: 0; font-variant-numeric: tabular-nums; font-weight: 600; color: rgba(153,214,207,.88); }
-.nursery-med-snooze { flex-shrink: 0; opacity: .65; }
 
-/* low-light semantic pill tints: soft teal / amber / coral / rose, no flashing red */
-.nursery-med-pill--approaching { border-color: rgba(196,138,58,.36); }
-.nursery-med-pill--approaching .nursery-med-status { color: #ebd0a0; }
-.nursery-med-pill--due { background: rgba(201,106,75,.12); border-color: rgba(201,106,75,.42); }
-.nursery-med-pill--due .nursery-med-status { color: #f2bfa9; }
-.nursery-med-pill--overdue { background: rgba(244,114,142,.12); border-color: rgba(251,146,170,.42); }
-.nursery-med-pill--overdue .nursery-med-status { color: #fecdd6; }
+.nursery-med-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.nursery-med-icon { display: inline-flex; flex-shrink: 0; color: rgba(230,236,233,.75); }
+.nursery-med-info { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1; }
+.nursery-med-name { font-weight: 600; color: rgba(230,236,233,.95); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nursery-med-status { flex-shrink: 0; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; color: #99D6CF; white-space: nowrap; }
+.nursery-med-snooze { flex-shrink: 0; opacity: .7; }
+.nursery-med-progress { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.nursery-med-progress .reminder-progress-track { border-radius: 0; }
+
+/* High-contrast low-light Mark Given button (independent of app Day/Night theme) */
+.nursery-med-mark-btn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(94,178,167,.5);
+  background: rgba(94,178,167,.18);
+  color: #E6ECE9;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.nursery-med-mark-btn:hover { background: rgba(94,178,167,.3); border-color: #5EB2A7; }
+
+/* low-light semantic tints: soft teal / amber / coral / rose, no flashing red */
+.nursery-med-pill--approaching { border-color: rgba(226,164,90,.38); }
+.nursery-med-pill--approaching .nursery-med-status { color: #F0C990; }
+.nursery-med-pill--due { background: rgba(201,106,75,.16); border-color: rgba(217,130,95,.5); }
+.nursery-med-pill--due .nursery-med-status { color: #F5C6B0; }
+.nursery-med-pill--due .nursery-med-mark-btn { border-color: rgba(245,198,176,.55); background: rgba(201,106,75,.28); color: #FFF1EB; }
+.nursery-med-pill--overdue { background: rgba(224,122,114,.16); border-color: rgba(224,122,114,.55); }
+.nursery-med-pill--overdue .nursery-med-status { color: #F7C2BE; }
+.nursery-med-pill--overdue .nursery-med-mark-btn { border-color: rgba(247,194,190,.6); background: rgba(224,122,114,.28); color: #FFF0EE; }
+
+/* Red-Shift overrides for MedicationStrip */
+.nursery-stage.nursery-red-shift .nursery-med-mark-btn {
+  border-color: #C7675C;
+  background: #2A1514;
+  color: #E3ABA3;
+}
+.nursery-stage.nursery-red-shift .nursery-med-status { color: #D49A78; }
+.nursery-stage.nursery-red-shift .nursery-med-toggle {
+  background: rgba(20,11,11,.85);
+  border-color: #311B1B;
+  color: #E3ABA3;
+}
+
+/* Single-line collapsible upcoming meds toggle */
+.nursery-med-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.05);
+  color: rgba(230,236,233,.82);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+}
+.nursery-med-toggle:hover { background: rgba(255,255,255,.09); }
+.nursery-med-toggle-label { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.nursery-med-toggle-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.12);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.nursery-med-toggle-next {
+  font-weight: 500;
+  font-size: 11px;
+  opacity: .72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nursery-med-chevron { flex-shrink: 0; opacity: .7; transition: transform .15s; }
+.nursery-med-chevron.open { transform: rotate(180deg); }
 
 /* phones in portrait: three ~100px columns on a 360px screen */
 @media (max-width: 680px) {
   .nursery-timers { --tgap: 8px; width: 100%; max-width: 520px; }
-  .nursery-timer { border-radius: 16px; padding: 10px 6px; gap: 4px; }
-  .nursery-timer-head { gap: 6px; font-size: 10px; letter-spacing: .08em; }
-  .nursery-timer-value { font-size: clamp(20px, 6.4vw, 32px); }
+  .nursery-timer { border-radius: 16px; padding: 9px 6px; gap: 3px; }
+  .nursery-timer-head { gap: 5px; font-size: 10px; letter-spacing: .08em; }
+  .nursery-timer-value { font-size: clamp(20px, 6.4vw, 30px); }
   .nursery-timer-note { font-size: 11px; }
   .nursery-timer-badge { font-size: 9px; letter-spacing: .08em; padding: 2px 7px; }
-  .nursery-meds { width: 100%; max-width: 520px; gap: 6px; }
-  .nursery-med-pill { padding: 5px 10px; gap: 6px; font-size: 11px; }
-  .nursery-med-name { max-width: 96px; }
-  .nursery-med-bar { width: 32px; }
+  .nursery-meds { width: 100%; max-width: 520px; gap: 5px; }
+  .nursery-med-pill { padding: 6px 9px 8px; }
+  .nursery-med-info { flex-direction: column; gap: 1px; align-items: flex-start; }
+  .nursery-med-name { font-size: 12px; max-width: 100%; }
+  .nursery-med-status { font-size: 11px; }
 }
 
 /* landscape phones: one-line blocks so the activity cards keep the height; the Overdue pill wraps */
 @media (orientation: landscape) and (max-height: 500px) {
   .nursery-timer { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 6px 10px; border-radius: 14px; }
   .nursery-timer-value { font-size: clamp(20px, 6vh, 30px); }
-  .nursery-med-pill { padding: 4px 10px; font-size: 11px; }
+  .nursery-med-pill { padding: 5px 9px 7px; }
 }

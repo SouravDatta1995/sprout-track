@@ -149,122 +149,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f9fafb; /* gray-50 */
-  padding: 0.5rem;
-  /* EXPLORATION: pull the icon out of the flex row and centre it on the 2px
-     vertical line (it replaces the old dot). The 3px stroke matches the page
-     background so the line appears to break where the icon sits. */
+  background: transparent;
+  padding: 0;
+  border: 0;
   position: absolute;
   left: -2.375rem; /* -38px: centres the 36px icon on the container's left border */
   top: 50%;
   transform: translateY(-50%);
-  box-shadow: 0 0 0 3px #ffffff; /* page background */
+  box-shadow: 0 0 0 3px var(--st-surface);
   z-index: 10;
 }
 
-/* EXPLORATION: when the slot holds a real PNG illustration, drop the colored
-   box + padding so the self-contained circular art fills the 36px slot. The
-   circular radius makes the 3px stroke hug the round illustration cleanly.
-   The image sizes itself (36px, set in utils.tsx) — the slot just wraps it. */
-.event-icon:has(.timeline-png-icon) {
-  background: transparent !important;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-}
-
-/* Legacy timeline cards: same treatment — the illustration carries its own
-   colored background, so the tinted box + padding around it are dropped. */
-.timeline-card-activity-icon:has(.timeline-png-icon) {
-  background: none;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-}
-
-.event-icon.sleep { 
-  background: linear-gradient(to bottom right, #9ca3af, #6b7280, #4b5563); /* gray gradient - matches old timeline */
-}
-.event-icon.sleep svg,
-.event-icon.sleep svg path {
-  color: #ffffff !important; /* white - matches old timeline */
-  stroke: #ffffff !important;
-}
-.event-icon.feed { 
-  background: #bae6fd; /* sky-200 - matches old timeline */
-}
-.event-icon.feed svg,
-.event-icon.feed svg path {
-  color: #374151 !important; /* gray-700 - matches old timeline */
-  stroke: #374151 !important;
-}
-.event-icon.diaper { 
-  background: linear-gradient(to right, #0d9488, #0f766e); /* teal gradient - matches old timeline */
-}
-.event-icon.diaper svg,
-.event-icon.diaper svg path {
-  color: #ffffff !important; /* white - matches old timeline */
-  stroke: #ffffff !important;
-}
-.event-icon.note { 
-  background: #ffff99; /* yellow - matches old timeline */
-}
-.event-icon.note svg,
-.event-icon.note svg path {
-  color: #374151 !important; /* gray-700 - matches old timeline */
-  stroke: #374151 !important;
-}
-.event-icon.bath { 
-  background: linear-gradient(to right, #fb923c, #f97316); /* orange gradient - matches old timeline */
-}
-.event-icon.bath svg,
-.event-icon.bath svg path {
-  color: #ffffff !important; /* white - matches old timeline */
-  stroke: #ffffff !important;
-}
-.event-icon.pump {
-  background: linear-gradient(to right, #e9d5ff, #d8b4fe); /* purple gradient - matches old timeline */
-}
+/* Text +/- adjustment badge does not use ActivityIcon */
 .event-icon.breast-milk-adjustment {
-  background: linear-gradient(to right, #e9d5ff, #d8b4fe); /* purple gradient - matches pump */
+  background: var(--st-surface-muted);
+  border: 1px solid var(--st-border);
 }
 .event-icon.breast-milk-adjustment span {
-  color: #ffffff !important; /* white text for +/- */
-}
-.event-icon.milestone { 
-  background: #4875EC; /* blue - matches old timeline */
-}
-.event-icon.milestone svg,
-.event-icon.milestone svg path {
-  color: #ffffff !important; /* white - matches old timeline */
-  stroke: #ffffff !important;
-}
-.event-icon.measurement { 
-  background: #EA6A5E; /* red - matches old timeline */
-}
-.event-icon.measurement svg,
-.event-icon.measurement svg path {
-  color: #ffffff !important; /* white - matches old timeline */
-  stroke: #ffffff !important;
-}
-.event-icon.medicine { 
-  background: #43B755; /* green - matches old timeline */
-}
-.event-icon.medicine svg,
-.event-icon.medicine svg path {
-  color: #ffffff !important; /* white - matches old timeline */
-  stroke: #ffffff !important;
-}
-.event-icon.supplement {
-  background: #43B755; /* green - supplements */
-}
-.event-icon.supplement svg,
-.event-icon.supplement svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-.event-icon.play {
-  background: #F3C4A2; /* peach - play activity */
+  color: var(--icon-pump);
 }
 
 .event-content {
@@ -294,25 +196,25 @@
 /* Dark mode only needs to fix the neutral fallback; colored pills carry their
    own inline vars and read fine on the dark surface. */
 html.dark .timeline-caretaker-badge {
-  background: var(--badge-bg, #374151); /* gray-700 fallback */
-  color: var(--badge-fg, #e5e7eb); /* gray-200 fallback */
+  background: var(--badge-bg, var(--st-surface-muted));
+  color: var(--badge-fg, var(--st-text));
 }
 
 .event-title {
   font-weight: 600;
   font-size: 0.875rem; /* 14px */
-  color: #1f2937; /* gray-800 */
+  color: var(--st-text);
   margin-bottom: 0.125rem; /* 2px */
 }
 
 .event-details {
   font-size: 0.75rem; /* 12px */
-  color: #4b5563; /* gray-600 */
+  color: var(--st-text-muted);
 }
 
 .event-time {
   font-size: 0.75rem; /* 12px */
-  color: #6b7280; /* gray-500 */
+  color: var(--st-text-muted);
 }
 
 .timeline-activity-wrapper {
@@ -335,325 +237,158 @@ html.dark .timeline-caretaker-badge {
   margin-bottom: 0;
 }
 
-/* Dark mode overrides for TimelineActivityList component */
+/* Dark mode overrides for TimelineActivityList & TimelineV2ActivityList (Calm Sage tokens) */
 html.dark .timeline-activity-list,
 html.dark .timeline-activity-scroll-container {
-  background-color: #1f2937 !important; /* gray-800 */
+  background-color: var(--st-surface);
 }
 
 html.dark .timeline-vertical-line {
-  background-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-border);
 }
 
 html.dark .timeline-hour-marker {
-  background: rgba(55, 65, 81, 0.95) !important; /* semi-transparent gray-700 */
-  backdrop-filter: blur(8px) !important;
+  background: color-mix(in srgb, var(--st-surface-muted) 92%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 html.dark .timeline-hour-group > div:first-child {
-  background-color: transparent !important; /* Remove background in dark mode */
+  background-color: transparent;
 }
 
 html.dark .timeline-hour-text {
-  color: #d1d5db !important; /* gray-300 */
+  color: var(--st-text-muted);
 }
 
 html.dark .timeline-hour-divider {
-  background-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-border);
 }
 
 html.dark .timeline-connector-line {
-  background-color: #6b7280 !important; /* gray-500 */
+  background-color: var(--st-border);
 }
 
 html.dark .timeline-activity-card {
-  background-color: #374151 !important; /* gray-700 */
-  border-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-surface);
+  border-color: var(--st-border);
 }
 
 html.dark .timeline-activity-card:hover {
-  background-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-surface-muted);
 }
 
 html.dark .timeline-activity-card::before {
-  background-color: transparent !important;
+  background-color: transparent;
 }
 
 html.dark .timeline-activity-card:hover::before {
-  background-color: var(--activity-color) !important;
+  background-color: var(--activity-color);
 }
 
 html.dark .timeline-activity-item {
-  border-color: #374151 !important; /* gray-700 */
+  border-color: var(--st-border);
 }
 
 html.dark .timeline-activity-item:hover {
-  background-color: #374151 !important; /* gray-700 */
+  background-color: var(--st-surface-muted);
 }
 
 html.dark .timeline-activity-type {
-  background-color: #374151 !important; /* gray-700 */
-  color: #e5e7eb !important; /* gray-200 */
-  border-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-surface-muted);
+  color: var(--st-text);
+  border-color: var(--st-border);
 }
 
 html.dark .timeline-activity-details {
-  color: #e5e7eb !important; /* gray-200 */
+  color: var(--st-text);
 }
 
 html.dark .timeline-activity-time {
-  color: #9ca3af !important; /* gray-400 */
+  color: var(--st-text-muted);
 }
 
 html.dark .timeline-empty-state {
-  color: #e5e7eb !important; /* gray-200 */
+  color: var(--st-text);
 }
 
 html.dark .timeline-empty-description {
-  color: #9ca3af !important; /* gray-400 */
+  color: var(--st-text-muted);
 }
 
 html.dark .timeline-swipe-shadow-left {
-  background: linear-gradient(to right, rgba(75, 85, 99, 0.5), transparent) !important;
+  background: linear-gradient(to right, rgba(17, 23, 21, 0.55), transparent);
 }
 
 html.dark .timeline-swipe-shadow-right {
-  background: linear-gradient(to left, rgba(75, 85, 99, 0.5), transparent) !important;
+  background: linear-gradient(to left, rgba(17, 23, 21, 0.55), transparent);
 }
 
 html.dark .timeline-activity-wrapper {
-  background-color: #374151 !important; /* gray-700 */
+  background-color: var(--st-surface);
 }
 
 html.dark .timeline-activity-wrapper:hover {
-  background-color: #4b5563 !important; /* gray-600 */
+  background-color: var(--st-surface-muted);
 }
 
-/* Dark mode styles for TimelineV2ActivityList */
-html.dark .timeline-activity-list {
-  background-color: #1f2937 !important; /* gray-800 - matches activity-tile background */
-}
-
-html.dark .timeline-activity-scroll-container {
-  background-color: #1f2937 !important; /* gray-800 - matches activity-tile background */
-}
-
-  /* Gradient at top - from dark background to transparent - override all Tailwind gradient utilities */
+/* Gradient at top - from dark surface to transparent */
 html.dark .timeline-top-gradient,
 html.dark .timeline-top-gradient.bg-gradient-to-b,
 html.dark .timeline-top-gradient.from-white,
 html.dark .timeline-top-gradient.to-transparent {
-  background-image: linear-gradient(to bottom, #1f2937, transparent) !important; /* gray-800 to transparent */
-  background: linear-gradient(to bottom, #1f2937, transparent) !important;
+  background-image: linear-gradient(to bottom, var(--st-surface), transparent);
 }
 
 /* Timeline container border */
 html.dark .timeline-container {
-  border-color: rgb(55, 65, 81) !important; /* gray-700 */
+  border-color: var(--st-border);
 }
 
 /* Time of day header */
 html.dark .timeline-hour-group .text-gray-500 {
-  color: rgb(209, 213, 219) !important; /* gray-300 */
+  color: var(--st-text-muted);
 }
 
-/* Timeline event hover - matches selected filter color */
+/* Timeline event hover */
 html.dark .timeline-event:hover {
-  background-color: rgb(55, 65, 81) !important; /* gray-700 - matches selected filter color */
+  background-color: var(--st-surface-muted);
 }
 
-/* EXPLORATION: stroke around the on-line icon matches the dark page background */
+/* Ring around the on-line icon matches the dark surface */
 html.dark .event-icon {
-  box-shadow: 0 0 0 3px #1f2937; /* gray-800 - dark page background */
-}
-
-/* Event title */
-html.dark .event-title {
-  color: rgb(243, 244, 246) !important; /* gray-100 */
-}
-
-/* Event details */
-html.dark .event-details {
-  color: rgb(209, 213, 219) !important; /* gray-300 */
-}
-
-/* Event time */
-html.dark .event-time {
-  color: rgb(156, 163, 175) !important; /* gray-400 */
-}
-
-/* Event icon backgrounds - maintain activity colors in dark mode */
-html.dark .event-icon.sleep {
-  background: linear-gradient(to bottom right, #9ca3af, #6b7280, #4b5563) !important; /* gray gradient */
-}
-
-html.dark .event-icon.sleep svg,
-html.dark .event-icon.sleep svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-html.dark .event-icon.feed {
-  background: #bae6fd !important; /* sky-200 - keep light blue background */
-}
-
-html.dark .event-icon.feed svg,
-html.dark .event-icon.feed svg path {
-  color: #374151 !important; /* gray-700 - dark text on light background */
-  stroke: #374151 !important;
-}
-
-html.dark .event-icon.diaper {
-  background: linear-gradient(to right, #0d9488, #0f766e) !important; /* teal gradient */
-}
-
-html.dark .event-icon.diaper svg,
-html.dark .event-icon.diaper svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-html.dark .event-icon.note {
-  background: #ffff99 !important; /* yellow */
-}
-
-html.dark .event-icon.note svg,
-html.dark .event-icon.note svg path {
-  color: #374151 !important; /* gray-700 - dark text on light background */
-  stroke: #374151 !important;
-}
-
-html.dark .event-icon.bath {
-  background: linear-gradient(to right, #fb923c, #f97316) !important; /* orange gradient */
-}
-
-html.dark .event-icon.bath svg,
-html.dark .event-icon.bath svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-html.dark .event-icon.pump {
-  background: linear-gradient(to right, #e9d5ff, #d8b4fe) !important; /* purple gradient */
+  box-shadow: 0 0 0 3px var(--st-surface);
 }
 
 html.dark .event-icon.breast-milk-adjustment {
-  background: linear-gradient(to right, #e9d5ff, #d8b4fe) !important; /* purple gradient - matches pump */
+  background: var(--st-surface-muted);
+  border: 1px solid var(--st-border);
 }
 
 html.dark .event-icon.breast-milk-adjustment span {
-  color: #ffffff !important;
+  color: var(--icon-pump);
 }
 
-html.dark .event-icon.milestone {
-  background: #4875EC !important; /* blue */
+/* Event text */
+html.dark .event-title {
+  color: var(--st-text);
 }
 
-html.dark .event-icon.milestone svg,
-html.dark .event-icon.milestone svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
+html.dark .event-details {
+  color: var(--st-text-muted);
 }
 
-html.dark .event-icon.measurement {
-  background: #EA6A5E !important; /* red */
-}
-
-html.dark .event-icon.measurement svg,
-html.dark .event-icon.measurement svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-html.dark .event-icon.medicine {
-  background: #43B755 !important; /* green */
-}
-
-html.dark .event-icon.medicine svg,
-html.dark .event-icon.medicine svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-html.dark .event-icon.supplement {
-  background: #43B755 !important; /* green */
-}
-
-html.dark .event-icon.supplement svg,
-html.dark .event-icon.supplement svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-html.dark .event-icon.play {
-  background: #F3C4A2 !important; /* peach */
-}
-
-.event-icon.vaccine {
-  background: #ffffff;
-  border: 2px solid #EF4444;
-}
-.event-icon.vaccine svg, .event-icon.vaccine svg path {
-  color: #EF4444 !important;
-  stroke: #EF4444 !important;
-}
-.timeline-event.vaccine::before {
-  background: #EF4444 !important;
-}
-html.dark .event-icon.vaccine {
-  background: transparent !important;
-  border: 2px solid #EF4444 !important;
-}
-html.dark .event-icon.vaccine svg, html.dark .event-icon.vaccine svg path {
-  color: #EF4444 !important;
-  stroke: #EF4444 !important;
-}
-
-.event-icon.food {
-  background: #BBD444; /* food tracker (issue #203) */
-}
-.event-icon.food svg, .event-icon.food svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-.timeline-event.food::before {
-  background: #BBD444 !important; /* food tracker */
-}
-html.dark .event-icon.food {
-  background: #BBD444 !important;
-}
-html.dark .event-icon.food svg, html.dark .event-icon.food svg path {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-.event-icon.photo {
-  background: #ffffff;
-  border: 2px solid #e11d48;
-}
-.event-icon.photo svg, .event-icon.photo svg path {
-  color: #e11d48 !important;
-  stroke: #e11d48 !important;
-}
-.timeline-event.photo::before {
-  background: #e11d48 !important;
-}
-html.dark .event-icon.photo {
-  background: transparent !important;
-  border: 2px solid #e11d48 !important;
-}
-html.dark .event-icon.photo svg, html.dark .event-icon.photo svg path {
-  color: #e11d48 !important;
-  stroke: #e11d48 !important;
+html.dark .event-time {
+  color: var(--st-text-muted);
 }
 
 /* Timeline photo thumbnails - "+N" overflow badge */
 html.dark .timeline-thumb-more {
-  background-color: #1e293b;
-  border-color: #475569;
-  color: #94a3b8;
+  background-color: var(--st-surface-muted);
+  border-color: var(--st-border);
+  color: var(--st-text-muted);
 }
 
 html.dark .full-log-timeline-activity-icon.bg-white {
   background: transparent;
 }
+
