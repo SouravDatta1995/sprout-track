@@ -2896,5 +2896,20 @@
   "Your payment was processed, but we encountered an issue activating your account. Please contact support or try logging out and back in.": "Seu pago foi processado, mas encontramos um problema ao ativar sua conta. Por favor entre em contato com nossa equipe de apoio ou tente sair e fazer login novamente.",
   "Your Personal PIN (6-10 digits)": "Seu PIN pessoal (6-10 dígitos)",
   "Your Personal Profile": "Seu perfil pessoal",
-  "Zero “did anyone change him?” texts sent today.": "Zero mensagens de “alguém trocou ele?” enviadas hoje."
+  "Zero “did anyone change him?” texts sent today.": "Zero mensagens de “alguém trocou ele?” enviadas hoje.",
+  "Skipped": "Ignorado",
+  "Missed": "Perdido",
+  "Clear": "Limpar",
+  "Log time": "Registrar horário",
+  "Past 7 days": "Últimos 7 dias",
+  "No missed doses": "Nenhuma dose perdida",
+  "{count}-day streak": "Sequência de {count} dias",
+  "{count} kept": "{count} concluídas",
+  "Missed · {count}": "Perdidas · {count}",
+  "Scheduled times": "Horários programados",
+  "On time": "No horário",
+  "Late": "Atrasado",
+  "Upcoming": "Próximo",
+  "Logging slot": "Registrando horário",
+  "Failed to update slot": "Falha ao atualizar horário"
 }

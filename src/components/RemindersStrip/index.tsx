@@ -5,6 +5,7 @@ import { BellOff, CheckCircle2, ChevronDown } from 'lucide-react';
 import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { useLocalization } from '@/src/context/localization';
+import { useTimezone } from '@/app/context/timezone';
 import {
   ReminderProgressBar,
   formatReminderMeta,
@@ -13,6 +14,8 @@ import {
   sortRemindersByRemainingTime,
 } from '@/src/components/ui/reminder-progress';
 import { cn } from '@/src/lib/utils';
+import type { ScheduledSlotItem } from '@/src/lib/reminders/schedules';
+import { HabitHistorySheet } from './HabitHistorySheet';
 import './reminders-strip.css';
 
 const POLL_INTERVAL_MS = 30_000;
@@ -22,15 +25,18 @@ export interface RemindersStripProps {
   babyId: string;
   /** Incrementing value that triggers an immediate refetch (e.g., after logging). */
   refreshKey?: number;
-  /** Called when the user taps **Log** on a reminder card. */
-  onLogReminder: (item: ReminderItem) => void;
+  /** Called when the user taps **Log** on a reminder card or backfills a dose with custom entry. */
+  onLogReminder: (item: ReminderItem, slot?: ScheduledSlotItem) => void;
+  /** Optional callback triggered after a slot is marked done/skipped/cleared in the history sheet. */
+  onSlotChanged?: () => void;
 }
 
 export interface RemindersStripContentProps {
   items: readonly ReminderItem[];
   showNonUrgent: boolean;
   onToggleNonUrgent: () => void;
-  onLogReminder: (item: ReminderItem) => void;
+  onLogReminder: (item: ReminderItem, slot?: ScheduledSlotItem) => void;
+  onOpenHistory?: (item: ReminderItem) => void;
   nowMs?: number;
 }
 
@@ -64,6 +70,16 @@ function renderReminderIcon(item: ReminderItem) {
   }
 }
 
+function formatCarryOverLabel(item: ReminderItem, t: (k: string) => string): string | null {
+  if (!item.carryOver || !item.activeSlotTime) return null;
+  const days = item.habitDays ?? [];
+  const yesterdayKey = days[days.length - 2]?.dateKey;
+  if (!item.activeSlotDateKey || item.activeSlotDateKey === yesterdayKey) {
+    return `${t('Yesterday')} ${item.activeSlotTime}`;
+  }
+  return `${item.activeSlotDateKey.slice(5)} ${item.activeSlotTime}`;
+}
+
 /**
  * Pure two-row compact card renderer:
  * - Row 1 (**Needs attention**): always visible small cards for overdue/due/approaching/active/urgent items.
@@ -74,6 +90,7 @@ export function RemindersStripContent({
   showNonUrgent,
   onToggleNonUrgent,
   onLogReminder,
+  onOpenHistory,
   nowMs = Date.now(),
 }: RemindersStripContentProps) {
   const { t } = useLocalization();
@@ -88,6 +105,10 @@ export function RemindersStripContent({
           : item.label;
     const metaText = formatReminderMeta(item, t, nowMs);
     const snoozed = isReminderSnoozed(item.snoozedUntil, nowMs);
+    const carryOverLabel = formatCarryOverLabel(item, t);
+    const habitDays = item.habitDays ?? [];
+    const hasHabitThread = item.kind === 'medicine' && habitDays.length > 0;
+    const missedCount = item.missedSlots?.length ?? 0;
     const subtitle =
       item.kind === 'medicine'
         ? [item.doseLabel, item.isSupplement ? t('Supplement') : null]
@@ -95,27 +116,41 @@ export function RemindersStripContent({
             .join(' · ')
         : null;
 
+    const identityInner = (
+      <>
+        <span className="reminder-card__icon">
+          {renderReminderIcon(item)}
+        </span>
+        <div className="reminder-card__title-group">
+          <span className="reminder-card__title" title={displayLabel}>
+            {displayLabel}
+          </span>
+          {subtitle && (
+            <span className="reminder-card__dose" title={subtitle}>
+              {subtitle}
+            </span>
+          )}
+        </div>
+      </>
+    );
+
     return (
       <article
         key={item.key}
         className={cn('reminder-card', `reminder-card--${item.state}`)}
       >
         <div className="reminder-card__header">
-          <div className="reminder-card__identity">
-            <span className="reminder-card__icon">
-              {renderReminderIcon(item)}
-            </span>
-            <div className="reminder-card__title-group">
-              <span className="reminder-card__title" title={displayLabel}>
-                {displayLabel}
-              </span>
-              {subtitle && (
-                <span className="reminder-card__dose" title={subtitle}>
-                  {subtitle}
-                </span>
-              )}
-            </div>
-          </div>
+          {hasHabitThread && onOpenHistory ? (
+            <button
+              type="button"
+              className="reminder-card__identity reminder-card__identity-btn"
+              onClick={() => onOpenHistory(item)}
+            >
+              {identityInner}
+            </button>
+          ) : (
+            <div className="reminder-card__identity">{identityInner}</div>
+          )}
           {!item.courseEnded && (
             <button
               type="button"
@@ -135,7 +170,67 @@ export function RemindersStripContent({
           <span className="reminder-card__meta-text" title={metaText}>
             {metaText}
           </span>
+          {carryOverLabel && (
+            <span className="reminder-card__carryover" title={carryOverLabel}>
+              {carryOverLabel}
+            </span>
+          )}
         </div>
+
+        {hasHabitThread && (
+          <div className="reminder-card__habit-row">
+            {onOpenHistory ? (
+              <button
+                type="button"
+                className="reminder-habit-thread"
+                aria-label={`${displayLabel}: ${t('Past 7 days')}`}
+                onClick={() => onOpenHistory(item)}
+              >
+                {habitDays.map((day, idx) => (
+                  <span
+                    key={day.dateKey}
+                    className={cn(
+                      'reminder-habit-dot',
+                      `reminder-habit-dot--${day.status}`,
+                      idx === habitDays.length - 1 && 'reminder-habit-dot--today-ring',
+                    )}
+                    title={`${day.dateKey}: ${day.kept}/${day.total}`}
+                  />
+                ))}
+              </button>
+            ) : (
+              <div className="reminder-habit-thread" aria-label={t('Past 7 days')}>
+                {habitDays.map((day, idx) => (
+                  <span
+                    key={day.dateKey}
+                    className={cn(
+                      'reminder-habit-dot',
+                      `reminder-habit-dot--${day.status}`,
+                      idx === habitDays.length - 1 && 'reminder-habit-dot--today-ring',
+                    )}
+                    title={`${day.dateKey}: ${day.kept}/${day.total}`}
+                  />
+                ))}
+              </div>
+            )}
+
+            {missedCount > 0 && (
+              onOpenHistory ? (
+                <button
+                  type="button"
+                  className="reminder-card__missed-chip"
+                  onClick={() => onOpenHistory(item)}
+                >
+                  {t('Missed · {count}').replace('{count}', String(missedCount))}
+                </button>
+              ) : (
+                <span className="reminder-card__missed-chip">
+                  {t('Missed · {count}').replace('{count}', String(missedCount))}
+                </span>
+              )
+            )}
+          </div>
+        )}
 
         <ReminderProgressBar
           progress={item.progress}
@@ -215,12 +310,15 @@ export function RemindersStrip({
   babyId,
   refreshKey = 0,
   onLogReminder,
+  onSlotChanged,
 }: RemindersStripProps) {
   const { t } = useLocalization();
+  const { userTimezone } = useTimezone();
   const [items, setItems] = useState<ReminderItem[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showNonUrgent, setShowNonUrgent] = useState(false);
+  const [historyKey, setHistoryKey] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const activeBabyIdRef = useRef(babyId);
   const abortRef = useRef<AbortController | null>(null);
@@ -238,8 +336,11 @@ export function RemindersStrip({
           typeof window !== 'undefined'
             ? localStorage.getItem('authToken')
             : null;
+        const tzParam = userTimezone
+          ? `&tz=${encodeURIComponent(userTimezone)}`
+          : '';
         const response = await fetch(
-          `/api/reminders?babyId=${encodeURIComponent(babyId)}`,
+          `/api/reminders?babyId=${encodeURIComponent(babyId)}${tzParam}`,
           {
             cache: 'no-store',
             signal: controller.signal,
@@ -284,7 +385,7 @@ export function RemindersStrip({
         }
       }
     },
-    [babyId, t],
+    [babyId, t, userTimezone],
   );
 
   // Reset loaded state when baby changes so stale cards from another baby don't flash.
@@ -295,6 +396,7 @@ export function RemindersStrip({
       setError(null);
       setHasLoaded(false);
       setShowNonUrgent(false);
+      setHistoryKey(null);
       hasLoadedRef.current = false;
     }
   }, [babyId]);
@@ -362,13 +464,30 @@ export function RemindersStrip({
 
   if (items.length === 0) return null;
 
+  const activeHistoryItem = historyKey
+    ? items.find((i) => i.key === historyKey) ?? null
+    : null;
+
   return (
-    <RemindersStripContent
-      items={items}
-      showNonUrgent={showNonUrgent}
-      onToggleNonUrgent={() => setShowNonUrgent((prev) => !prev)}
-      onLogReminder={onLogReminder}
-    />
+    <>
+      <RemindersStripContent
+        items={items}
+        showNonUrgent={showNonUrgent}
+        onToggleNonUrgent={() => setShowNonUrgent((prev) => !prev)}
+        onLogReminder={onLogReminder}
+        onOpenHistory={(item) => setHistoryKey(item.key)}
+      />
+      <HabitHistorySheet
+        babyId={babyId}
+        item={activeHistoryItem}
+        onClose={() => setHistoryKey(null)}
+        onChanged={() => {
+          void fetchReminders(false);
+          onSlotChanged?.();
+        }}
+        onLogSlot={(item, slot) => onLogReminder(item, slot)}
+      />
+    </>
   );
 }
 

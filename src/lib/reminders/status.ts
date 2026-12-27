@@ -12,6 +12,9 @@ import {
   isCourseEnded,
   normalizeAlertPriority,
   parseScheduleTimes,
+  type DoseLogEntry,
+  type HabitDaySummary,
+  type ScheduledSlotItem,
 } from './schedules';
 
 export type ReminderKind = 'feed' | 'diaper' | 'pump' | 'medicine';
@@ -37,6 +40,13 @@ export interface ReminderItem {
   dosesGivenToday?: number;
   dosesScheduledToday?: number;
   nextScheduledAt?: string | null;
+  activeSlotKey?: string | null;
+  activeSlotDateKey?: string | null;
+  activeSlotTime?: string | null;
+  carryOver?: boolean;
+  habitDays?: HabitDaySummary[];
+  missedSlots?: ScheduledSlotItem[];
+  streak?: number;
   courseEndDate?: string | null;
   courseEnded?: boolean;
   alertPriority?: number | null;
@@ -81,6 +91,12 @@ export interface ReminderMedicineInput {
   deletedAt?: Date | string | null;
   lastDoseTime?: Date | string | null;
   recentDoseTimes?: readonly (Date | string)[];
+  recentDoseLogs?: readonly {
+    id?: string | null;
+    time: Date | string;
+    scheduledFor?: string | null;
+  }[];
+  skippedSlotKeys?: readonly string[];
 }
 
 export interface ReminderSnoozeInput {
@@ -391,9 +407,33 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
     }
 
     if (scheduleTimes.length > 0) {
+      const doseLogs: DoseLogEntry[] = [];
+      if (med.recentDoseLogs && med.recentDoseLogs.length > 0) {
+        for (const entry of med.recentDoseLogs) {
+          const dt = toValidDate(entry.time);
+          if (!dt) continue;
+          doseLogs.push({
+            id: entry.id ?? null,
+            time: dt,
+            scheduledFor: entry.scheduledFor ?? null,
+          });
+        }
+        if (
+          lastDate &&
+          !doseLogs.some((entry) => entry.time.getTime() === lastDate.getTime())
+        ) {
+          doseLogs.push({ id: null, time: lastDate, scheduledFor: null });
+        }
+      } else {
+        for (const dt of recentDoseDates) {
+          doseLogs.push({ id: null, time: dt, scheduledFor: null });
+        }
+      }
+
       const sched = computeScheduleStatus({
         scheduleTimes,
-        doseTimes: recentDoseDates,
+        doseLogs,
+        skippedSlotKeys: med.skippedSlotKeys,
         now,
         timeZone: input.timeZone,
       });
@@ -402,6 +442,13 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
         dosesGivenToday: sched.dosesGivenToday,
         dosesScheduledToday: sched.dosesScheduledToday,
         nextScheduledAt: sched.nextScheduledAt,
+        activeSlotKey: sched.activeSlotKey,
+        activeSlotDateKey: sched.activeSlotDateKey,
+        activeSlotTime: sched.activeSlotTime,
+        carryOver: sched.carryOver,
+        habitDays: sched.habitDays,
+        missedSlots: sched.missedSlots,
+        streak: sched.streak,
         lastTime: lastDate ? lastDate.toISOString() : null,
         targetMinutes: sched.targetMinutes,
         elapsedMinutes: sched.elapsedMinutes,

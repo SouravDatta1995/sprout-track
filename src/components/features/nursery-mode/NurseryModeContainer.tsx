@@ -51,7 +51,7 @@ export function NurseryModeContainer() {
   const params = useParams();
   const slug = params?.slug as string;
   const { selectedBaby, setSelectedBaby } = useBaby();
-  const { toUTCString, timeFormat } = useTimezone();
+  const { toUTCString, timeFormat, userTimezone } = useTimezone();
   const { t } = useLocalization();
   const wakeLock = useWakeLock();
   const fullscreen = useFullscreen();
@@ -352,7 +352,10 @@ export function NurseryModeContainer() {
       controller = new AbortController();
       try {
         const authToken = localStorage.getItem('authToken');
-        const res = await fetch(`/api/reminders?babyId=${encodeURIComponent(babyId)}`, {
+        const tzParam = userTimezone
+          ? `&tz=${encodeURIComponent(userTimezone)}`
+          : '';
+        const res = await fetch(`/api/reminders?babyId=${encodeURIComponent(babyId)}${tzParam}`, {
           cache: 'no-store',
           signal: controller.signal,
           headers: {
@@ -386,7 +389,7 @@ export function NurseryModeContainer() {
       clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [selectedBaby?.id, settings.timers.meds]);
+  }, [selectedBaby?.id, settings.timers.meds, userTimezone]);
 
   const serverTimers = activeTimers.snapshot?.timers ?? [];
   const pumpTimer = serverTimers.find(tm => tm.kind === 'PUMP') ?? null;
@@ -440,6 +443,7 @@ export function NurseryModeContainer() {
           medicineId: item.medicineId,
           doseAmount: item.typicalDoseSize,
           unitAbbr: item.unitAbbr ?? null,
+          scheduledFor: item.activeSlotKey ?? null,
           time: toUTCString(new Date()),
         }),
       });

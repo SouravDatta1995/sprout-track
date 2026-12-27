@@ -37,6 +37,8 @@ interface GiveMedicineFormProps {
   activity?: any;
   isSupplement?: boolean;
   initialMedicineId?: string;
+  initialScheduledFor?: string;
+  initialSlotLabel?: string;
 }
 
 /**
@@ -55,6 +57,8 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
   activity,
   isSupplement = false,
   initialMedicineId,
+  initialScheduledFor,
+  initialSlotLabel,
 }) => {
 
   const { t } = useLocalization();
@@ -315,7 +319,14 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
     setError(null);
 
     try {
-      const payload = { ...formData };
+      const payload = {
+        ...formData,
+        ...(!activity &&
+        initialScheduledFor &&
+        (!initialMedicineId || formData.medicineId === initialMedicineId)
+          ? { scheduledFor: initialScheduledFor }
+          : {}),
+      };
       if (payload.doseAmount === 0) payload.unitAbbr = '';
       
       const url = activity ? `/api/medicine-log?id=${activity.id}` : '/api/medicine-log';
@@ -418,6 +429,15 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
                   <span>{error}</span>
                 </div>
               )}
+
+              {!activity &&
+                initialSlotLabel &&
+                (!initialMedicineId || formData.medicineId === initialMedicineId) && (
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-text">
+                    <span>{t('Logging slot')}:</span>
+                    <span className="font-semibold">{initialSlotLabel}</span>
+                  </div>
+                )}
               
               <div>
                 <Label htmlFor="medicine">{resolvedIsSupplement ? t('Supplement') : t('Medicine')}</Label>

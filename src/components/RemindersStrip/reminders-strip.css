@@ -303,6 +303,405 @@
   }
 }
 
+/* Carry-over badge, 7-day habit thread, and missed chip */
+.reminder-card__identity-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+}
+
+.reminder-card__identity-btn:focus-visible,
+.reminder-habit-thread:focus-visible,
+.reminder-card__missed-chip:focus-visible,
+.habit-slot__btn:focus-visible,
+.habit-sheet__close:focus-visible {
+  outline: 2px solid var(--st-primary);
+  outline-offset: 2px;
+}
+
+.reminder-card__carryover {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 999px;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-surface);
+  color: var(--st-text-muted);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.reminder-card__habit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-height: 16px;
+}
+
+.reminder-habit-thread {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.reminder-habit-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--st-border);
+  background-color: transparent;
+  position: relative;
+}
+
+.reminder-habit-dot--done {
+  background-color: var(--st-primary);
+  border-color: var(--st-primary);
+}
+
+.reminder-habit-dot--partial {
+  background: linear-gradient(90deg, var(--st-primary) 50%, transparent 50%);
+  border-color: var(--st-primary);
+}
+
+.reminder-habit-dot--skipped {
+  border-color: var(--st-text-muted);
+  border-radius: 2px;
+  height: 0.2rem;
+  background-color: var(--st-text-muted);
+}
+
+.reminder-habit-dot--missed {
+  border-color: var(--st-warn);
+  background-color: transparent;
+}
+
+.reminder-habit-dot--pending,
+.reminder-habit-dot--today {
+  border-color: var(--st-border);
+  background-color: transparent;
+}
+
+.reminder-habit-dot--today-ring {
+  box-shadow: 0 0 0 1.5px var(--st-primary);
+}
+
+.reminder-card__missed-chip {
+  flex-shrink: 0;
+  border: 1px solid var(--st-warn);
+  background-color: var(--st-warn-soft);
+  color: var(--st-warn);
+  border-radius: 999px;
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* OpenTodo-Habits-inspired backfill sheet */
+.habit-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.75rem;
+  background-color: rgba(18, 26, 23, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+@media (min-width: 640px) {
+  .habit-sheet-backdrop {
+    align-items: center;
+  }
+}
+
+.habit-sheet {
+  width: 100%;
+  max-width: 30rem;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-surface);
+  color: var(--st-text);
+  box-shadow: 0 18px 42px rgba(15, 23, 20, 0.24);
+  overflow: hidden;
+}
+
+.habit-sheet__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.habit-sheet__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.habit-sheet__title-wrap {
+  min-width: 0;
+}
+
+.habit-sheet__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--st-text);
+}
+
+.habit-sheet__subtitle {
+  margin: 0.125rem 0 0;
+  font-size: 0.75rem;
+  color: var(--st-text-muted);
+}
+
+.habit-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-surface-muted);
+  color: var(--st-text);
+  cursor: pointer;
+}
+
+.habit-sheet__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.habit-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background-color: var(--st-surface-muted);
+  color: var(--st-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-sheet__error {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--st-danger);
+  background-color: var(--st-danger-soft);
+  color: var(--st-danger);
+  font-size: 0.75rem;
+}
+
+.habit-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  overflow-y: auto;
+  padding-right: 0.125rem;
+}
+
+.habit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.habit-section__title {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--st-text-muted);
+}
+
+.habit-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.habit-day-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  padding: 0.5rem;
+  border-radius: 0.6875rem;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-bg);
+}
+
+.habit-day-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.habit-day-group__label {
+  font-weight: 600;
+  color: var(--st-text);
+}
+
+.habit-day-group__count {
+  font-size: 0.6875rem;
+  color: var(--st-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-day-group__slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+
+.habit-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.4375rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-surface);
+}
+
+.habit-slot--missed {
+  border-color: var(--st-warn);
+  background-color: var(--st-warn-soft);
+}
+
+.habit-slot__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.habit-slot__info {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.habit-slot__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--st-border);
+}
+
+.habit-slot__dot--done,
+.habit-slot__dot--done_late {
+  background-color: var(--st-primary);
+  border-color: var(--st-primary);
+}
+
+.habit-slot__dot--skipped {
+  background-color: var(--st-text-muted);
+  border-color: var(--st-text-muted);
+  border-radius: 2px;
+  height: 0.2rem;
+}
+
+.habit-slot__dot--missed,
+.habit-slot__dot--due,
+.habit-slot__dot--overdue {
+  border-color: var(--st-warn);
+}
+
+.habit-slot__time {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--st-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-slot__status {
+  font-size: 0.6875rem;
+  color: var(--st-text-muted);
+}
+
+.habit-slot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.habit-slot__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 30px;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.4375rem;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-surface-muted);
+  color: var(--st-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.habit-slot__btn--primary {
+  background-color: var(--st-primary);
+  border-color: var(--st-primary);
+  color: var(--st-primary-fg);
+}
+
+.habit-slot__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.habit-slot__editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.habit-slot__input {
+  flex: 1;
+  min-width: 10rem;
+  min-height: 32px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.4375rem;
+  border: 1px solid var(--st-border);
+  background-color: var(--st-bg);
+  color: var(--st-text);
+  font-size: 0.75rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reminder-card,
   .reminder-card__log-btn,

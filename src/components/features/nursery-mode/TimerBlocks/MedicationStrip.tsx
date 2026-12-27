@@ -63,6 +63,15 @@ export function MedicationStripContent({
       typeof item.dosesScheduledToday === 'number' && item.dosesScheduledToday > 0
         ? ` · ${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday}`
         : '';
+    const carryOverText =
+      item.carryOver && item.activeSlotTime
+        ? ` · ${
+            !item.activeSlotDateKey ||
+            item.activeSlotDateKey === item.habitDays?.[item.habitDays.length - 2]?.dateKey
+              ? t('Yesterday')
+              : item.activeSlotDateKey.slice(5)
+          } ${item.activeSlotTime}`
+        : '';
 
     return (
       <div
@@ -87,6 +96,7 @@ export function MedicationStripContent({
             {statusText && (
               <span className="nursery-med-status">
                 {statusText}
+                {carryOverText}
                 {countLabel}
               </span>
             )}
