@@ -2917,5 +2917,13 @@
   "Please enter a custom activity name": "Voer een activiteitsnaam in",
   "e.g. Baby Massage": "bijv. Babymassage",
   "Countdown timer (min)": "Afteltimer (min)",
-  "Optional goal": "Optioneel doel"
+  "Optional goal": "Optioneel doel",
+  "Minimum gap between doses": "Minimale tijd tussen doses",
+  "Times per day": "Keer per dag",
+  "{count}/day": "{count}/dag",
+  "{gap} gap": "{gap} pauze",
+  "{count} doses/day · {gap} gap between doses": "{count} doses/dag · {gap} tussen doses",
+  "{count} doses/day · auto {gap} gap between doses": "{count} doses/dag · auto {gap} tussen doses",
+  "Dose {n}": "Dosis {n}",
+  "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.": "Alleen dagelijks aantal (geen vaste tijden). De volgende dosis wordt berekend op basis van de tijd sinds de vorige."
 }

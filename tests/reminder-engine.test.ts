@@ -481,7 +481,13 @@ describe('getBabyReminders', () => {
           deletedAt: null,
           AND: [
             { OR: [{ babyId: null }, { babyId: 'baby-1' }] },
-            { OR: [{ doseMinTime: { not: null } }, { scheduleTimes: { not: null } }] },
+            {
+              OR: [
+                { doseMinTime: { not: null } },
+                { scheduleTimes: { not: null } },
+                { dosesPerDay: { not: null } },
+              ],
+            },
           ],
         },
       }),

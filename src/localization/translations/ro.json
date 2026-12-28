@@ -2917,5 +2917,13 @@
   "Please enter a custom activity name": "Introduceți un nume pentru activitate",
   "e.g. Baby Massage": "de ex. Masaj pentru bebe",
   "Countdown timer (min)": "Cronometru invers (min)",
-  "Optional goal": "Obiectiv opțional"
+  "Optional goal": "Obiectiv opțional",
+  "Minimum gap between doses": "Interval minim între doze",
+  "Times per day": "De câte ori pe zi",
+  "{count}/day": "{count}/zi",
+  "{gap} gap": "interval {gap}",
+  "{count} doses/day · {gap} gap between doses": "{count} doze/zi · interval de {gap}",
+  "{count} doses/day · auto {gap} gap between doses": "{count} doze/zi · interval auto {gap}",
+  "Dose {n}": "Doza {n}",
+  "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.": "Doar număr zilnic (fără ore fixe). Următoarea doză se calculează după intervalul de la ultima."
 }

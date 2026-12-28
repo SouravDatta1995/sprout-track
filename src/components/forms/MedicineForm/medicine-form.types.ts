@@ -187,6 +187,7 @@ export interface MedicineFormData {
   typicalDoseSize?: number;
   unitAbbr?: string;
   doseMinTime?: string;
+  dosesPerDay?: number | null;
   babyId?: string | null;
   scheduleTimes?: string | null;
   courseEndDate?: string | null;

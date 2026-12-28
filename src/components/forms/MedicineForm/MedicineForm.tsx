@@ -23,7 +23,9 @@ import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
 import { parseIntervalMinutes } from '@/src/lib/reminders/intervals';
 import {
+  formatGapDuration,
   getCourseEndDateKey,
+  normalizeDosesPerDay,
   parseScheduleTimes,
 } from '@/src/lib/reminders/schedules';
 
@@ -77,10 +79,12 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   const [doseTimeValue, setDoseTimeValue] = useState<string>('');
   const [doseTimeUnit, setDoseTimeUnit] = useState<'hours' | 'days'>('hours');
   const [babies, setBabies] = useState<Array<{ id: string; firstName: string; lastName: string }>>([]);
-  const [scheduleTimeInput, setScheduleTimeInput] = useState<string>('08:00');
-  const [scheduleTimesList, setScheduleTimesList] = useState<string[]>(() =>
-    parseScheduleTimes(medicine?.scheduleTimes),
-  );
+  const [dosesPerDay, setDosesPerDay] = useState<number | null>(() => {
+    const explicit = normalizeDosesPerDay(medicine?.dosesPerDay);
+    if (explicit !== null) return explicit;
+    const legacyCount = parseScheduleTimes(medicine?.scheduleTimes).length;
+    return legacyCount > 0 ? legacyCount : null;
+  });
 
   // Fetch family babies once when modal opens for optional per-baby assignment
   useEffect(() => {
@@ -167,6 +171,9 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         typicalDoseSize: medicine.typicalDoseSize,
         unitAbbr: medicine.unitAbbr || '',
         doseMinTime: medicine.doseMinTime || '',
+        dosesPerDay:
+          normalizeDosesPerDay(medicine.dosesPerDay) ??
+          (parseScheduleTimes(medicine.scheduleTimes).length || null),
         babyId: medicine.babyId ?? null,
         scheduleTimes: medicine.scheduleTimes ?? null,
         courseEndDate: getCourseEndDateKey(medicine.courseEndDate),
@@ -183,6 +190,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
       typicalDoseSize: undefined,
       unitAbbr: '',
       doseMinTime: '',
+      dosesPerDay: null,
       babyId: null,
       scheduleTimes: null,
       courseEndDate: null,
@@ -197,12 +205,16 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
   // Update form data when medicine changes or when form opens/closes
   useEffect(() => {
     if (medicine) {
+      const initialCount =
+        normalizeDosesPerDay(medicine.dosesPerDay) ??
+        (parseScheduleTimes(medicine.scheduleTimes).length || null);
       const medicineData = {
         id: medicine.id,
         name: medicine.name,
         typicalDoseSize: medicine.typicalDoseSize,
         unitAbbr: medicine.unitAbbr || '',
         doseMinTime: medicine.doseMinTime || '',
+        dosesPerDay: initialCount,
         babyId: medicine.babyId ?? null,
         scheduleTimes: medicine.scheduleTimes ?? null,
         courseEndDate: getCourseEndDateKey(medicine.courseEndDate),
@@ -212,7 +224,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         contactIds: medicine.contacts?.map((c: any) => c.contact.id) || [],
       };
       setFormData(medicineData);
-      setScheduleTimesList(parseScheduleTimes(medicine.scheduleTimes));
+      setDosesPerDay(initialCount);
       // Parse the existing doseMinTime for the time selector
       parseDoseMinTime(medicine.doseMinTime || '');
     } else {
@@ -221,6 +233,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         typicalDoseSize: undefined,
         unitAbbr: '',
         doseMinTime: '',
+        dosesPerDay: null,
         babyId: null,
         scheduleTimes: null,
         courseEndDate: null,
@@ -230,7 +243,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
         isSupplement,
         contactIds: [],
       });
-      setScheduleTimesList([]);
+      setDosesPerDay(null);
       // Reset time selector for new medicine
       setDoseTimeValue('');
       setDoseTimeUnit('hours');
@@ -445,12 +458,13 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
     
     setIsLoading(true);
     
-    const normalizedTimes = parseScheduleTimes(scheduleTimesList);
+    const normalizedCount = normalizeDosesPerDay(dosesPerDay);
     // Create a copy of the form data to ensure all fields are included
     const dataToSubmit = {
       ...formData,
       babyId: formData.babyId || null,
-      scheduleTimes: normalizedTimes.length > 0 ? JSON.stringify(normalizedTimes) : null,
+      dosesPerDay: normalizedCount,
+      scheduleTimes: null,
       courseEndDate: formData.courseEndDate || null,
       alertPriority: formData.alertPriority ?? null,
       // Explicitly include typicalDoseSize even if it's undefined
@@ -567,10 +581,10 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
               </div>
             </div>
             
-            {/* Minimum Time Between Doses - hidden for supplements */}
-            {!isSupplement && <div className={styles.formGroup}>
+            {/* Minimum Gap Between Doses */}
+            <div className={styles.formGroup}>
               <Label htmlFor="doseMinTime">
-                {t('Minimum Time Between Doses')}
+                {t('Minimum gap between doses')}
               </Label>
               <div className="space-y-3">
                 {/* Time Input and Unit Toggle */}
@@ -621,7 +635,7 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
                   {errors.doseMinTime}
                 </div>
               )}
-            </div>}
+            </div>
 
             {/* Assigned Baby (optional per-baby scoping) */}
             {babies.length > 0 && (
@@ -651,60 +665,62 @@ const MedicineForm: React.FC<MedicineFormProps> = ({
               </div>
             )}
 
-            {/* Fixed Daily Schedule Times */}
+            {/* Times Per Day (count only, gap calculated from last dose) */}
             <div className={styles.formGroup}>
-              <Label htmlFor="medicine-schedule-time">{t('Daily Schedule Times')}</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="medicine-schedule-time"
-                  type="time"
-                  value={scheduleTimeInput}
-                  onChange={(e) => setScheduleTimeInput(e.target.value)}
-                  className="w-36"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const next = parseScheduleTimes([
-                      ...scheduleTimesList,
-                      scheduleTimeInput,
-                    ]);
-                    setScheduleTimesList(next);
-                  }}
-                >
-                  <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
-                  {t('Add')}
-                </Button>
-              </div>
-              {scheduleTimesList.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {scheduleTimesList.map((hhmm) => (
-                    <span
-                      key={hhmm}
-                      className="inline-flex items-center gap-1 rounded-full bg-teal-50 dark:bg-teal-900/40 px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800"
+              <Label htmlFor="medicine-doses-per-day">{t('Times per day')}</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                {[null, 1, 2, 3, 4].map((preset) => {
+                  const active = dosesPerDay === preset;
+                  return (
+                    <button
+                      key={preset === null ? 'off' : preset}
+                      type="button"
+                      onClick={() => setDosesPerDay(preset)}
+                      className={`min-h-[36px] rounded-full border px-3 text-xs font-medium transition-colors ${
+                        active
+                          ? 'border-primary bg-primary-soft text-primary'
+                          : 'border-border bg-surface text-text-muted hover:text-text'
+                      }`}
                     >
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {hhmm}
-                      <button
-                        type="button"
-                        aria-label={`${t('Remove')} ${hhmm}`}
-                        className="ml-0.5 hover:text-red-600"
-                        onClick={() =>
-                          setScheduleTimesList((prev) =>
-                            prev.filter((tItem) => tItem !== hhmm),
-                          )
-                        }
-                      >
-                        <X className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
+                      {preset === null ? t('Off') : `${preset}×`}
+                    </button>
+                  );
+                })}
+                <Input
+                  id="medicine-doses-per-day"
+                  type="number"
+                  min={1}
+                  max={24}
+                  value={dosesPerDay ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (!raw) {
+                      setDosesPerDay(null);
+                      return;
+                    }
+                    const parsed = normalizeDosesPerDay(raw);
+                    if (parsed !== null) setDosesPerDay(parsed);
+                  }}
+                  placeholder="1-24"
+                  className="w-20"
+                />
+              </div>
               <p className="text-xs text-gray-500 mt-1">
-                {t('Optional fixed times each day (e.g., 08:00 and 20:00). Overrides minimum interval for reminders.')}
+                {(() => {
+                  if (!dosesPerDay) {
+                    return t('Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.');
+                  }
+                  const explicitGap = parseIntervalMinutes(formData.doseMinTime);
+                  if (explicitGap) {
+                    return t('{count} doses/day · {gap} gap between doses')
+                      .replace('{count}', String(dosesPerDay))
+                      .replace('{gap}', formatGapDuration(explicitGap));
+                  }
+                  const autoGap = Math.max(1, Math.round(1440 / dosesPerDay));
+                  return t('{count} doses/day · auto {gap} gap between doses')
+                    .replace('{count}', String(dosesPerDay))
+                    .replace('{gap}', formatGapDuration(autoGap));
+                })()}
               </p>
             </div>
 

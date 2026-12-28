@@ -2917,5 +2917,13 @@
   "Please enter a custom activity name": "Vennligst skriv inn et aktivitetsnavn",
   "e.g. Baby Massage": "f.eks. Babymassasje",
   "Countdown timer (min)": "Nedtelling (min)",
-  "Optional goal": "Valgfritt mål"
+  "Optional goal": "Valgfritt mål",
+  "Minimum gap between doses": "Minste mellomrom mellom doser",
+  "Times per day": "Ganger per dag",
+  "{count}/day": "{count}/dag",
+  "{gap} gap": "{gap} mellomrom",
+  "{count} doses/day · {gap} gap between doses": "{count} doser/dag · {gap} mellom doser",
+  "{count} doses/day · auto {gap} gap between doses": "{count} doser/dag · auto {gap} mellomrom",
+  "Dose {n}": "Dose {n}",
+  "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.": "Kun daglig antall (ingen faste klokkeslett). Neste dose beregnes ut fra mellomrommet siden forrige."
 }

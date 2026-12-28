@@ -64,7 +64,7 @@ export function MedicationStripContent({
         ? ` · ${item.dosesGivenToday ?? 0}/${item.dosesScheduledToday}`
         : '';
     const carryOverText =
-      item.carryOver && item.activeSlotTime
+      item.scheduleMode !== 'count_gap' && item.carryOver && item.activeSlotTime
         ? ` · ${
             !item.activeSlotDateKey ||
             item.activeSlotDateKey === item.habitDays?.[item.habitDays.length - 2]?.dateKey

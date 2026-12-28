@@ -6,7 +6,7 @@ import { ActivityIcon } from '@/src/components/ui/activity-icon';
 import { useLocalization } from '@/src/context/localization';
 import { useTimezone } from '@/app/context/timezone';
 import type { ReminderItem } from '@/src/lib/reminders/status';
-import type { ScheduledSlotItem } from '@/src/lib/reminders/schedules';
+import { formatGapDuration, type ScheduledSlotItem } from '@/src/lib/reminders/schedules';
 import { cn } from '@/src/lib/utils';
 
 export interface HabitHistorySheetProps {
@@ -175,6 +175,8 @@ export function HabitHistorySheet({
     void submitSlotAction(slot, 'done');
   };
 
+  const isCountGap = item.scheduleMode === 'count_gap';
+
   const handleOpenCustomTime = (slot: ScheduledSlotItem) => {
     if (!hasDefaultDose && onLogSlot) {
       onClose();
@@ -182,7 +184,19 @@ export function HabitHistorySheet({
       return;
     }
     setEditingSlotKey(slot.slotKey);
-    setCustomTimeValue(isoToLocalInputValue(slot.scheduledAt, userTimezone));
+    if (isCountGap) {
+      const defaultIso =
+        todayKey && slot.dateKey === todayKey
+          ? new Date().toISOString()
+          : `${slot.dateKey}T12:00:00Z`;
+      setCustomTimeValue(
+        todayKey && slot.dateKey === todayKey
+          ? isoToLocalInputValue(defaultIso, userTimezone)
+          : `${slot.dateKey}T12:00`,
+      );
+    } else {
+      setCustomTimeValue(isoToLocalInputValue(slot.scheduledAt, userTimezone));
+    }
     setError(null);
   };
 
@@ -199,8 +213,13 @@ export function HabitHistorySheet({
 
   const statusLabel = (slot: ScheduledSlotItem): string => {
     switch (slot.status) {
-      case 'done':
+      case 'done': {
+        if (isCountGap) {
+          const loggedTime = formatSlotTimeLabel(slot.loggedAt, userTimezone);
+          return loggedTime ? `${t('Done')} · ${loggedTime}` : t('Done');
+        }
         return t('On time');
+      }
       case 'done_late':
         return `${t('Late')}${slot.loggedAt ? ` · ${formatSlotTimeLabel(slot.loggedAt, userTimezone)}` : ''}`;
       case 'skipped':
@@ -215,14 +234,24 @@ export function HabitHistorySheet({
     }
   };
 
+  const formatSlotLabel = (slot: ScheduledSlotItem): string => {
+    if (slot.label) {
+      const doseNum = /^Dose (\d+)$/.exec(slot.label)?.[1];
+      if (doseNum) return t('Dose {n}').replace('{n}', doseNum);
+      return slot.label;
+    }
+    return slot.time;
+  };
+
   const renderSlotRow = (slot: ScheduledSlotItem, showDatePrefix: boolean) => {
     const isBusy = busySlot === slot.slotKey;
     const isEditing = editingSlotKey === slot.slotKey;
     const isCompleted = slot.status === 'done' || slot.status === 'done_late';
     const isSkipped = slot.status === 'skipped';
+    const baseLabel = formatSlotLabel(slot);
     const slotHeading = showDatePrefix
-      ? `${formatDayHeading(slot.dateKey, todayKey, yesterdayKey, t)} · ${slot.time}`
-      : slot.time;
+      ? `${formatDayHeading(slot.dateKey, todayKey, yesterdayKey, t)} · ${baseLabel}`
+      : baseLabel;
 
     return (
       <div
@@ -346,9 +375,26 @@ export function HabitHistorySheet({
               <p className="habit-sheet__subtitle">
                 {[
                   item.doseLabel,
-                  item.scheduleTimes && item.scheduleTimes.length > 0
-                    ? `${t('Scheduled times')}: ${item.scheduleTimes.join(', ')}`
-                    : null,
+                  item.scheduleMode === 'count_gap' &&
+                  typeof item.dosesScheduledToday === 'number' &&
+                  item.dosesScheduledToday > 0
+                    ? [
+                        t('{count}/day').replace(
+                          '{count}',
+                          String(item.dosesScheduledToday),
+                        ),
+                        item.gapMinutes
+                          ? t('{gap} gap').replace(
+                              '{gap}',
+                              formatGapDuration(item.gapMinutes),
+                            )
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : item.scheduleTimes && item.scheduleTimes.length > 0
+                      ? `${t('Scheduled times')}: ${item.scheduleTimes.join(', ')}`
+                      : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

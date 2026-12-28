@@ -132,7 +132,7 @@ describe('OpenTodo-style continuous task/habit schedule engine', () => {
     expect(result.habitDays.find((d) => d.dateKey === '2026-12-25')?.status).toBe('skipped');
   });
 
-  it('exposes carryOver, activeSlotKey, habitDays, missedSlots, and streak on ReminderItem', () => {
+  it('exposes count_gap mode, gapMinutes, habitDays, missedSlots, and streak on ReminderItem', () => {
     const built = buildReminderItems({
       baby: { id: 'baby-1', familySlug: 'fam' },
       activities: [],
@@ -144,16 +144,20 @@ describe('OpenTodo-style continuous task/habit schedule engine', () => {
           name: 'Toba',
           typicalDoseSize: 1,
           unitAbbr: 'drop',
-          scheduleTimes: ['08:00', '23:30'],
+          doseMinTime: '00:06:00',
+          dosesPerDay: 2,
           recentDoseLogs: [
-            { id: 'l1', time: new Date('2026-12-26T02:30:00Z') },
+            { id: 'l1', time: new Date('2026-12-26T02:30:00Z') }, // Dec 26 08:00 IST
           ],
         },
       ],
     });
     const med = built.medications[0];
-    expect(med.activeSlotKey).toBe('2026-12-26T23:30');
-    expect(med.carryOver).toBe(true);
+    expect(med.scheduleMode).toBe('count_gap');
+    expect(med.dosesScheduledToday).toBe(2);
+    expect(med.dosesGivenToday).toBe(0);
+    expect(med.gapMinutes).toBe(360);
+    expect(med.carryOver).toBe(false);
     expect(med.habitDays).toHaveLength(7);
     expect(med.missedSlots?.length).toBeGreaterThan(0);
 
@@ -166,8 +170,9 @@ describe('OpenTodo-style continuous task/habit schedule engine', () => {
         nowMs={Date.parse('2026-12-26T19:00:00Z')}
       />,
     );
-    expect(html).toContain('Yesterday');
+    expect(html).not.toContain('Yesterday');
     expect(html).toContain('reminder-habit-thread');
+    expect(html).toContain('0/2');
   });
 });
 

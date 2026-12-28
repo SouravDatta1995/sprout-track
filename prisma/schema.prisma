@@ -953,8 +953,9 @@ model Medicine {
   name            String
   typicalDoseSize Float?
   unitAbbr        String?
-  doseMinTime     String?   // Minimum time between doses ("DD:HH:MM" or "HH:MM")
-  scheduleTimes   String?   // Optional JSON array of daily "HH:mm" times (e.g. ["08:00","20:00"])
+  doseMinTime     String?   // Minimum gap between doses ("DD:HH:MM" or "HH:MM")
+  dosesPerDay     Int?      // Target number of doses per day (1..24); counted without fixed clock times
+  scheduleTimes   String?   // Legacy optional JSON array of daily "HH:mm" times (derived into count/gap)
   courseEndDate   DateTime? // Optional final date for short courses (e.g. antibiotics)
   alertPriority   Int?      // Optional ntfy priority override (1-5)
   notes           String?   // Additional notes about the medicine

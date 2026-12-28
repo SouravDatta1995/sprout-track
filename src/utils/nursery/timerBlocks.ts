@@ -100,7 +100,11 @@ export function filterLoggedMedications(
   return medications.filter((item) => {
     if (item.courseEnded) return false;
     if (item.lastTime !== null) return true;
-    return Boolean(item.babyId) && Boolean(item.scheduleTimes && item.scheduleTimes.length > 0);
+    return (
+      Boolean(item.babyId) &&
+      (Boolean(item.scheduleTimes && item.scheduleTimes.length > 0) ||
+        (typeof item.dosesScheduledToday === 'number' && item.dosesScheduledToday > 0))
+    );
   });
 }
 

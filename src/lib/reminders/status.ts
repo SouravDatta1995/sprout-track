@@ -7,10 +7,11 @@ import {
 } from '@/src/utils/latestStatus';
 import { parseIntervalMinutes } from './intervals';
 import {
-  computeScheduleStatus,
+  computeDailyCountStatus,
   getCourseEndDateKey,
   isCourseEnded,
   normalizeAlertPriority,
+  normalizeDosesPerDay,
   parseScheduleTimes,
   type DoseLogEntry,
   type HabitDaySummary,
@@ -36,6 +37,9 @@ export interface ReminderItem {
   babyId?: string | null;
   typicalDoseSize?: number | null;
   unitAbbr?: string | null;
+  scheduleMode?: 'count_gap' | 'interval' | 'fixed_times';
+  dosesPerDay?: number | null;
+  gapMinutes?: number | null;
   scheduleTimes?: string[];
   dosesGivenToday?: number;
   dosesScheduledToday?: number;
@@ -84,6 +88,7 @@ export interface ReminderMedicineInput {
   typicalDoseSize?: number | null;
   unitAbbr?: string | null;
   doseMinTime?: string | null;
+  dosesPerDay?: number | null;
   scheduleTimes?: string | readonly string[] | null;
   courseEndDate?: Date | string | null;
   alertPriority?: number | null;
@@ -349,7 +354,10 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
 
     const scheduleTimes = parseScheduleTimes(med.scheduleTimes);
     const intervalMinutes = parseIntervalMinutes(med.doseMinTime);
-    if (scheduleTimes.length === 0 && intervalMinutes === null) continue;
+    const explicitDosesPerDay = normalizeDosesPerDay(med.dosesPerDay);
+    const effectiveDosesPerDay =
+      explicitDosesPerDay ?? (scheduleTimes.length > 0 ? scheduleTimes.length : null);
+    if (effectiveDosesPerDay === null && intervalMinutes === null) continue;
 
     const key = `medicine:${med.id}`;
     const lastDate = toValidDate(med.lastDoseTime);
@@ -384,6 +392,7 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
       babyId: med.babyId ?? null,
       typicalDoseSize,
       unitAbbr,
+      dosesPerDay: effectiveDosesPerDay,
       scheduleTimes: scheduleTimes.length > 0 ? scheduleTimes : undefined,
       courseEndDate: courseEndDateKey,
       courseEnded,
@@ -395,7 +404,7 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
     if (courseEnded) {
       medications.push({
         ...baseMedFields,
-        dosesScheduledToday: scheduleTimes.length > 0 ? scheduleTimes.length : undefined,
+        dosesScheduledToday: effectiveDosesPerDay ?? undefined,
         lastTime: lastDate ? lastDate.toISOString() : null,
         targetMinutes: intervalMinutes,
         elapsedMinutes: null,
@@ -406,7 +415,7 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
       continue;
     }
 
-    if (scheduleTimes.length > 0) {
+    if (effectiveDosesPerDay !== null) {
       const doseLogs: DoseLogEntry[] = [];
       if (med.recentDoseLogs && med.recentDoseLogs.length > 0) {
         for (const entry of med.recentDoseLogs) {
@@ -430,8 +439,9 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
         }
       }
 
-      const sched = computeScheduleStatus({
-        scheduleTimes,
+      const sched = computeDailyCountStatus({
+        dosesPerDay: effectiveDosesPerDay,
+        gapMinutes: intervalMinutes,
         doseLogs,
         skippedSlotKeys: med.skippedSlotKeys,
         now,
@@ -439,13 +449,18 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
       });
       medications.push({
         ...baseMedFields,
+        scheduleMode: 'count_gap',
+        dosesPerDay: sched.dosesPerDay,
+        gapMinutes: sched.gapMinutes,
         dosesGivenToday: sched.dosesGivenToday,
         dosesScheduledToday: sched.dosesScheduledToday,
         nextScheduledAt: sched.nextScheduledAt,
-        activeSlotKey: sched.activeSlotKey,
+        // Quick-logging a count-based dose attributes to today; explicit backfill
+        // uses slot.slotKey inside HabitHistorySheet.
+        activeSlotKey: null,
         activeSlotDateKey: sched.activeSlotDateKey,
         activeSlotTime: sched.activeSlotTime,
-        carryOver: sched.carryOver,
+        carryOver: false,
         habitDays: sched.habitDays,
         missedSlots: sched.missedSlots,
         streak: sched.streak,
@@ -462,6 +477,8 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
     if (!lastDate) {
       medications.push({
         ...baseMedFields,
+        scheduleMode: 'interval',
+        gapMinutes: intervalMinutes,
         lastTime: null,
         targetMinutes: intervalMinutes,
         elapsedMinutes: null,
@@ -477,6 +494,8 @@ export function buildReminderItems(input: BuildReminderItemsInput): {
     const progress = elapsed / intervalMinutes!;
     medications.push({
       ...baseMedFields,
+      scheduleMode: 'interval',
+      gapMinutes: intervalMinutes,
       lastTime: lastDate.toISOString(),
       targetMinutes: intervalMinutes,
       elapsedMinutes: elapsed,

@@ -2917,5 +2917,13 @@
   "Please enter a custom activity name": "कृपया कस्टम गतिविधि का नाम दर्ज करें",
   "e.g. Baby Massage": "जैसे शिशु मालिश",
   "Countdown timer (min)": "काउंटडाउन टाइमर (मिनट)",
-  "Optional goal": "वैकल्पिक लक्ष्य"
+  "Optional goal": "वैकल्पिक लक्ष्य",
+  "Minimum gap between doses": "खुराक के बीच न्यूनतम अंतराल",
+  "Times per day": "दिन में कितनी बार",
+  "{count}/day": "{count}/दिन",
+  "{gap} gap": "{gap} अंतराल",
+  "{count} doses/day · {gap} gap between doses": "{count} खुराक/दिन · बीच में {gap} का अंतराल",
+  "{count} doses/day · auto {gap} gap between doses": "{count} खुराक/दिन · स्वतः {gap} अंतराल",
+  "Dose {n}": "खुराक {n}",
+  "Daily count only (no fixed clock times). Next dose is calculated from the gap since the last dose.": "केवल दैनिक संख्या (कोई निश्चित समय नहीं)। अगली खुराक पिछली खुराक के अंतराल से गिनी जाती है।"
 }

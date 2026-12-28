@@ -7,6 +7,7 @@ import { checkWritePermission } from '../utils/writeProtection';
 import {
   getCourseEndDateKey,
   normalizeAlertPriority,
+  normalizeDosesPerDay,
   parseScheduleTimes,
 } from '@/src/lib/reminders/schedules';
 
@@ -35,6 +36,19 @@ async function normalizeAndValidateMedicineFields(
       fields.babyId = baby.id;
     } else {
       return { ok: false, error: 'Invalid babyId', status: 400 };
+    }
+  }
+
+  if ('dosesPerDay' in input) {
+    const rawCount = input.dosesPerDay;
+    if (rawCount === null || rawCount === undefined || rawCount === '') {
+      fields.dosesPerDay = null;
+    } else {
+      const normalized = normalizeDosesPerDay(rawCount);
+      if (normalized === null) {
+        return { ok: false, error: 'dosesPerDay must be an integer between 1 and 24', status: 400 };
+      }
+      fields.dosesPerDay = normalized;
     }
   }
 
@@ -101,6 +115,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
     const { 
       contactIds, 
       babyId: _babyId,
+      dosesPerDay: _dosesPerDay,
       scheduleTimes: _scheduleTimes,
       courseEndDate: _courseEndDate,
       alertPriority: _alertPriority,
@@ -235,6 +250,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     delete (updateData as any).familyId;
     delete (updateData as any).createdById;
     delete (updateData as any).babyId;
+    delete (updateData as any).dosesPerDay;
     delete (updateData as any).scheduleTimes;
     delete (updateData as any).courseEndDate;
     delete (updateData as any).alertPriority;
