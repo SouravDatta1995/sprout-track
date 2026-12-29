@@ -201,7 +201,7 @@ export function unlockTimerAudio(): boolean {
         // Autoplay restriction still active until next user gesture.
       });
     }
-    return ctx.state === 'running';
+    return (ctx.state as AudioContextState) === 'running';
   } catch {
     return false;
   }
