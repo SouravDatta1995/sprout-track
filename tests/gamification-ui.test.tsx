@@ -29,7 +29,7 @@ const OVERDUE_FEED: ReminderItem = {
 };
 
 describe('gamification UI components', () => {
-  it('renders Done button and Overdue Drift Guard banner inside RemindersStripContent when babyId and quick callbacks are provided', () => {
+  it('renders only the Log button (no Done button) and Overdue Drift Guard banner inside RemindersStripContent', () => {
     const html = renderToStaticMarkup(
       <RemindersStripContent
         babyId="baby-1"
@@ -38,14 +38,15 @@ describe('gamification UI components', () => {
         onToggleNonUrgent={() => {}}
         onLogReminder={() => {}}
         onQuickPrefill={() => {}}
-        onQuickLogged={() => {}}
         nowMs={new Date('2026-12-29T14:10:00.000Z').getTime()}
       />,
     );
-    expect(html).toContain('Done');
+    expect(html).toContain('>Log<');
+    expect(html).not.toContain('>Done<');
     expect(html).toContain('Already did Feed? Log when it happened so reminders stay accurate.');
     expect(html).toContain('15m ago');
     expect(html).toContain('2h ago');
+    expect(html.toLowerCase()).not.toContain('pts');
     expect(html.toLowerCase()).not.toContain('streak');
   });
 

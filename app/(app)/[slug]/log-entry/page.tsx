@@ -32,9 +32,6 @@ import ActiveActivityBanner from '@/src/components/ActiveActivityBanner';
 import RemindersStrip from '@/src/components/RemindersStrip';
 import { useActiveTimers } from '@/src/hooks/useActiveTimers';
 import { AgeGuidanceCard } from '@/src/components/AgeGuidanceCard';
-import { CarePulseCard } from '@/src/components/Gamification/CarePulseCard';
-import { ScoreFeedbackPill, fetchLastScore } from '@/src/components/Gamification/ScoreFeedbackPill';
-import type { LastScoreResult } from '@/src/lib/gamification/types';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled, fetchPhotos } from '@/src/utils/photoClientApi';
 import { formatLocalDateTimeInput } from '@/src/utils/dateTimeInput';
@@ -107,19 +104,7 @@ function HomeContent(): React.ReactElement {
   const [initialScheduledFor, setInitialScheduledFor] = useState<string | undefined>(undefined);
   const [initialSlotLabel, setInitialSlotLabel] = useState<string | undefined>(undefined);
   const [quickPrefillTime, setQuickPrefillTime] = useState<string | null>(null);
-  const [scoreFeedback, setScoreFeedback] = useState<LastScoreResult | null>(null);
-  const scoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasHandledOpenParamRef = useRef(false);
-
-  const showScoreFeedback = useCallback(async (logId: string | null | undefined) => {
-    if (!logId) return;
-    const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
-    const res = await fetchLastScore(logId, tz);
-    if (!res) return;
-    setScoreFeedback(res);
-    if (scoreTimerRef.current) clearTimeout(scoreTimerRef.current);
-    scoreTimerRef.current = setTimeout(() => setScoreFeedback(null), 4500);
-  }, []);
 
   // Optional ?open=feed|diaper|pump|medicine&medicineId=... deep link — handle once on load
   // after the target baby is active so forms open against the right baby.
@@ -686,11 +671,6 @@ function HomeContent(): React.ReactElement {
         />
       )}
 
-      {/* Care Team Rhythm Pulse (hidden when gamification is disabled) */}
-      {selectedBaby?.id && familySlug && (
-        <CarePulseCard familySlug={familySlug} refreshKey={refreshTrigger} />
-      )}
-
       {/* Compact Two-Row Reminders (Needs attention + expandable Upcoming & on track) */}
       {selectedBaby?.id && (
         <RemindersStrip
@@ -712,10 +692,6 @@ function HomeContent(): React.ReactElement {
             } else if (item.kind === 'diaper') {
               setShowDiaperModal(true);
             }
-          }}
-          onQuickLogged={(createdId) => {
-            triggerRefresh();
-            void showScoreFeedback(createdId);
           }}
           onLogReminder={(item: ReminderItem, slot) => {
             setQuickPrefillTime(null);
@@ -756,8 +732,6 @@ function HomeContent(): React.ReactElement {
           }}
         />
       )}
-
-      {scoreFeedback && <ScoreFeedbackPill score={scoreFeedback} />}
 
       {/* Actionable Age-Based Guidance Card */}
       {selectedBaby?.id && selectedBaby.birthDate && (
