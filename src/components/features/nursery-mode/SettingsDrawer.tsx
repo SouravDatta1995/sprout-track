@@ -80,6 +80,7 @@ const ACT_ROWS: { id: keyof NurserySettings['acts']; icon: IconName; label: stri
   { id: 'sleep', icon: 'moon', label: 'Sleep' },
   { id: 'food', icon: 'food', label: 'Food' },
   { id: 'play', icon: 'play', label: 'Play / Tummy Time' },
+  { id: 'timer', icon: 'timer', label: 'Custom Timer' },
   { id: 'bath', icon: 'bath', label: 'Bath' },
 ];
 

@@ -17,12 +17,19 @@ describe('normalizeNurserySettings', () => {
     expect(out.hue).toBe(230);
     expect(out.dim).toBe(15);
     expect(out.sat).toBe(25);
-    expect(out.acts).toEqual({ feed: true, pump: false, diaper: false, sleep: true, food: false, play: false, bath: false });
+    expect(out.acts).toEqual({ feed: true, pump: false, diaper: false, sleep: true, food: false, play: false, bath: false, timer: true });
     expect(out.scene).toBe('ambient');
   });
   it('defaults acts.food to false when missing from stored settings', () => {
     const out = normalizeNurserySettings({ v: 1, acts: { feed: true, pump: true, diaper: true, sleep: true } });
     expect(out.acts.food).toBe(false);
+  });
+  it('defaults acts.timer to true when missing from stored settings and preserves explicit false', () => {
+    expect(NURSERY_DEFAULTS.acts.timer).toBe(true);
+    const missing = normalizeNurserySettings({ v: 1, acts: { feed: true, pump: true, diaper: true, sleep: true } });
+    expect(missing.acts.timer).toBe(true);
+    const disabled = normalizeNurserySettings({ v: 1, acts: { timer: false } });
+    expect(disabled.acts.timer).toBe(false);
   });
   it('preserves an explicit acts.food = true', () => {
     const out = normalizeNurserySettings({ v: 1, acts: { food: true } });

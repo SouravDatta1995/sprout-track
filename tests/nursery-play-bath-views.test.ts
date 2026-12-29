@@ -26,6 +26,8 @@ function makeTimer(overrides: Partial<ActiveTimerResponse> = {}): ActiveTimerRes
     goalSeconds: 600,
     goalVersion: 1,
     targetEndAt: '2026-12-26T10:10:00.000Z',
+    chimeIntervalSeconds: null,
+    chimeSound: null,
     createdAt: '2026-12-26T10:00:00.000Z',
     updatedAt: '2026-12-26T10:00:00.000Z',
     ...overrides,
@@ -81,5 +83,35 @@ describe('Nursery play and bath activity views', () => {
     expect(active.buttons.map(b => b.key)).toEqual(['resume', 'stop']);
     active.buttons[0].onClick();
     expect(onResume).toHaveBeenCalledWith('timer-1');
+  });
+
+  it('includes a fullscreen action button on active play and bath views when onFullscreen is supplied', () => {
+    const onFullscreen = vi.fn();
+    const playActive = buildPlayActivityView({
+      timer: makeTimer(),
+      now: new Date('2026-12-26T10:02:00.000Z'),
+      t,
+      onStart: vi.fn(),
+      onPause: vi.fn(),
+      onResume: vi.fn(),
+      onStop: vi.fn(),
+      onFullscreen,
+    });
+    const playFs = playActive.buttons.find((b) => b.key === 'fullscreen');
+    expect(playFs).toBeDefined();
+    playFs?.onClick();
+    expect(onFullscreen).toHaveBeenCalledWith(expect.objectContaining({ id: 'timer-1' }));
+
+    const bathActive = buildBathActivityView({
+      timer: makeTimer({ id: 'bath-1', kind: 'BATH', label: 'Bath', playType: null, goalSeconds: null }),
+      now: new Date('2026-12-26T10:02:00.000Z'),
+      t,
+      onStart: vi.fn(),
+      onPause: vi.fn(),
+      onResume: vi.fn(),
+      onStop: vi.fn(),
+      onFullscreen,
+    });
+    expect(bathActive.buttons.some((b) => b.key === 'fullscreen')).toBe(true);
   });
 });
