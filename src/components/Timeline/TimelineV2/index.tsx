@@ -27,6 +27,8 @@ import { FeedLogResponse, DiaperLogResponse, PumpLogResponse, BreastMilkAdjustme
 import { fetchPhotos } from '@/src/utils/photoClientApi';
 import { useActivityCache } from './useActivityCache';
 import { cacheDefaultBottleUnit, readCachedDefaultBottleUnit } from '@/src/utils/defaultBottleUnit';
+import { useEntryScores } from '@/src/hooks/useEntryScores';
+import { useTimezone } from '@/app/context/timezone';
 
 const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLatestStatusReady, onActivityDeleted }: TimelineProps) => {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -59,6 +61,18 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
   const prevRefreshTrigger = useRef<number>(refreshTrigger ?? 0);
 
   const activityCache = useActivityCache();
+  const { userTimezone } = useTimezone();
+
+  const scoreRange = useMemo(() => {
+    const start = new Date(selectedDate);
+    start.setDate(start.getDate() - 1);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(selectedDate);
+    end.setDate(end.getDate() + 1);
+    end.setHours(23, 59, 59, 999);
+    return { start, end };
+  }, [selectedDate]);
+  const entryScores = useEntryScores(scoreRange.start, scoreRange.end, refreshTrigger, userTimezone);
 
   const breastMilkTrackingEnabled = (settings as any)?.enableBreastMilkTracking ?? true;
 
@@ -419,6 +433,7 @@ const TimelineV2 = ({ babyId, refreshTrigger, initialDate, feedTimerTypes, onLat
             selectedDate={selectedDate}
             onActivitySelect={(activity) => setSelectedActivity(activity)}
             onPhotoClick={handlePhotoClick}
+            entryScores={entryScores}
           />
         </div>
 

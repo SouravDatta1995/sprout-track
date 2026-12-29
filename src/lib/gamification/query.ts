@@ -17,6 +17,7 @@ import type {
   BadgeMetric,
   BadgeOperator,
   BadgeScope,
+  EntryScoresResponse,
   GamificationBabyInfo,
   GamificationBadgeDefinition,
   GamificationCaretakerInfo,
@@ -792,5 +793,85 @@ export async function getHallOfFameAwards(
   return {
     weeks,
     allTime: [...allTimeMap.values()].sort((a, b) => b.totalXp - a.totalXp || a.name.localeCompare(b.name)),
+  };
+}
+
+const MAX_ENTRY_SCORE_WEEKS = 8;
+
+/**
+ * Compute per-entry gamification scores strictly for one logged-in caretaker
+ * across the weeks overlapping [startDate, endDate] (capped at 8 weeks).
+ */
+export async function getCaretakerEntryScores(params: {
+  familyId: string;
+  caretakerId: string | null;
+  startDate: Date;
+  endDate: Date;
+  timeZoneOverride?: string | null;
+  now?: Date;
+}): Promise<EntryScoresResponse> {
+  const config = await getOrCreateGamificationConfig(params.familyId, params.timeZoneOverride);
+  if (!config.enabled || !params.caretakerId) {
+    return {
+      enabled: config.enabled,
+      caretakerId: params.caretakerId,
+      scores: {},
+    };
+  }
+
+  const now = params.now ?? new Date();
+  const tz = params.timeZoneOverride?.trim() || config.timeZone;
+  const startBounds = getWeekBounds({
+    referenceDate: params.startDate,
+    weekStartsOn: config.weekStartsOn,
+    timeZone: tz,
+  });
+  const endBounds = getWeekBounds({
+    referenceDate: params.endDate,
+    weekStartsOn: config.weekStartsOn,
+    timeZone: tz,
+  });
+
+  // Collect distinct weekStartKeys from end backwards so recent entries always win if range > 8 weeks
+  const weekStartKeys: string[] = [];
+  let cursor = endBounds.weekStartKey;
+  while (cursor >= startBounds.weekStartKey && weekStartKeys.length < MAX_ENTRY_SCORE_WEEKS) {
+    weekStartKeys.push(cursor);
+    cursor = shiftDateKey(cursor, -7);
+  }
+
+  const scores: EntryScoresResponse['scores'] = {};
+  for (const weekStartKey of weekStartKeys) {
+    const bounds = getWeekBounds({
+      weekStartKey,
+      weekStartsOn: config.weekStartsOn,
+      timeZone: tz,
+    });
+    const inputs = await loadWeekScoringInputs(params.familyId, bounds, now);
+    const { scoredEvents } = computeWeeklyGamification({
+      config: { ...config, timeZone: tz },
+      bounds,
+      ...inputs,
+    });
+    for (const ev of scoredEvents) {
+      if (ev.caretakerId !== params.caretakerId) continue;
+      if (ev.status === 'excluded') continue;
+      scores[ev.id] = {
+        points: ev.totalPoints,
+        basePoints: ev.basePoints,
+        penaltyPct: ev.penaltyPct,
+        onTrackBonus: ev.onTrackBonus,
+        handoffBonus: ev.handoffBonus,
+        status: ev.status,
+        dailyCapped: ev.dailyCapped,
+        reminderOnTime: ev.reminderOnTime,
+      };
+    }
+  }
+
+  return {
+    enabled: true,
+    caretakerId: params.caretakerId,
+    scores,
   };
 }

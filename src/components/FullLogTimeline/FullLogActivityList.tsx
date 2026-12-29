@@ -6,6 +6,7 @@ import { cn } from '@/src/lib/utils';
 import styles from './full-log-timeline.styles';
 import { getActivityIcon, getActivityDescription } from '@/src/components/Timeline/utils';
 import { useLocalization } from '@/src/context/localization';
+import { EntryPointBadge } from '@/src/components/Gamification/EntryPointBadge';
 
 /**
  * FullLogActivityList Component
@@ -23,6 +24,7 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
   onActivitySelect,
   onPageChange,
   onItemsPerPageChange,
+  entryScores,
 }) => {
   const { t } = useLocalization();
   const effectiveTotal = totalCount ?? activities.length;
@@ -60,6 +62,7 @@ const FullLogActivityList: React.FC<FullLogActivityListProps> = ({
                         <span className={cn(styles.activityType, "full-log-timeline-activity-type")}>
                           {description.type}
                         </span>
+                        <EntryPointBadge score={entryScores?.[activity.id]} />
                         <span className={cn(styles.activityInfo, "full-log-timeline-activity-info")}>
                           {description.details}
                         </span>

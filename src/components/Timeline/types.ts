@@ -73,6 +73,7 @@ export interface TimelineActivityListProps {
   onSwipeLeft?: () => void; // Handler for swiping left (next day)
   onSwipeRight?: () => void; // Handler for swiping right (previous day)
   onPhotoClick?: (photoId: string) => void; // Handler for tapping a timeline photo thumbnail
+  entryScores?: Record<string, import('@/src/lib/gamification/types').EntryScoreItem>;
 }
 
 export interface TimelineActivityDetailsProps {

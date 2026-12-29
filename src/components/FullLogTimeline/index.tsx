@@ -27,6 +27,8 @@ import { PumpLogResponse, MedicineLogResponse, BreastMilkAdjustmentResponse, Pla
 import { cn } from '@/src/lib/utils';
 import styles from './full-log-timeline.styles';
 import { useLocalization } from '@/src/context/localization';
+import { useTimezone } from '@/app/context/timezone';
+import { useEntryScores } from '@/src/hooks/useEntryScores';
 import './full-log-timeline.css';
 
 /**
@@ -45,6 +47,8 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
   isLoading: propIsLoading,
 }) => {
   const { t } = useLocalization();
+  const { userTimezone } = useTimezone();
+  const entryScores = useEntryScores(startDate, endDate, activities.length, userTimezone);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<ActivityType | null>(null);
   const [activeFilters, setActiveFilters] = useState<FullLogFilterKey[]>([]);
@@ -413,6 +417,7 @@ const FullLogTimeline: React.FC<FullLogTimelineProps> = ({
         onActivitySelect={setSelectedActivity}
         onPageChange={handlePageChange}
         onItemsPerPageChange={handleItemsPerPageChange}
+        entryScores={entryScores}
       />
 
       {/* Activity Details */}

@@ -14,6 +14,7 @@ import { getVisibleThumbnails } from '@/src/utils/photoUtils';
 import { TimelinePhotoInfo } from '@/app/api/types';
 import { getBadgeColorOption, getBadgeTextColor } from '@/src/constants/caretakerBadge';
 import { localizeSleepLocation } from '@/src/utils/sleepLocationUtils';
+import { EntryPointBadge } from '@/src/components/Gamification/EntryPointBadge';
 
 import '../timeline-activity-list.css';
 
@@ -68,6 +69,7 @@ const TimelineV2ActivityList = ({
   selectedDate,
   onActivitySelect,
   onPhotoClick,
+  entryScores,
 }: TimelineActivityListProps) => {
 
   const { t } = useLocalization();
@@ -327,6 +329,7 @@ const TimelineV2ActivityList = ({
                                       {activity.caretakerName}
                                     </span>
                                   )}
+                                  <EntryPointBadge score={entryScores?.[activity.id]} />
                                 </div>
                                 <div className="text-xs text-gray-600 event-details">
                                   {(() => {

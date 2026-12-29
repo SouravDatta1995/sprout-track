@@ -131,4 +131,50 @@ describe('gamification API routes authorization and validation', () => {
     );
     expect(missingDel.status).toBe(404);
   });
+
+  it('validates dates and scopes GET /api/gamification/entry-scores strictly to authContext.caretakerId', async () => {
+    mockGetAuthenticatedUser.mockResolvedValue({
+      authenticated: true,
+      familyId: 'fam-1',
+      caretakerId: 'ct-logged-in',
+      caretakerRole: 'USER',
+    });
+    mockPrisma.gamificationConfig.findUnique.mockResolvedValue({
+      enabled: false,
+      weekStartsOn: 0,
+      timeZone: 'UTC',
+      nightStartHour: 22,
+      nightEndHour: 5,
+      timelyWindowMinutes: 30,
+      tier1LateMinutes: 120,
+      tier1PenaltyPct: 15,
+      tier2PenaltyPct: 25,
+      handoffBonusPoints: 5,
+      handoffMaxPerDay: 3,
+      teamXpGoal: 2000,
+      teamAccuracyGoal: 85,
+      teamRewardNote: null,
+      leaderRewardNote: null,
+      weeklyDigestEnabled: true,
+      priorityDefaults: null,
+      taskOverrides: null,
+      badgesSeeded: false,
+    });
+
+    const { GET } = await import('../app/api/gamification/entry-scores/route');
+    const badRes = await GET(
+      new NextRequest('http://localhost/api/gamification/entry-scores?startDate=2026-12-30&endDate=2026-12-20'),
+    );
+    expect(badRes.status).toBe(400);
+
+    // Even if client attempts to pass ?caretakerId=other, route uses authContext.caretakerId
+    const okRes = await GET(
+      new NextRequest('http://localhost/api/gamification/entry-scores?startDate=2026-12-27&endDate=2026-12-29&caretakerId=spoofed'),
+    );
+    expect(okRes.status).toBe(200);
+    const json = await okRes.json();
+    expect(json.success).toBe(true);
+    expect(json.data.caretakerId).toBe('ct-logged-in');
+    expect(json.data.scores).toEqual({});
+  });
 });

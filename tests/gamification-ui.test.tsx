@@ -5,6 +5,7 @@ import {
   ScoreFeedbackPill,
   formatScoreFeedback,
 } from '../src/components/Gamification/ScoreFeedbackPill';
+import { EntryPointBadge } from '../src/components/Gamification/EntryPointBadge';
 import type { ReminderItem } from '../src/lib/reminders/status';
 
 vi.mock('../src/context/localization', () => ({
@@ -29,7 +30,7 @@ const OVERDUE_FEED: ReminderItem = {
 };
 
 describe('gamification UI components', () => {
-  it('renders Done button and Overdue Drift Guard banner inside RemindersStripContent when babyId and quick callbacks are provided', () => {
+  it('renders only the Log button (no Done button) and Overdue Drift Guard banner inside RemindersStripContent', () => {
     const html = renderToStaticMarkup(
       <RemindersStripContent
         babyId="baby-1"
@@ -38,14 +39,15 @@ describe('gamification UI components', () => {
         onToggleNonUrgent={() => {}}
         onLogReminder={() => {}}
         onQuickPrefill={() => {}}
-        onQuickLogged={() => {}}
         nowMs={new Date('2026-12-29T14:10:00.000Z').getTime()}
       />,
     );
-    expect(html).toContain('Done');
+    expect(html).toContain('>Log<');
+    expect(html).not.toContain('>Done<');
     expect(html).toContain('Already did Feed? Log when it happened so reminders stay accurate.');
     expect(html).toContain('15m ago');
     expect(html).toContain('2h ago');
+    expect(html.toLowerCase()).not.toContain('pts');
     expect(html.toLowerCase()).not.toContain('streak');
   });
 
@@ -106,5 +108,43 @@ describe('gamification UI components', () => {
     );
     expect(html).toContain('+90 pts');
     expect(html).toContain('nursery-med-status');
+  });
+
+  it('renders EntryPointBadge as +points with tooltip breakdown, Cap when daily-capped, and nothing when missing', () => {
+    const plusHtml = renderToStaticMarkup(
+      <EntryPointBadge
+        score={{
+          points: 30,
+          basePoints: 40,
+          penaltyPct: 25,
+          onTrackBonus: 0,
+          handoffBonus: 0,
+          status: 'backfill_late',
+          dailyCapped: false,
+          reminderOnTime: false,
+        }}
+      />,
+    );
+    expect(plusHtml).toContain('+30');
+    expect(plusHtml).toContain('Backfill (-25%)');
+
+    const capHtml = renderToStaticMarkup(
+      <EntryPointBadge
+        score={{
+          points: 0,
+          basePoints: 15,
+          penaltyPct: 0,
+          onTrackBonus: 0,
+          handoffBonus: 0,
+          status: 'capped',
+          dailyCapped: true,
+          reminderOnTime: null,
+        }}
+      />,
+    );
+    expect(capHtml).toContain('Cap');
+
+    const emptyHtml = renderToStaticMarkup(<EntryPointBadge score={undefined} />);
+    expect(emptyHtml).toBe('');
   });
 });
