@@ -18,6 +18,7 @@ export const ACTIVITY_ICON_COLORS: Record<ActivityIconKey, string> = {
   diaper: 'var(--icon-diaper)',
   pump: 'var(--icon-pump)',
   play: 'var(--icon-play)',
+  timer: 'var(--icon-play)',
   bath: 'var(--icon-bath)',
   medicine: 'var(--icon-medicine)',
   supplement: 'var(--icon-medicine)',

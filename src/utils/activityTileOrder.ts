@@ -12,6 +12,7 @@ export const DEFAULT_ACTIVITY_TILE_ORDER = [
   'bath',
   'pump',
   'play',
+  'timer',
   'measurement',
   'milestone',
   'medicine',

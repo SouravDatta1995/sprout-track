@@ -3,7 +3,7 @@ import { SleepLogResponse, FeedLogResponse, DiaperLogResponse, MoodLogResponse, 
 
 export type ActivityType = SleepLogResponse | FeedLogResponse | DiaperLogResponse | MoodLogResponse | NoteResponse | BathLogResponse | PumpLogResponse | PlayLogResponse | MeasurementResponse | MilestoneResponse | MedicineLogResponse | VaccineLogResponse | (FoodLogResponse & { isFirstTry?: boolean });
 
-export type ActivityTileVariant = 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'play' | 'measurement' | 'milestone' | 'medicine' | 'vaccine' | 'food' | 'default';
+export type ActivityTileVariant = 'sleep' | 'feed' | 'diaper' | 'note' | 'bath' | 'pump' | 'play' | 'timer' | 'measurement' | 'milestone' | 'medicine' | 'vaccine' | 'food' | 'default';
 
 export interface ActivityTileProps {
   /**

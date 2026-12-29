@@ -58,6 +58,8 @@ interface ActivityTileGroupProps {
   onMilestoneClick: () => void;
   onMedicineClick: () => void;
   onPlayClick?: () => void;
+  onTimerClick?: () => void;
+  activeCustomTimerCount?: number;
   onVaccineClick?: () => void;
   onFoodClick?: () => void;
   onPhotoClick?: () => void;
@@ -105,6 +107,8 @@ export function ActivityTileGroup({
     }
   },
   onPlayClick = () => {},
+  onTimerClick = () => {},
+  activeCustomTimerCount = 0,
   onVaccineClick = () => {},
   onFoodClick = () => {},
   onPhotoClick = () => {},
@@ -485,6 +489,7 @@ export function ActivityTileGroup({
     milestone: t('Milestone'),
     medicine: t('Medicine'),
     play: t('Activity'),
+    timer: t('Custom Timer'),
     vaccine: t('Vaccines'),
     food: t('Food')
   };
@@ -834,6 +839,43 @@ export function ActivityTileGroup({
                 onPlayClick();
               }}
             />
+          </div>
+        );
+      case 'timer':
+        return (
+          <div key="timer" className="relative w-full min-h-[84px]">
+            <ActivityTile
+              activity={{
+                id: 'timer-button',
+                babyId: selectedBaby.id,
+                startTime: new Date().toISOString(),
+                endTime: null,
+                duration: null,
+                type: 'CUSTOM',
+                location: null,
+                activities: null,
+                caretakerId: null,
+                familyId: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                deletedAt: null
+              } as unknown as PlayLogResponse}
+              title={t('Custom Timer')}
+              variant="timer"
+              isButton={true}
+              onClick={() => {
+                updateUnlockTimer();
+                onTimerClick();
+              }}
+            />
+            {activeCustomTimerCount > 0 && (
+              <span
+                aria-label={`${activeCustomTimerCount} ${t('running')}`}
+                className="pointer-events-none absolute top-1.5 right-1.5 z-20 inline-flex min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-fg tabular-nums"
+              >
+                {activeCustomTimerCount}
+              </span>
+            )}
           </div>
         );
       case 'medicine':
