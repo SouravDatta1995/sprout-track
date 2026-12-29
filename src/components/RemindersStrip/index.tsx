@@ -16,6 +16,7 @@ import {
 import { cn } from '@/src/lib/utils';
 import type { ScheduledSlotItem } from '@/src/lib/reminders/schedules';
 import { HabitHistorySheet } from './HabitHistorySheet';
+import { DRIFT_TIME_OPTIONS, QuickDonePopover, minutesAgoIso } from './QuickDonePopover';
 import './reminders-strip.css';
 
 const POLL_INTERVAL_MS = 30_000;
@@ -27,15 +28,22 @@ export interface RemindersStripProps {
   refreshKey?: number;
   /** Called when the user taps **Log** on a reminder card or backfills a dose with custom entry. */
   onLogReminder: (item: ReminderItem, slot?: ScheduledSlotItem) => void;
+  /** Called when a user picks a past timestamp chip for a form that needs details (e.g., feed). */
+  onQuickPrefill?: (item: ReminderItem, isoTime: string) => void;
+  /** Optional callback triggered after an inline quick-log POST succeeds (passes created log id). */
+  onQuickLogged?: (createdId: string | null, item: ReminderItem) => void;
   /** Optional callback triggered after a slot is marked done/skipped/cleared in the history sheet. */
   onSlotChanged?: () => void;
 }
 
 export interface RemindersStripContentProps {
+  babyId?: string;
   items: readonly ReminderItem[];
   showNonUrgent: boolean;
   onToggleNonUrgent: () => void;
   onLogReminder: (item: ReminderItem, slot?: ScheduledSlotItem) => void;
+  onQuickPrefill?: (item: ReminderItem, isoTime: string) => void;
+  onQuickLogged?: (createdId: string | null, item: ReminderItem) => void;
   onOpenHistory?: (item: ReminderItem) => void;
   nowMs?: number;
 }
@@ -87,29 +95,40 @@ function formatCarryOverLabel(item: ReminderItem, t: (k: string) => string): str
  * - Row 2 (**Upcoming & on track**): collapsed by default and expandable on tap.
  */
 export function RemindersStripContent({
+  babyId,
   items,
   showNonUrgent,
   onToggleNonUrgent,
   onLogReminder,
+  onQuickPrefill,
+  onQuickLogged,
   onOpenHistory,
   nowMs = Date.now(),
 }: RemindersStripContentProps) {
   const { t } = useLocalization();
+  const [openDoneKey, setOpenDoneKey] = useState<string | null>(null);
+  const [driftMinutes, setDriftMinutes] = useState<number | null>(null);
   const { urgent, nonUrgent } = partitionReminders(items, nowMs);
+  const overdueItems = items.filter((item) => item.state === 'overdue' && !item.courseEnded);
+  const primaryOverdue = overdueItems[0] ?? null;
+
+  const getItemLabel = (item: ReminderItem) =>
+    item.kind === 'feed'
+      ? t('Feed')
+      : item.kind === 'diaper'
+        ? t('Diaper')
+        : item.label;
 
   const renderCard = (item: ReminderItem) => {
-    const displayLabel =
-      item.kind === 'feed'
-        ? t('Feed')
-        : item.kind === 'diaper'
-          ? t('Diaper')
-          : item.label;
+    const displayLabel = getItemLabel(item);
     const metaText = formatReminderMeta(item, t, nowMs);
     const snoozed = isReminderSnoozed(item.snoozedUntil, nowMs);
     const carryOverLabel = formatCarryOverLabel(item, t);
     const habitDays = item.habitDays ?? [];
     const hasHabitThread = item.kind === 'medicine' && habitDays.length > 0;
     const missedCount = item.missedSlots?.length ?? 0;
+    const isDoneOpen = openDoneKey === item.key;
+    const canQuickDone = Boolean(babyId && !item.courseEnded && (onQuickPrefill || onQuickLogged));
     const subtitle =
       item.kind === 'medicine'
         ? [item.doseLabel, item.isSupplement ? t('Supplement') : null]
@@ -153,14 +172,30 @@ export function RemindersStripContent({
             <div className="reminder-card__identity">{identityInner}</div>
           )}
           {!item.courseEnded && (
-            <button
-              type="button"
-              className="reminder-card__log-btn"
-              aria-label={`${t('Log')} ${displayLabel}`}
-              onClick={() => onLogReminder(item)}
-            >
-              {t('Log')}
-            </button>
+            <div className="flex flex-shrink-0 items-center gap-1">
+              {canQuickDone && (
+                <button
+                  type="button"
+                  className="reminder-card__log-btn"
+                  aria-expanded={isDoneOpen}
+                  aria-label={`${t('Done')} ${displayLabel}`}
+                  onClick={() => {
+                    setDriftMinutes(null);
+                    setOpenDoneKey(isDoneOpen ? null : item.key);
+                  }}
+                >
+                  {t('Done')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="reminder-card__log-btn"
+                aria-label={`${t('Log')} ${displayLabel}`}
+                onClick={() => onLogReminder(item)}
+              >
+                {t('Log')}
+              </button>
+            </div>
           )}
         </div>
 
@@ -240,12 +275,71 @@ export function RemindersStripContent({
           variant="light"
           ariaLabel={`${displayLabel}: ${metaText}`}
         />
+
+        {isDoneOpen && babyId && (
+          <QuickDonePopover
+            item={item}
+            babyId={babyId}
+            initialMinutesAgo={driftMinutes}
+            onClose={() => {
+              setOpenDoneKey(null);
+              setDriftMinutes(null);
+            }}
+            onPrefill={(target, iso) => {
+              if (onQuickPrefill) onQuickPrefill(target, iso);
+              else onLogReminder(target);
+            }}
+            onCustom={(target) => onLogReminder(target)}
+            onSaved={(createdId, target) => onQuickLogged?.(createdId, target)}
+          />
+        )}
       </article>
     );
   };
 
   return (
     <section className="reminders-strip" aria-label={t('Reminders')}>
+      {primaryOverdue && babyId && (onQuickPrefill || onQuickLogged) && (
+        <div
+          className="mb-2 rounded-xl border border-border bg-warn-soft px-3 py-2 text-xs text-text"
+          role="region"
+          aria-label={t('Overdue check-in')}
+        >
+          <p className="font-medium text-text">
+            {t('Already did {task}? Log when it happened so reminders stay accurate.').replace(
+              '{task}',
+              getItemLabel(primaryOverdue),
+            )}
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {DRIFT_TIME_OPTIONS.map((opt) => (
+              <button
+                key={opt.labelKey}
+                type="button"
+                onClick={() => {
+                  if (primaryOverdue.kind === 'feed' && onQuickPrefill) {
+                    onQuickPrefill(primaryOverdue, minutesAgoIso(opt.minutesAgo));
+                  } else {
+                    setDriftMinutes(opt.minutesAgo);
+                    setOpenDoneKey(primaryOverdue.key);
+                  }
+                }}
+                className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-text hover:bg-primary-soft"
+              >
+                {t(opt.labelKey)}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => onLogReminder(primaryOverdue)}
+              className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-text-muted hover:text-text"
+            >
+              {t('Custom')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {urgent.length > 0 && (
         <div className="reminders-strip__group">
           <div className="reminders-strip__row-head">
@@ -311,6 +405,8 @@ export function RemindersStrip({
   babyId,
   refreshKey = 0,
   onLogReminder,
+  onQuickPrefill,
+  onQuickLogged,
   onSlotChanged,
 }: RemindersStripProps) {
   const { t } = useLocalization();
@@ -472,10 +568,17 @@ export function RemindersStrip({
   return (
     <>
       <RemindersStripContent
+        babyId={babyId}
         items={items}
         showNonUrgent={showNonUrgent}
         onToggleNonUrgent={() => setShowNonUrgent((prev) => !prev)}
         onLogReminder={onLogReminder}
+        onQuickPrefill={onQuickPrefill}
+        onQuickLogged={(createdId, item) => {
+          void fetchReminders(false);
+          onSlotChanged?.();
+          onQuickLogged?.(createdId, item);
+        }}
         onOpenHistory={(item) => setHistoryKey(item.key)}
       />
       <HabitHistorySheet

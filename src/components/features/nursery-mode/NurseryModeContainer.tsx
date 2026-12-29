@@ -20,6 +20,7 @@ import { computeElapsedSeconds } from '@/src/lib/timers/lifecycle';
 import { getAgeGuidance } from '@/src/lib/age-guidance';
 import type { LatestStatusData } from '@/src/components/Timeline/types';
 import type { ReminderItem } from '@/src/lib/reminders/status';
+import { fetchLastScore } from '@/src/components/Gamification/ScoreFeedbackPill';
 import type { ActiveTimerResponse } from '@/app/api/types';
 import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { isNativeApp } from '@/src/utils/native-app';
@@ -474,6 +475,15 @@ export function NurseryModeContainer() {
             tileId: 'medicine',
             message: `${item.label} ${t('logged')}`,
             undo: () => undoDeleteLog('/api/medicine-log', logId),
+          });
+          void fetchLastScore(logId).then((score) => {
+            if (score && !score.dailyCapped && score.points > 0) {
+              setUndo({
+                tileId: 'medicine',
+                message: `${item.label} ${t('logged')} · +${score.points} ${t('pts')}`,
+                undo: () => undoDeleteLog('/api/medicine-log', logId),
+              });
+            }
           });
         }
       }

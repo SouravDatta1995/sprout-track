@@ -32,6 +32,9 @@ import ActiveActivityBanner from '@/src/components/ActiveActivityBanner';
 import RemindersStrip from '@/src/components/RemindersStrip';
 import { useActiveTimers } from '@/src/hooks/useActiveTimers';
 import { AgeGuidanceCard } from '@/src/components/AgeGuidanceCard';
+import { CarePulseCard } from '@/src/components/Gamification/CarePulseCard';
+import { ScoreFeedbackPill, fetchLastScore } from '@/src/components/Gamification/ScoreFeedbackPill';
+import type { LastScoreResult } from '@/src/lib/gamification/types';
 import type { ReminderItem } from '@/src/lib/reminders/status';
 import { fetchPhotosEnabled, fetchPhotos } from '@/src/utils/photoClientApi';
 import { formatLocalDateTimeInput } from '@/src/utils/dateTimeInput';
@@ -103,7 +106,20 @@ function HomeContent(): React.ReactElement {
   const [initialMedicineIsSupplement, setInitialMedicineIsSupplement] = useState<boolean | undefined>(undefined);
   const [initialScheduledFor, setInitialScheduledFor] = useState<string | undefined>(undefined);
   const [initialSlotLabel, setInitialSlotLabel] = useState<string | undefined>(undefined);
+  const [quickPrefillTime, setQuickPrefillTime] = useState<string | null>(null);
+  const [scoreFeedback, setScoreFeedback] = useState<LastScoreResult | null>(null);
+  const scoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasHandledOpenParamRef = useRef(false);
+
+  const showScoreFeedback = useCallback(async (logId: string | null | undefined) => {
+    if (!logId) return;
+    const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
+    const res = await fetchLastScore(logId, tz);
+    if (!res) return;
+    setScoreFeedback(res);
+    if (scoreTimerRef.current) clearTimeout(scoreTimerRef.current);
+    scoreTimerRef.current = setTimeout(() => setScoreFeedback(null), 4500);
+  }, []);
 
   // Optional ?open=feed|diaper|pump|medicine&medicineId=... deep link — handle once on load
   // after the target baby is active so forms open against the right baby.
@@ -670,13 +686,39 @@ function HomeContent(): React.ReactElement {
         />
       )}
 
+      {/* Care Team Rhythm Pulse (hidden when gamification is disabled) */}
+      {selectedBaby?.id && familySlug && (
+        <CarePulseCard familySlug={familySlug} refreshKey={refreshTrigger} />
+      )}
+
       {/* Compact Two-Row Reminders (Needs attention + expandable Upcoming & on track) */}
       {selectedBaby?.id && (
         <RemindersStrip
           babyId={selectedBaby.id}
           refreshKey={refreshTrigger}
           onSlotChanged={triggerRefresh}
+          onQuickPrefill={(item, isoTime) => {
+            setQuickPrefillTime(isoTime);
+            if (item.kind === 'feed') {
+              if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
+                handleFeedPause();
+              }
+              setShowFeedModal(true);
+            } else if (item.kind === 'medicine') {
+              setInitialMedicineId(item.medicineId);
+              setInitialMedicineIsSupplement(item.isSupplement);
+              setInitialScheduledFor(item.activeSlotKey ?? undefined);
+              setShowMedicineModal(true);
+            } else if (item.kind === 'diaper') {
+              setShowDiaperModal(true);
+            }
+          }}
+          onQuickLogged={(createdId) => {
+            triggerRefresh();
+            void showScoreFeedback(createdId);
+          }}
           onLogReminder={(item: ReminderItem, slot) => {
+            setQuickPrefillTime(null);
             if (item.kind === 'feed') {
               if (feedingBabies.has(selectedBaby.id) && activeFeedData && !activeFeedData.isPaused) {
                 handleFeedPause();
@@ -714,6 +756,8 @@ function HomeContent(): React.ReactElement {
           }}
         />
       )}
+
+      {scoreFeedback && <ScoreFeedbackPill score={scoreFeedback} />}
 
       {/* Actionable Age-Based Guidance Card */}
       {selectedBaby?.id && selectedBaby.birthDate && (
@@ -846,9 +890,10 @@ function HomeContent(): React.ReactElement {
         isOpen={showFeedModal}
         onClose={() => {
           setShowFeedModal(false);
+          setQuickPrefillTime(null);
         }}
         babyId={selectedBaby?.id || ''}
-        initialTime={localTime}
+        initialTime={quickPrefillTime || localTime}
         isFeeding={selectedBaby?.id ? feedingBabies.has(selectedBaby.id) : false}
         activeFeedData={activeFeedData}
         onFeedToggle={() => {
@@ -873,9 +918,10 @@ function HomeContent(): React.ReactElement {
         isOpen={showDiaperModal}
         onClose={() => {
           setShowDiaperModal(false);
+          setQuickPrefillTime(null);
         }}
         babyId={selectedBaby?.id || ''}
-        initialTime={localTime}
+        initialTime={quickPrefillTime || localTime}
         onSuccess={() => {
           if (selectedBaby?.id) {
             triggerRefresh();
@@ -963,13 +1009,14 @@ function HomeContent(): React.ReactElement {
         isOpen={showMedicineModal}
         onClose={() => {
           setShowMedicineModal(false);
+          setQuickPrefillTime(null);
           setInitialMedicineId(undefined);
           setInitialMedicineIsSupplement(undefined);
           setInitialScheduledFor(undefined);
           setInitialSlotLabel(undefined);
         }}
         babyId={selectedBaby?.id}
-        initialTime={localTime}
+        initialTime={quickPrefillTime || localTime}
         initialMedicineId={initialMedicineId}
         initialIsSupplement={initialMedicineIsSupplement}
         initialScheduledFor={initialScheduledFor}
