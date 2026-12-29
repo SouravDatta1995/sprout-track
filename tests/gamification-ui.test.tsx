@@ -5,6 +5,7 @@ import {
   ScoreFeedbackPill,
   formatScoreFeedback,
 } from '../src/components/Gamification/ScoreFeedbackPill';
+import { EntryPointBadge } from '../src/components/Gamification/EntryPointBadge';
 import type { ReminderItem } from '../src/lib/reminders/status';
 
 vi.mock('../src/context/localization', () => ({
@@ -107,5 +108,43 @@ describe('gamification UI components', () => {
     );
     expect(html).toContain('+90 pts');
     expect(html).toContain('nursery-med-status');
+  });
+
+  it('renders EntryPointBadge as +points with tooltip breakdown, Cap when daily-capped, and nothing when missing', () => {
+    const plusHtml = renderToStaticMarkup(
+      <EntryPointBadge
+        score={{
+          points: 30,
+          basePoints: 40,
+          penaltyPct: 25,
+          onTrackBonus: 0,
+          handoffBonus: 0,
+          status: 'backfill_late',
+          dailyCapped: false,
+          reminderOnTime: false,
+        }}
+      />,
+    );
+    expect(plusHtml).toContain('+30');
+    expect(plusHtml).toContain('Backfill (-25%)');
+
+    const capHtml = renderToStaticMarkup(
+      <EntryPointBadge
+        score={{
+          points: 0,
+          basePoints: 15,
+          penaltyPct: 0,
+          onTrackBonus: 0,
+          handoffBonus: 0,
+          status: 'capped',
+          dailyCapped: true,
+          reminderOnTime: null,
+        }}
+      />,
+    );
+    expect(capHtml).toContain('Cap');
+
+    const emptyHtml = renderToStaticMarkup(<EntryPointBadge score={undefined} />);
+    expect(emptyHtml).toBe('');
   });
 });

@@ -50,6 +50,7 @@ export interface FullLogActivityListProps {
   onActivitySelect: (activity: ActivityType) => void;
   onPageChange: (page: number) => void;
   onItemsPerPageChange: (itemsPerPage: number) => void;
+  entryScores?: Record<string, import('@/src/lib/gamification/types').EntryScoreItem>;
 }
 
 export interface FullLogActivityDetailsProps {

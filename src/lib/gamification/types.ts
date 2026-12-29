@@ -350,3 +350,20 @@ export interface HallOfFameResponse {
     totalLogs: number;
   }>;
 }
+
+export interface EntryScoreItem {
+  points: number;
+  basePoints: number;
+  penaltyPct: number;
+  onTrackBonus: number;
+  handoffBonus: number;
+  status: LogScoreStatus;
+  dailyCapped: boolean;
+  reminderOnTime: boolean | null;
+}
+
+export interface EntryScoresResponse {
+  enabled: boolean;
+  caretakerId: string | null;
+  scores: Record<string, EntryScoreItem>;
+}
