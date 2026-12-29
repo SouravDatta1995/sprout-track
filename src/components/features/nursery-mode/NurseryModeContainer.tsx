@@ -9,6 +9,7 @@ import { useWakeLock } from '@/src/hooks/useWakeLock';
 import { useFullscreen } from '@/src/hooks/useFullscreen';
 import { useNurserySettings } from '@/src/hooks/useNurserySettings';
 import { useActiveTimers } from '@/src/hooks/useActiveTimers';
+import { useTimerChime } from '@/src/hooks/useTimerChime';
 import { autoIconColor } from '@/src/utils/nursery/colorMath';
 import { TileEntry, formatTileLogs } from '@/src/utils/nursery/tileLog';
 import { isWithinTileWindow } from '@/src/utils/nursery/activityFreshness';
@@ -23,10 +24,12 @@ import type { ActiveTimerResponse } from '@/app/api/types';
 import { fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { isNativeApp } from '@/src/utils/native-app';
 import { nurseryDisplayControls } from '@/src/utils/shell-chrome';
-import { formatClockDuration } from '@/src/components/TimerDock';
+import { formatClockDuration } from '@/src/lib/timers/format';
 import { TimerConfirmSheet } from '@/src/components/TimerDock/TimerConfirmSheet';
+import { TimersSheet } from '@/src/components/TimerDock/TimersSheet';
+import { FullscreenTimerView } from '@/src/components/TimerDock/FullscreenTimerView';
 import { Baby } from '@prisma/client';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, Volume2 } from 'lucide-react';
 import { ClockBlock } from './ClockBlock';
 import { TimerBlocks } from './TimerBlocks';
 import { MedicationStrip } from './TimerBlocks/MedicationStrip';
@@ -40,6 +43,10 @@ import { useSleepActions } from './activities/useSleepActions';
 import { useFoodActions } from './activities/useFoodActions';
 import { buildPlayActivityView } from './activities/usePlayActions';
 import { buildBathActivityView } from './activities/useBathActions';
+import {
+  buildCustomTimerActivityView,
+  useCustomTimerPresets,
+} from './activities/useCustomTimerActions';
 import { ActivityCard } from './activities/ActivityCard';
 import { BigTile } from './activities/BigTile';
 import { UndoToast } from './activities/UndoToast';
@@ -65,11 +72,14 @@ export function NurseryModeContainer() {
   const [babies, setBabies] = useState<Baby[]>([]);
   const [undo, setUndo] = useState<UndoInfo | null>(null);
   const [confirmTimer, setConfirmTimer] = useState<ActiveTimerResponse | null>(null);
+  const [timersSheetOpen, setTimersSheetOpen] = useState(false);
+  const [fullscreenTimerId, setFullscreenTimerId] = useState<string | null>(null);
   const [timerNow, setTimerNow] = useState(() => new Date());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [enableBreastMilkTracking, setEnableBreastMilkTracking] = useState(true);
   const [photosEnabled, setPhotosEnabled] = useState(false);
   const [photoTint, setPhotoTint] = useState<string | null>(null);
+  const customPresets = useCustomTimerPresets(Boolean(selectedBaby?.id) && settings.acts.timer);
   const [isLandscape, setIsLandscape] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches
   );
@@ -396,8 +406,16 @@ export function NurseryModeContainer() {
   const playTimer = serverTimers.find(tm => tm.kind === 'PLAY') ?? null;
   const bathTimer = serverTimers.find(tm => tm.kind === 'BATH') ?? null;
   const wakeWindowTimer = serverTimers.find(tm => tm.kind === 'WAKE_WINDOW') ?? null;
+  const customTimers = serverTimers.filter(tm => tm.kind === 'CUSTOM');
+  const chime = useTimerChime(serverTimers, timerNow);
 
-  const hasRunningServerTimer = [pumpTimer, playTimer, bathTimer, wakeWindowTimer].some(
+  useEffect(() => {
+    if (fullscreenTimerId && !serverTimers.some(tm => tm.id === fullscreenTimerId)) {
+      setFullscreenTimerId(null);
+    }
+  }, [serverTimers, fullscreenTimerId]);
+
+  const hasRunningServerTimer = [pumpTimer, playTimer, bathTimer, wakeWindowTimer, ...customTimers].some(
     tm => tm !== null && !tm.isPaused
   );
   useEffect(() => {
@@ -502,8 +520,16 @@ export function NurseryModeContainer() {
     setTimerStatus(null);
     setMedications([]);
     setConfirmTimer(null);
+    setTimersSheetOpen(false);
+    setFullscreenTimerId(null);
     lastSeenRef.current = {};
   }, [babies, setSelectedBaby]);
+
+  const handleOpenFullscreen = useCallback((timer: ActiveTimerResponse) => {
+    chime.unlockAudio();
+    setTimersSheetOpen(false);
+    setFullscreenTimerId(timer.id);
+  }, [chime]);
 
   const handleToggleRedShift = useCallback(() => {
     if (settings.lightingPreset === 'redShift') {
@@ -523,6 +549,7 @@ export function NurseryModeContainer() {
           timer: pumpTimer,
           now: timerNow,
           onStart: async (side) => {
+            chime.unlockAudio();
             await activeTimers.startTimer({
               babyId: selectedBaby.id,
               kind: 'PUMP',
@@ -531,9 +558,13 @@ export function NurseryModeContainer() {
             });
           },
           onPause: activeTimers.pauseTimer,
-          onResume: activeTimers.resumeTimer,
+          onResume: async (id) => {
+            chime.unlockAudio();
+            await activeTimers.resumeTimer(id);
+          },
           onSwitchSide: activeTimers.switchPumpSide,
           onStop: (timer) => setConfirmTimer(timer),
+          onFullscreen: handleOpenFullscreen,
         }
       : undefined
   );
@@ -546,6 +577,7 @@ export function NurseryModeContainer() {
     t,
     onStart: () => {
       if (!selectedBaby) return;
+      chime.unlockAudio();
       void activeTimers.startTimer({
         babyId: selectedBaby.id,
         kind: 'PLAY',
@@ -555,8 +587,12 @@ export function NurseryModeContainer() {
       }).catch(err => console.error('Failed to start play timer:', err));
     },
     onPause: (id) => { void activeTimers.pauseTimer(id).catch(err => console.error(err)); },
-    onResume: (id) => { void activeTimers.resumeTimer(id).catch(err => console.error(err)); },
+    onResume: (id) => {
+      chime.unlockAudio();
+      void activeTimers.resumeTimer(id).catch(err => console.error(err));
+    },
     onStop: (timer) => setConfirmTimer(timer),
+    onFullscreen: handleOpenFullscreen,
   });
   const bathView = buildBathActivityView({
     timer: bathTimer,
@@ -564,6 +600,7 @@ export function NurseryModeContainer() {
     t,
     onStart: () => {
       if (!selectedBaby) return;
+      chime.unlockAudio();
       void activeTimers.startTimer({
         babyId: selectedBaby.id,
         kind: 'BATH',
@@ -571,7 +608,44 @@ export function NurseryModeContainer() {
       }).catch(err => console.error('Failed to start bath timer:', err));
     },
     onPause: (id) => { void activeTimers.pauseTimer(id).catch(err => console.error(err)); },
-    onResume: (id) => { void activeTimers.resumeTimer(id).catch(err => console.error(err)); },
+    onResume: (id) => {
+      chime.unlockAudio();
+      void activeTimers.resumeTimer(id).catch(err => console.error(err));
+    },
+    onStop: (timer) => setConfirmTimer(timer),
+    onFullscreen: handleOpenFullscreen,
+  });
+  const timerView = buildCustomTimerActivityView({
+    timers: customTimers,
+    presets: customPresets,
+    now: timerNow,
+    t,
+    onStartPreset: (preset) => {
+      if (!selectedBaby) return;
+      chime.unlockAudio();
+      void activeTimers.startTimer({
+        babyId: selectedBaby.id,
+        kind: 'CUSTOM',
+        playType: preset.baseType || 'CUSTOM',
+        label: preset.name,
+        subCategory: preset.name,
+        goalSeconds: preset.defaultDurationMinutes
+          ? preset.defaultDurationMinutes * 60
+          : null,
+        chimeIntervalSeconds: preset.chimeIntervalSeconds ?? null,
+        chimeSound: preset.chimeSound ?? null,
+      }).catch(err => console.error('Failed to start custom timer:', err));
+    },
+    onPause: (id) => { void activeTimers.pauseTimer(id).catch(err => console.error(err)); },
+    onResume: (id) => {
+      chime.unlockAudio();
+      void activeTimers.resumeTimer(id).catch(err => console.error(err));
+    },
+    onFullscreen: handleOpenFullscreen,
+    onOpenManage: () => {
+      chime.unlockAudio();
+      setTimersSheetOpen(true);
+    },
     onStop: (timer) => setConfirmTimer(timer),
   });
 
@@ -629,7 +703,7 @@ export function NurseryModeContainer() {
       : formatClockDuration(wakeWindowRemainingSec);
   }
 
-  const views = [feedView, pumpView, diaperView, sleepView, foodView, playView, bathView];
+  const views = [feedView, pumpView, diaperView, sleepView, foodView, playView, timerView, bathView];
   const visible = views.filter(v => settings.acts[v.id]);
   const anyQuestion = visible.some(v => v.question);
   // Single-column mobile layout: surface running timers first instead of a fixed
@@ -746,13 +820,22 @@ export function NurseryModeContainer() {
                           type="button"
                           className="nursery-wake-btn"
                           onClick={() => {
-                            void (wakeWindowTimer.isPaused
-                              ? activeTimers.resumeTimer(wakeWindowTimer.id)
-                              : activeTimers.pauseTimer(wakeWindowTimer.id)
-                            ).catch(err => console.error(err));
+                            if (!wakeWindowTimer.isPaused) {
+                              void activeTimers.pauseTimer(wakeWindowTimer.id).catch(err => console.error(err));
+                            } else {
+                              chime.unlockAudio();
+                              void activeTimers.resumeTimer(wakeWindowTimer.id).catch(err => console.error(err));
+                            }
                           }}
                         >
                           {wakeWindowTimer.isPaused ? t('Resume') : t('Pause')}
+                        </button>
+                        <button
+                          type="button"
+                          className="nursery-wake-btn"
+                          onClick={() => handleOpenFullscreen(wakeWindowTimer)}
+                        >
+                          {t('Fullscreen')}
                         </button>
                         <button
                           type="button"
@@ -769,6 +852,7 @@ export function NurseryModeContainer() {
                         type="button"
                         className="nursery-wake-btn primary"
                         onClick={() => {
+                          chime.unlockAudio();
                           void activeTimers.startTimer({
                             babyId: selectedBaby.id,
                             kind: 'WAKE_WINDOW',
@@ -782,6 +866,17 @@ export function NurseryModeContainer() {
                     )}
                   </div>
                 </div>
+              )}
+              {chime.needsIntervalUnlock && (
+                <button
+                  type="button"
+                  onClick={chime.unlockAudio}
+                  className="nursery-wake-btn primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%' }}
+                >
+                  <Volume2 size={14} aria-hidden="true" />
+                  <span>{t('Tap to enable sound')}</span>
+                </button>
               )}
               <MedicationStrip
                 medications={medications}
@@ -824,6 +919,77 @@ export function NurseryModeContainer() {
         showWakeLock={displayControls.showWakeLock}
         showFullscreen={displayControls.showFullscreen}
       />
+
+      {selectedBaby && timersSheetOpen && (
+        <div className={isRedShift ? 'nursery-red-shift' : 'dark'}>
+          <TimersSheet
+            isOpen={timersSheetOpen}
+            onClose={() => setTimersSheetOpen(false)}
+            babyId={selectedBaby.id}
+            wakeWindowMinutes={defaultWakeWindowMinutes}
+            snapshot={activeTimers.snapshot}
+            now={timerNow}
+            initialFocusCustom={true}
+            initialRedShift={isRedShift}
+            audioUnlocked={chime.audioUnlocked}
+            onUnlockAudio={chime.unlockAudio}
+            onTestSound={(sound) => chime.testSound(sound)}
+            onOpenFullscreen={(timerId) => {
+              chime.unlockAudio();
+              setTimersSheetOpen(false);
+              setFullscreenTimerId(timerId);
+            }}
+            onStart={async (input) => {
+              chime.unlockAudio();
+              return activeTimers.startTimer(input);
+            }}
+            onPause={activeTimers.pauseTimer}
+            onResume={async (id) => {
+              chime.unlockAudio();
+              await activeTimers.resumeTimer(id);
+            }}
+            onSwitchPumpSide={activeTimers.switchPumpSide}
+            onEdit={activeTimers.editTimer}
+            onCancel={activeTimers.cancelTimer}
+            onRequestConfirmStop={(timer) => {
+              setTimersSheetOpen(false);
+              setFullscreenTimerId(null);
+              setConfirmTimer(timer);
+            }}
+          />
+        </div>
+      )}
+
+      {fullscreenTimerId && (() => {
+        const fsTimer = serverTimers.find((tm) => tm.id === fullscreenTimerId);
+        if (!fsTimer) return null;
+        return (
+          <FullscreenTimerView
+            timer={fsTimer}
+            timers={serverTimers}
+            onSelectTimer={(id) => setFullscreenTimerId(id)}
+            now={timerNow}
+            onClose={() => setFullscreenTimerId(null)}
+            onPause={activeTimers.pauseTimer}
+            onResume={async (id) => {
+              chime.unlockAudio();
+              await activeTimers.resumeTimer(id);
+            }}
+            onSwitchPumpSide={activeTimers.switchPumpSide}
+            onEdit={activeTimers.editTimer}
+            onCancel={activeTimers.cancelTimer}
+            onRequestConfirmStop={(timer) => {
+              setFullscreenTimerId(null);
+              setConfirmTimer(timer);
+            }}
+            audioUnlocked={chime.audioUnlocked}
+            onUnlockAudio={chime.unlockAudio}
+            onTestSound={(sound) => chime.testSound(sound)}
+            initialRedShift={isRedShift}
+            manageWakeLock={false}
+          />
+        );
+      })()}
 
       {confirmTimer && (
         <div className={isRedShift ? 'nursery-red-shift' : 'dark'}>

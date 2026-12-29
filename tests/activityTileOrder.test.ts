@@ -14,6 +14,14 @@ describe('DEFAULT_ACTIVITY_TILE_ORDER', () => {
     expect(foodIndex).toBe(feedIndex + 1);
     expect(foodIndex).toBeLessThan(noteIndex);
   });
+
+  it('places timer immediately after play', () => {
+    const playIndex = DEFAULT_ACTIVITY_TILE_ORDER.indexOf('play');
+    const timerIndex = DEFAULT_ACTIVITY_TILE_ORDER.indexOf('timer');
+
+    expect(playIndex).toBeGreaterThan(-1);
+    expect(timerIndex).toBe(playIndex + 1);
+  });
 });
 
 describe('placeFoodTile', () => {
@@ -35,6 +43,17 @@ describe('mergeMissingActivityTiles', () => {
     expect(result.order.slice(0, 5)).toEqual(['sleep', 'feed', 'food', 'diaper', 'note']);
     expect(result.order).toEqual([...DEFAULT_ACTIVITY_TILE_ORDER]);
     expect(result.visible).toContain('food');
+  });
+
+  it('appends missing timer tile to saved orders without disturbing custom order', () => {
+    const customOrder = ['diaper', 'sleep', 'feed', 'food', 'play', 'bath'];
+    const result = mergeMissingActivityTiles({
+      order: customOrder,
+      visible: ['diaper', 'sleep', 'feed', 'food', 'play'],
+    });
+    expect(result.order.slice(0, customOrder.length)).toEqual(customOrder);
+    expect(result.order).toContain('timer');
+    expect(result.visible).toContain('timer');
   });
 
   it('returns the default order when arrays are empty', () => {

@@ -53,4 +53,84 @@ describe('ActiveTimer schema and migration', () => {
     expect(sql).toContain('ALTER TABLE "BathLog" ADD COLUMN "duration" INTEGER');
     expect(sql).toContain('ALTER TABLE "Baby" ADD COLUMN "wakeWindowMinutes" INTEGER');
   });
+
+  it('adds nullable chimeIntervalSeconds and chimeSound to ActiveTimer and CustomActivity', () => {
+    const timerBlock = schema.slice(
+      schema.indexOf('model ActiveTimer {'),
+      schema.indexOf('\n}', schema.indexOf('model ActiveTimer {'))
+    );
+    const customBlock = schema.slice(
+      schema.indexOf('model CustomActivity {'),
+      schema.indexOf('\n}', schema.indexOf('model CustomActivity {'))
+    );
+    expect(timerBlock).toContain('chimeIntervalSeconds');
+    expect(timerBlock).toContain('chimeSound');
+    expect(customBlock).toContain('chimeIntervalSeconds');
+    expect(customBlock).toContain('chimeSound');
+
+    const chimeMigrationPath = join(
+      root,
+      'prisma/migrations/20261229000000_add_timer_chime_settings/migration.sql'
+    );
+    expect(existsSync(chimeMigrationPath)).toBe(true);
+    const sql = readFileSync(chimeMigrationPath, 'utf8');
+    expect(sql).toContain('ALTER TABLE "ActiveTimer" ADD COLUMN "chimeIntervalSeconds" INTEGER');
+    expect(sql).toContain('ALTER TABLE "ActiveTimer" ADD COLUMN "chimeSound" TEXT');
+    expect(sql).toContain('ALTER TABLE "CustomActivity" ADD COLUMN "chimeIntervalSeconds" INTEGER');
+    expect(sql).toContain('ALTER TABLE "CustomActivity" ADD COLUMN "chimeSound" TEXT');
+  });
 });
+
+import { patchTimerSchema, startTimerSchema } from '@/src/lib/timers/validation';
+
+describe('timer chime Zod validation', () => {
+  it('accepts valid chimeIntervalSeconds and chimeSound on startTimerSchema and patchTimerSchema', () => {
+    expect(
+      startTimerSchema.safeParse({
+        babyId: 'baby-1',
+        kind: 'CUSTOM',
+        chimeIntervalSeconds: 60,
+        chimeSound: 'bell',
+      }).success
+    ).toBe(true);
+    expect(
+      startTimerSchema.safeParse({
+        babyId: 'baby-1',
+        kind: 'CUSTOM',
+        chimeIntervalSeconds: null,
+        chimeSound: 'none',
+      }).success
+    ).toBe(true);
+    expect(
+      patchTimerSchema.safeParse({
+        action: 'edit',
+        chimeIntervalSeconds: 120,
+        chimeSound: 'doubleChime',
+      }).success
+    ).toBe(true);
+  });
+
+  it('rejects out-of-range chimeIntervalSeconds and unknown chimeSound', () => {
+    expect(
+      startTimerSchema.safeParse({
+        babyId: 'baby-1',
+        kind: 'CUSTOM',
+        chimeIntervalSeconds: 5,
+      }).success
+    ).toBe(false);
+    expect(
+      startTimerSchema.safeParse({
+        babyId: 'baby-1',
+        kind: 'CUSTOM',
+        chimeIntervalSeconds: 3601,
+      }).success
+    ).toBe(false);
+    expect(
+      patchTimerSchema.safeParse({
+        action: 'edit',
+        chimeSound: 'siren',
+      }).success
+    ).toBe(false);
+  });
+});
+

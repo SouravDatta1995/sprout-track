@@ -111,6 +111,13 @@ export function applyEdit(timer: TimerState, patch: TimerEditPatch, now: Date): 
   if (patch.notes !== undefined) next.notes = patch.notes;
   if (patch.subCategory !== undefined) next.subCategory = patch.subCategory;
   if (patch.playType !== undefined) next.playType = patch.playType;
+  if (patch.chimeIntervalSeconds !== undefined) {
+    next.chimeIntervalSeconds =
+      patch.chimeIntervalSeconds === null ? null : Math.round(patch.chimeIntervalSeconds);
+  }
+  if (patch.chimeSound !== undefined) {
+    next.chimeSound = patch.chimeSound;
+  }
 
   if (patch.leftDuration !== undefined) next.leftDuration = Math.max(0, Math.round(patch.leftDuration));
   if (patch.rightDuration !== undefined) next.rightDuration = Math.max(0, Math.round(patch.rightDuration));

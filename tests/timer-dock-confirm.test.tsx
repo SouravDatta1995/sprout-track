@@ -32,6 +32,8 @@ function makeTimer(overrides: Partial<ActiveTimerResponse> = {}): ActiveTimerRes
     goalSeconds: 600,
     goalVersion: 1,
     targetEndAt: null,
+    chimeIntervalSeconds: null,
+    chimeSound: null,
     createdAt: now,
     updatedAt: now,
     babyId: 'baby-1',

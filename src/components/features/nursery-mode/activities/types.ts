@@ -44,8 +44,8 @@ export interface SearchPrompt {
 }
 
 export interface ActivityView {
-  id: 'feed' | 'pump' | 'diaper' | 'sleep' | 'food' | 'play' | 'bath';
-  icon: IconName; // bottle | pump | diaper | moon | food | play | bath
+  id: 'feed' | 'pump' | 'diaper' | 'sleep' | 'food' | 'play' | 'bath' | 'timer';
+  icon: IconName; // bottle | pump | diaper | moon | food | play | bath | timer
   label: string; // localized
   statusText: string | null; // active timer line, e.g. "Left Side — 4:12 · L: 4:12 R: 0:00"
   active: boolean; // a timer/session is running

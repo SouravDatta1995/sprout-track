@@ -31,6 +31,8 @@ function formatActiveTimer(record: any): ActiveTimerResponse {
     goalSeconds: record.goalSeconds ?? null,
     goalVersion: record.goalVersion ?? 1,
     targetEndAt: formatForResponse(record.targetEndAt) || null,
+    chimeIntervalSeconds: record.chimeIntervalSeconds ?? null,
+    chimeSound: record.chimeSound ?? null,
     createdAt: formatForResponse(record.createdAt) || '',
     updatedAt: formatForResponse(record.updatedAt) || '',
     babyId: record.babyId,
@@ -57,6 +59,8 @@ function toTimerState(row: any): TimerState {
     goalSeconds: row.goalSeconds ?? null,
     goalVersion: row.goalVersion ?? 1,
     targetEndAt: row.targetEndAt ? new Date(row.targetEndAt) : null,
+    chimeIntervalSeconds: row.chimeIntervalSeconds ?? null,
+    chimeSound: row.chimeSound ?? null,
   };
 }
 
@@ -156,12 +160,16 @@ export async function PATCH(
         goalSeconds: next.goalSeconds,
         goalVersion: next.goalVersion,
         targetEndAt: next.targetEndAt,
+        chimeIntervalSeconds: next.chimeIntervalSeconds,
+        chimeSound: next.chimeSound,
       },
     });
 
     if (
       payload.action === 'edit' &&
-      payload.goalSeconds !== undefined &&
+      (payload.goalSeconds !== undefined ||
+        payload.chimeIntervalSeconds !== undefined ||
+        payload.chimeSound !== undefined) &&
       updated.kind === 'CUSTOM' &&
       prisma.customActivity?.findMany
     ) {
@@ -173,13 +181,25 @@ export async function PATCH(
         });
         const match = rows.find((r) => r.name.toLowerCase() === targetName);
         if (match) {
+          const mirrorData: {
+            defaultDurationMinutes?: number | null;
+            chimeIntervalSeconds?: number | null;
+            chimeSound?: string | null;
+          } = {};
+          if (payload.goalSeconds !== undefined) {
+            mirrorData.defaultDurationMinutes = updated.goalSeconds
+              ? Math.max(1, Math.round(updated.goalSeconds / 60))
+              : null;
+          }
+          if (payload.chimeIntervalSeconds !== undefined) {
+            mirrorData.chimeIntervalSeconds = updated.chimeIntervalSeconds ?? null;
+          }
+          if (payload.chimeSound !== undefined) {
+            mirrorData.chimeSound = updated.chimeSound ?? null;
+          }
           await prisma.customActivity.update({
             where: { id: match.id },
-            data: {
-              defaultDurationMinutes: updated.goalSeconds
-                ? Math.max(1, Math.round(updated.goalSeconds / 60))
-                : null,
-            },
+            data: mirrorData,
           });
         }
       }

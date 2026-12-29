@@ -12,6 +12,7 @@ export function buildBathActivityView(params: {
   onPause: (id: string) => void;
   onResume: (id: string) => void;
   onStop: (timer: ActiveTimerResponse) => void;
+  onFullscreen?: (timer: ActiveTimerResponse) => void;
 }): ActivityView {
   const { timer, now, t } = params;
   if (!timer) {
@@ -49,6 +50,29 @@ export function buildBathActivityView(params: {
         : formatMMSS(elapsed);
   const statusText = timer.isPaused ? `${t('Paused')} · ${clock}` : clock;
 
+  const buttons = [
+    {
+      key: timer.isPaused ? 'resume' : 'pause',
+      label: timer.isPaused ? t('Resume') : t('Pause'),
+      onClick: () => (timer.isPaused ? params.onResume(timer.id) : params.onPause(timer.id)),
+    },
+    ...(params.onFullscreen
+      ? [
+          {
+            key: 'fullscreen',
+            label: t('Fullscreen'),
+            onClick: () => params.onFullscreen?.(timer),
+          },
+        ]
+      : []),
+    {
+      key: 'stop',
+      label: t('Stop'),
+      onClick: () => params.onStop(timer),
+      emphasized: true,
+    },
+  ];
+
   return {
     id: 'bath',
     icon: 'bath',
@@ -56,18 +80,6 @@ export function buildBathActivityView(params: {
     statusText,
     active: true,
     question: false,
-    buttons: [
-      {
-        key: timer.isPaused ? 'resume' : 'pause',
-        label: timer.isPaused ? t('Resume') : t('Pause'),
-        onClick: () => (timer.isPaused ? params.onResume(timer.id) : params.onPause(timer.id)),
-      },
-      {
-        key: 'stop',
-        label: t('Stop'),
-        onClick: () => params.onStop(timer),
-        emphasized: true,
-      },
-    ],
+    buttons,
   };
 }

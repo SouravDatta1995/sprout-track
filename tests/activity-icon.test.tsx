@@ -30,4 +30,11 @@ describe('ActivityIcon', () => {
     expect(html).toContain('aria-label="Breast pump"');
     expect(html).not.toContain('aria-hidden="true"');
   });
+
+  it('includes and renders the timer icon key', () => {
+    expect(ACTIVITY_ICON_KEYS).toContain('timer');
+    const html = renderToStaticMarkup(<ActivityIcon type={'timer' as never} />);
+    expect(html).toContain('<svg');
+    expect(html).toContain('stroke-width="1.75"');
+  });
 });

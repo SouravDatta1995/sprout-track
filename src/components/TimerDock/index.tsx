@@ -4,23 +4,17 @@ import React, { useEffect, useState } from 'react';
 import type { ActiveTimerResponse, ActiveTimerSnapshotResponse } from '@/app/api/types';
 import { useLocalization } from '@/src/context/localization';
 import { useActiveTimers } from '@/src/hooks/useActiveTimers';
+import { useTimerChime } from '@/src/hooks/useTimerChime';
+import { formatClockDuration } from '@/src/lib/timers/format';
 import {
   computeElapsedSeconds,
   computeRemainingSeconds,
 } from '@/src/lib/timers/lifecycle';
 import { TimersSheet } from './TimersSheet';
 import { TimerConfirmSheet } from './TimerConfirmSheet';
+import { FullscreenTimerView } from './FullscreenTimerView';
 
-export function formatClockDuration(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const seconds = safe % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  }
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
+export { formatClockDuration };
 
 export interface TimerDockBarProps {
   snapshot: ActiveTimerSnapshotResponse | null;
@@ -123,8 +117,13 @@ export function TimerDock({
 }: TimerDockProps): React.ReactElement | null {
   const timers = useActiveTimers(babyId);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [focusCustom, setFocusCustom] = useState(false);
+  const [fullscreenTimerId, setFullscreenTimerId] = useState<string | null>(null);
   const [confirmTimer, setConfirmTimer] = useState<ActiveTimerResponse | null>(null);
   const [now, setNow] = useState(() => new Date());
+
+  const activeList = timers.snapshot?.timers ?? [];
+  const chime = useTimerChime(activeList, now);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -132,12 +131,26 @@ export function TimerDock({
   }, []);
 
   useEffect(() => {
-    const onOpenSheet = () => setSheetOpen(true);
+    const onOpenSheet = (event: Event) => {
+      const detail = (event as CustomEvent<{ focusCustom?: boolean }>).detail;
+      setFocusCustom(Boolean(detail?.focusCustom));
+      setSheetOpen(true);
+    };
     window.addEventListener('openTimersSheet', onOpenSheet);
     return () => window.removeEventListener('openTimersSheet', onOpenSheet);
   }, []);
 
+  useEffect(() => {
+    if (fullscreenTimerId && !activeList.some((tm) => tm.id === fullscreenTimerId)) {
+      setFullscreenTimerId(null);
+    }
+  }, [activeList, fullscreenTimerId]);
+
   if (!babyId) return null;
+
+  const fullscreenTimer = fullscreenTimerId
+    ? activeList.find((tm) => tm.id === fullscreenTimerId) ?? null
+    : null;
 
   return (
     <>
@@ -146,29 +159,76 @@ export function TimerDock({
           <TimerDockBar
             snapshot={timers.snapshot}
             now={now}
-            onOpen={() => setSheetOpen(true)}
+            onOpen={() => {
+              setFocusCustom(false);
+              setSheetOpen(true);
+            }}
           />
         </div>
       </div>
 
       <TimersSheet
         isOpen={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          setFocusCustom(false);
+        }}
         babyId={babyId}
         wakeWindowMinutes={wakeWindowMinutes}
         snapshot={timers.snapshot}
         now={now}
-        onStart={timers.startTimer}
+        initialFocusCustom={focusCustom}
+        audioUnlocked={chime.audioUnlocked}
+        onUnlockAudio={chime.unlockAudio}
+        onTestSound={(sound) => chime.testSound(sound)}
+        onOpenFullscreen={(timerId) => {
+          chime.unlockAudio();
+          setSheetOpen(false);
+          setFullscreenTimerId(timerId);
+        }}
+        onStart={async (input) => {
+          chime.unlockAudio();
+          return timers.startTimer(input);
+        }}
         onPause={timers.pauseTimer}
-        onResume={timers.resumeTimer}
+        onResume={async (id) => {
+          chime.unlockAudio();
+          await timers.resumeTimer(id);
+        }}
         onSwitchPumpSide={timers.switchPumpSide}
         onEdit={timers.editTimer}
         onCancel={timers.cancelTimer}
         onRequestConfirmStop={(timer) => {
           setSheetOpen(false);
+          setFullscreenTimerId(null);
           setConfirmTimer(timer);
         }}
       />
+
+      {fullscreenTimer && (
+        <FullscreenTimerView
+          timer={fullscreenTimer}
+          timers={activeList}
+          onSelectTimer={(id) => setFullscreenTimerId(id)}
+          now={now}
+          onClose={() => setFullscreenTimerId(null)}
+          onPause={timers.pauseTimer}
+          onResume={async (id) => {
+            chime.unlockAudio();
+            await timers.resumeTimer(id);
+          }}
+          onSwitchPumpSide={timers.switchPumpSide}
+          onEdit={timers.editTimer}
+          onCancel={timers.cancelTimer}
+          onRequestConfirmStop={(timer) => {
+            setFullscreenTimerId(null);
+            setConfirmTimer(timer);
+          }}
+          audioUnlocked={chime.audioUnlocked}
+          onUnlockAudio={chime.unlockAudio}
+          onTestSound={(sound) => chime.testSound(sound)}
+        />
+      )}
 
       {confirmTimer && (
         <TimerConfirmSheet

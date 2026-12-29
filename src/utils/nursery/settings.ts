@@ -10,7 +10,7 @@ export interface NurserySettings {
   scene: NurseryScene; layout: NurseryLayout;
   hue: number; dim: number; sat: number; trans: number;
   iconShape: 'circle' | 'square'; iconColor: string | null;
-  acts: { feed: boolean; pump: boolean; diaper: boolean; sleep: boolean; food: boolean; play: boolean; bath: boolean };
+  acts: { feed: boolean; pump: boolean; diaper: boolean; sleep: boolean; food: boolean; play: boolean; bath: boolean; timer: boolean };
   /** Glanceable timer blocks above the activity area (issue #219). */
   timers: { wake: boolean; feed: boolean; diaper: boolean; meds: boolean; wakeWindow: boolean };
   ambient: {
@@ -117,7 +117,7 @@ export const NURSERY_DEFAULTS: NurserySettings = {
   trans: 64,
   iconShape: 'square',
   iconColor: null,
-  acts: { feed: true, pump: true, diaper: true, sleep: true, food: false, play: false, bath: false },
+  acts: { feed: true, pump: true, diaper: true, sleep: true, food: false, play: false, bath: false, timer: true },
   timers: { wake: true, feed: true, diaper: true, meds: true, wakeWindow: true },
   ambient: {
     pattern: 'aurora',
@@ -261,6 +261,7 @@ function migrateLegacy(raw: Record<string, unknown>): NurserySettings {
     food: false, // the food tile postdates legacy settings
     play: false,
     bath: false,
+    timer: true,
   };
   return base;
 }
@@ -321,6 +322,7 @@ export function normalizeNurserySettings(raw: unknown): NurserySettings {
       food: boolOrDefault(rawActs.food, NURSERY_DEFAULTS.acts.food),
       play: boolOrDefault(rawActs.play, NURSERY_DEFAULTS.acts.play),
       bath: boolOrDefault(rawActs.bath, NURSERY_DEFAULTS.acts.bath),
+      timer: boolOrDefault(rawActs.timer, NURSERY_DEFAULTS.acts.timer),
     },
     timers: {
       wake: boolOrDefault(rawTimers.wake, NURSERY_DEFAULTS.timers.wake),

@@ -10,6 +10,7 @@ import {
   Star,
   Syringe,
   Thermometer,
+  Timer,
   TrendingUp,
   Utensils,
 } from 'lucide-react';
@@ -46,6 +47,8 @@ function renderGlyph(
       return <BreastPumpIcon size={size} strokeWidth={STROKE_WIDTH} {...sharedProps} />;
     case 'play':
       return <Clock size={size} strokeWidth={STROKE_WIDTH} {...sharedProps} />;
+    case 'timer':
+      return <Timer size={size} strokeWidth={STROKE_WIDTH} {...sharedProps} />;
     case 'bath':
       return <Droplet size={size} strokeWidth={STROKE_WIDTH} {...sharedProps} />;
     case 'medicine':

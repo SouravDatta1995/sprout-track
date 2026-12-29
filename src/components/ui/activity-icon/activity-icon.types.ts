@@ -6,6 +6,7 @@ export const ACTIVITY_ICON_KEYS = [
   'diaper',
   'pump',
   'play',
+  'timer',
   'bath',
   'medicine',
   'supplement',

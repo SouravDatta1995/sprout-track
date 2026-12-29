@@ -9,6 +9,7 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Image,
+  Maximize2,
   Pause,
   Play,
   Square,
@@ -18,8 +19,8 @@ import {
 import { ActivityIcon } from '@/src/components/ui/activity-icon';
 
 export type IconName =
-  | 'bottle' | 'pump' | 'diaper' | 'moon' | 'sun' | 'image' | 'star' | 'food' | 'pill' | 'play' | 'bath'
-  | 'switch' | 'pause' | 'resume' | 'stop' | 'resumeLeft' | 'resumeRight';
+  | 'bottle' | 'pump' | 'diaper' | 'moon' | 'sun' | 'image' | 'star' | 'food' | 'pill' | 'play' | 'bath' | 'timer'
+  | 'switch' | 'pause' | 'resume' | 'stop' | 'resumeLeft' | 'resumeRight' | 'fullscreen';
 
 export function Icon({ n, s = 24 }: { n: IconName; s?: number }): ReactElement {
   const shared = { size: s, strokeWidth: 1.75, 'aria-hidden': true } as const;
@@ -40,6 +41,8 @@ export function Icon({ n, s = 24 }: { n: IconName; s?: number }): ReactElement {
       return <ActivityIcon type="supplement" size={activitySize} container={false} iconClassName="shrink-0" />;
     case 'play':
       return <ActivityIcon type="play" size={activitySize} container={false} iconClassName="shrink-0" />;
+    case 'timer':
+      return <ActivityIcon type="timer" size={activitySize} container={false} iconClassName="shrink-0" />;
     case 'bath':
       return <ActivityIcon type="bath" size={activitySize} container={false} iconClassName="shrink-0" />;
     case 'sun':
@@ -60,5 +63,7 @@ export function Icon({ n, s = 24 }: { n: IconName; s?: number }): ReactElement {
       return <ArrowLeft {...shared} />;
     case 'resumeRight':
       return <ArrowRight {...shared} />;
+    case 'fullscreen':
+      return <Maximize2 {...shared} />;
   }
 }

@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { ActiveTimerResponse } from '@/app/api/types';
+import type { ActiveTimerResponse, ChimeSound } from '@/app/api/types';
 import { useLocalization } from '@/src/context/localization';
+import { resolveChimeSound } from '@/src/lib/timers/sound';
 import type { TimerEditPatch } from '@/src/lib/timers/types';
+import { ChimeControls } from './ChimeControls';
 
 export interface TimerEditPopoverProps {
   timer: ActiveTimerResponse;
   onSave: (patch: TimerEditPatch) => Promise<void>;
   onCancel: () => void;
+  onTestSound?: (sound: ChimeSound) => void;
 }
 
 function toLocalDateTimeValue(iso: string): string {
@@ -22,6 +25,7 @@ export function TimerEditPopover({
   timer,
   onSave,
   onCancel,
+  onTestSound,
 }: TimerEditPopoverProps): React.ReactElement {
   const { t } = useLocalization();
   const [startLocal, setStartLocal] = useState(toLocalDateTimeValue(timer.sessionStartTime));
@@ -29,6 +33,12 @@ export function TimerEditPopover({
     timer.goalSeconds ? String(Math.round(timer.goalSeconds / 60)) : ''
   );
   const [label, setLabel] = useState(timer.label || '');
+  const [chimeIntervalSeconds, setChimeIntervalSeconds] = useState<number | null>(
+    timer.chimeIntervalSeconds ?? null
+  );
+  const [chimeSound, setChimeSound] = useState<ChimeSound>(
+    resolveChimeSound(timer.chimeSound)
+  );
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,6 +50,8 @@ export function TimerEditPopover({
         label: label.trim() || null,
         sessionStartTime: startLocal ? new Date(startLocal).toISOString() : undefined,
         goalSeconds: parsedGoal ? parsedGoal * 60 : null,
+        chimeIntervalSeconds,
+        chimeSound,
       });
     } finally {
       setSaving(false);
@@ -81,6 +93,14 @@ export function TimerEditPopover({
           />
         </label>
       )}
+      <ChimeControls
+        compact
+        intervalSeconds={chimeIntervalSeconds}
+        sound={chimeSound}
+        onChangeInterval={setChimeIntervalSeconds}
+        onChangeSound={setChimeSound}
+        onTestSound={(sound) => onTestSound?.(sound)}
+      />
       <div className="flex justify-end gap-2">
         <button
           type="button"

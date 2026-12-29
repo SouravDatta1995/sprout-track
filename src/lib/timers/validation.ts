@@ -19,6 +19,16 @@ export const playTypeSchema = z.enum([
   'CUSTOM',
 ]);
 
+export const chimeSoundSchema = z.enum([
+  'chime',
+  'bell',
+  'softBeep',
+  'doubleChime',
+  'none',
+]);
+
+export const chimeIntervalSecondsSchema = z.number().int().min(10).max(3600);
+
 export const startTimerSchema = z.object({
   babyId: z.string().min(1),
   kind: activeTimerKindSchema,
@@ -29,6 +39,8 @@ export const startTimerSchema = z.object({
   notes: z.string().max(500).nullable().optional(),
   sessionStartTime: z.string().datetime({ offset: true }).or(z.string().min(1)).nullable().optional(),
   goalSeconds: z.number().int().positive().max(86400).nullable().optional(),
+  chimeIntervalSeconds: chimeIntervalSecondsSchema.nullable().optional(),
+  chimeSound: chimeSoundSchema.nullable().optional(),
 });
 
 export const patchTimerSchema = z.discriminatedUnion('action', [
@@ -47,5 +59,7 @@ export const patchTimerSchema = z.discriminatedUnion('action', [
     leftDuration: z.number().int().min(0).max(86400 * 7).optional(),
     rightDuration: z.number().int().min(0).max(86400 * 7).optional(),
     goalSeconds: z.number().int().positive().max(86400).nullable().optional(),
+    chimeIntervalSeconds: chimeIntervalSecondsSchema.nullable().optional(),
+    chimeSound: chimeSoundSchema.nullable().optional(),
   }),
 ]);

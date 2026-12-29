@@ -30,6 +30,8 @@ function formatActiveTimer(record: any): ActiveTimerResponse {
     goalSeconds: record.goalSeconds ?? null,
     goalVersion: record.goalVersion ?? 1,
     targetEndAt: formatForResponse(record.targetEndAt) || null,
+    chimeIntervalSeconds: record.chimeIntervalSeconds ?? null,
+    chimeSound: record.chimeSound ?? null,
     createdAt: formatForResponse(record.createdAt) || '',
     updatedAt: formatForResponse(record.updatedAt) || '',
     babyId: record.babyId,
@@ -119,6 +121,8 @@ async function handleGet(
         goalSeconds: null,
         goalVersion: 1,
         targetEndAt: null,
+        chimeIntervalSeconds: null,
+        chimeSound: null,
         createdAt: formatForResponse(legacyActivity.createdAt) || '',
         updatedAt: formatForResponse(legacyActivity.updatedAt) || '',
         babyId: legacyActivity.babyId,
@@ -240,6 +244,8 @@ async function handlePost(
         goalSeconds,
         goalVersion: 1,
         targetEndAt,
+        chimeIntervalSeconds: input.chimeIntervalSeconds ?? null,
+        chimeSound: input.chimeSound ?? null,
       },
     });
 

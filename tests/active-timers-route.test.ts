@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   sleepLogFindFirst: vi.fn(),
   sleepLogCreate: vi.fn(),
   bathLogCreate: vi.fn(),
+  customActivityFindMany: vi.fn(),
+  customActivityUpdate: vi.fn(),
 }));
 
 vi.mock('@/app/api/db', () => ({
@@ -33,6 +35,10 @@ vi.mock('@/app/api/db', () => ({
     activeActivity: { findUnique: mocks.activeActivityFindUnique },
     sleepLog: { findFirst: mocks.sleepLogFindFirst, create: mocks.sleepLogCreate },
     bathLog: { create: mocks.bathLogCreate },
+    customActivity: {
+      findMany: mocks.customActivityFindMany,
+      update: mocks.customActivityUpdate,
+    },
   },
 }));
 
@@ -222,5 +228,93 @@ describe('/api/active-timers routes and sleep/bath hooks', () => {
         data: expect.objectContaining({ duration: 12 }),
       })
     );
+  });
+
+  it('POST persists chimeIntervalSeconds and chimeSound and returns them', async () => {
+    mocks.activeTimerCreate.mockResolvedValueOnce(
+      makeTimerRow({
+        id: 'custom-chime',
+        kind: 'CUSTOM',
+        label: 'Burping',
+        chimeIntervalSeconds: 60,
+        chimeSound: 'bell',
+      })
+    );
+    const res = await POST(
+      new NextRequest('http://localhost/api/active-timers', {
+        method: 'POST',
+        body: JSON.stringify({
+          babyId: 'baby-1',
+          kind: 'CUSTOM',
+          label: 'Burping',
+          goalSeconds: 600,
+          chimeIntervalSeconds: 60,
+          chimeSound: 'bell',
+        }),
+      })
+    );
+    expect(res.status).toBe(201);
+    expect(mocks.activeTimerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          chimeIntervalSeconds: 60,
+          chimeSound: 'bell',
+        }),
+      })
+    );
+    const json = await res.json();
+    expect(json.data.chimeIntervalSeconds).toBe(60);
+    expect(json.data.chimeSound).toBe('bell');
+  });
+
+  it('PATCH edit on CUSTOM timer mirrors chime settings without overwriting defaultDurationMinutes', async () => {
+    mocks.activeTimerFindFirst.mockResolvedValueOnce(
+      makeTimerRow({
+        id: 'custom-1',
+        kind: 'CUSTOM',
+        label: 'Burping',
+        subCategory: 'Burping',
+        playType: 'CUSTOM',
+        goalSeconds: 600,
+        chimeIntervalSeconds: null,
+        chimeSound: null,
+      })
+    );
+    mocks.activeTimerUpdate.mockResolvedValueOnce(
+      makeTimerRow({
+        id: 'custom-1',
+        kind: 'CUSTOM',
+        label: 'Burping',
+        subCategory: 'Burping',
+        playType: 'CUSTOM',
+        goalSeconds: 600,
+        chimeIntervalSeconds: 60,
+        chimeSound: 'doubleChime',
+      })
+    );
+    mocks.customActivityFindMany.mockResolvedValueOnce([
+      { id: 'ca-burp', name: 'Burping' },
+    ]);
+    mocks.customActivityUpdate.mockResolvedValueOnce({ id: 'ca-burp' });
+
+    const res = await PATCH(
+      new NextRequest('http://localhost/api/active-timers/custom-1', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          action: 'edit',
+          chimeIntervalSeconds: 60,
+          chimeSound: 'doubleChime',
+        }),
+      }),
+      { params: Promise.resolve({ id: 'custom-1' }) }
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.customActivityUpdate).toHaveBeenCalledWith({
+      where: { id: 'ca-burp' },
+      data: {
+        chimeIntervalSeconds: 60,
+        chimeSound: 'doubleChime',
+      },
+    });
   });
 });

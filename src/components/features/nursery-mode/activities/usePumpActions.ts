@@ -22,6 +22,7 @@ export interface PumpServerSync {
   onResume: (id: string) => Promise<void>;
   onSwitchSide: (id: string, side: ServerPumpSide) => Promise<void>;
   onStop: (timer: ActiveTimerResponse) => void;
+  onFullscreen?: (timer: ActiveTimerResponse) => void;
 }
 
 /**
@@ -314,6 +315,13 @@ export function usePumpActions(
         ? { key: 'resume', label: t('Resume'), onClick: () => { void serverSync.onResume(serverTimer.id); } }
         : { key: 'pause', label: t('Pause'), onClick: () => { void serverSync.onPause(serverTimer.id); } }
     );
+    if (serverSync.onFullscreen) {
+      serverButtons.push({
+        key: 'fullscreen',
+        label: t('Fullscreen'),
+        onClick: () => serverSync.onFullscreen?.(serverTimer),
+      });
+    }
     serverButtons.push({
       key: 'stop',
       label: t('Stop'),

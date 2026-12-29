@@ -586,7 +586,18 @@ function HomeContent(): React.ReactElement {
             ...(sleepingBabies.has(selectedBaby.id) ? ['sleep'] : []),
             ...(feedingBabies.has(selectedBaby.id) ? ['feed'] : []),
             ...(activeTimers.snapshot?.timers ?? []).map((tm) => tm.kind.toLowerCase()),
+            ...((activeTimers.snapshot?.timers ?? []).some((tm) => tm.kind === 'CUSTOM')
+              ? ['timer']
+              : []),
           ])}
+          activeCustomTimerCount={
+            (activeTimers.snapshot?.timers ?? []).filter((tm) => tm.kind === 'CUSTOM').length
+          }
+          onTimerClick={() => {
+            window.dispatchEvent(
+              new CustomEvent('openTimersSheet', { detail: { focusCustom: true } })
+            );
+          }}
           onQuickStartTimer={(activityKey) => {
             if (!selectedBaby?.id) return;
             if (activityKey === 'sleep') {
