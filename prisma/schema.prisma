@@ -119,6 +119,7 @@ enum NotificationEventType {
   DIAPER_TIMER_EXPIRED
   MEDICINE_TIMER_EXPIRED
   TIMER_GOAL_REACHED
+  WEEKLY_CARE_RECAP
 }
 
 enum ActiveTimerKind {
@@ -242,6 +243,10 @@ model Family {
   foodLogs       FoodLog[]
   babyAllergens  BabyAllergen[]
   customActivities CustomActivity[]
+  gamificationConfig     GamificationConfig?
+  gamificationBadges     GamificationBadge[]
+  gamificationPausedDays GamificationPausedDay[]
+  gamificationWeekAwards GamificationWeekAward[]
 }
 
 // New model for family membership
@@ -2027,3 +2032,91 @@ model ExternalImportRecord {
   @@index([familyId, providerId])
   @@index([targetEntityType, targetRecordId])
 }
+
+// Care Team Gamification & Anti-Drift Logging configuration (one row per family)
+model GamificationConfig {
+  id                  String   @id @default(uuid())
+  familyId            String   @unique
+  family              Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  enabled             Boolean  @default(false)
+  weekStartsOn        Int      @default(0) // 0 = Sunday .. 6 = Saturday
+  timeZone            String   @default("UTC")
+  nightStartHour      Int      @default(22) // Local hour inclusive (0-23)
+  nightEndHour        Int      @default(5)  // Local hour exclusive (0-23)
+  timelyWindowMinutes Int      @default(30) // <= lag from eventTime = prompt (no penalty)
+  tier1LateMinutes    Int      @default(120) // 31..120m = tier1 penalty; > = tier2 penalty
+  tier1PenaltyPct     Int      @default(15) // 0-50 integer percent
+  tier2PenaltyPct     Int      @default(25) // 0-50 integer percent
+  handoffBonusPoints  Int      @default(5)  // 0-25 bonus points (clamped within 10-100 log max)
+  handoffMaxPerDay    Int      @default(3)  // Max handoff bonuses per caretaker per day
+  teamXpGoal          Int      @default(2000) // Weekly household XP target (prorated on paused days)
+  teamAccuracyGoal    Int      @default(85) // Target % of due reminders logged before overdue
+  teamRewardNote      String?  // Optional perk e.g. "Friday takeout"
+  leaderRewardNote    String?  // Optional perk e.g. "Picks Saturday coffee"
+  weeklyDigestEnabled Boolean  @default(true)
+  priorityDefaults    String?  // JSON: Record<"1"|"2"|"3"|"4"|"5", { basePoints, onTrackBonus, backfillPenaltyEnabled }>
+  taskOverrides       String?  // JSON array of per-activity/medicine/custom_activity overrides
+  badgesSeeded        Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// Built-in and family-created weekly badges
+model GamificationBadge {
+  id             String   @id @default(uuid())
+  familyId       String
+  family         Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  slug           String?  // Stable key for built-in starter badges (null for custom)
+  name           String
+  description    String?
+  icon           String   @default("Award") // Allowlisted Lucide icon id
+  colorId        String   @default("teal")  // CARETAKER_BADGE_COLORS id
+  scope          String   // "winner" | "qualifier" | "team"
+  metric         String   // Scoring metric identifier
+  activityFilter String?  // Optional task key when metric = "activity_type_count"
+  operator       String   @default("highest") // "highest" | "gte" | "lte"
+  threshold      Float?   // Required for "gte"/"lte"; optional min value for "highest"
+  minLogs        Int      @default(0)
+  bonusPoints    Int      @default(0) // 0-100 weekly bonus XP credited on award
+  rewardNote     String?
+  isBuiltIn      Boolean  @default(false)
+  active         Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([familyId, slug])
+  @@index([familyId, active])
+}
+
+// Travel / sick-day pauses excluded from accuracy denominator and prorating team XP goal
+model GamificationPausedDay {
+  id                   String   @id @default(uuid())
+  familyId             String
+  family               Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  dateKey              String   // Local "YYYY-MM-DD" in family timeZone
+  reason               String?
+  createdByCaretakerId String?
+  createdAt            DateTime @default(now())
+
+  @@unique([familyId, dateKey])
+  @@index([familyId])
+}
+
+// Locked snapshot of closed weeks for Hall of Fame and weekly recap digest tracking
+model GamificationWeekAward {
+  id           String    @id @default(uuid())
+  familyId     String
+  family       Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  weekStartKey String    // Local "YYYY-MM-DD" of week start (default Sunday)
+  weekEndKey   String    // Local "YYYY-MM-DD" of week end (default Saturday)
+  timeZone     String
+  status       String    // "completed" | "paused"
+  summaryJson  String    // JSON snapshot of closed week summary
+  digestSentAt DateTime?
+  finalizedAt  DateTime  @default(now())
+
+  @@unique([familyId, weekStartKey])
+  @@index([familyId, finalizedAt])
+}
+

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { BarChart3, TrendingUp, Activity, Grid3X3, CalendarIcon, Loader2, Baby as BabyIcon, Trophy, HeartPulse, FileText } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { BarChart3, TrendingUp, Activity, Grid3X3, CalendarIcon, Loader2, Baby as BabyIcon, Trophy, HeartPulse, FileText, Users } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { useBaby } from '@/app/context/baby';
 import { Button } from '@/src/components/ui/button';
@@ -20,26 +21,48 @@ import ActivityTab from './ActivityTab';
 import HeatmapsTab from './HeatmapsTab';
 import HealthTab from './HealthTab';
 import MonthlyReportCard from './MonthlyReportCard';
+import TeamTab from './TeamTab';
 import { useLocalization } from '@/src/context/localization';
 import { useTimezone } from '@/app/context/timezone';
 import { formatDateDisplay } from '@/src/utils/dateFormat';
 
 import './reports.css';
 
+const VALID_REPORT_TABS: readonly ReportTab[] = [
+  'stats',
+  'report-card',
+  'health',
+  'milestones',
+  'growth',
+  'activity',
+  'heatmaps',
+  'team',
+];
+
 /**
  * Reports Component
  *
  * Main reports page with tabbed navigation for viewing baby activity statistics,
- * growth trends, activity breakdowns, and heatmaps.
+ * growth trends, activity breakdowns, heatmaps, and household Care Team gamification.
  */
 const Reports: React.FC<ReportsProps> = ({ className }) => {
 
   const { t } = useLocalization();
   const { dateFormat } = useTimezone();
   const { selectedBaby } = useBaby();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams?.get('tab') as ReportTab | null;
 
-  // Tab state
-  const [activeTab, setActiveTab] = useState<ReportTab>('stats');
+  // Tab state (supports ?tab=team deep link)
+  const [activeTab, setActiveTab] = useState<ReportTab>(() =>
+    tabParam && VALID_REPORT_TABS.includes(tabParam) ? tabParam : 'stats',
+  );
+
+  useEffect(() => {
+    if (tabParam && VALID_REPORT_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
   // Date range state (default to last 7 days)
   const [dateRange, setDateRange] = useState<DateRange>(() => {
@@ -146,6 +169,7 @@ const Reports: React.FC<ReportsProps> = ({ className }) => {
   const tabs = useMemo(
     () => [
       { id: 'stats' as ReportTab, label: t('Stats Tab'), icon: BarChart3 },
+      { id: 'team' as ReportTab, label: t('Care Team'), icon: Users },
       { id: 'report-card' as ReportTab, label: t('Report Card'), icon: FileText },
       { id: 'health' as ReportTab, label: t('Health'), icon: HeartPulse },
       { id: 'milestones' as ReportTab, label: t('Milestones Tab'), icon: Trophy },
@@ -161,6 +185,8 @@ const Reports: React.FC<ReportsProps> = ({ className }) => {
     switch (activeTab) {
       case 'stats':
         return <StatsTab activities={activities} dateRange={dateRange} isLoading={isLoading} />;
+      case 'team':
+        return <TeamTab />;
       case 'milestones':
         return <MilestonesTab />;
       case 'growth':
@@ -178,8 +204,8 @@ const Reports: React.FC<ReportsProps> = ({ className }) => {
     }
   };
 
-  // No baby selected state
-  if (!selectedBaby) {
+  // No baby selected state (Team tab is household-wide and works without a selected baby)
+  if (!selectedBaby && activeTab !== 'team') {
     return (
       <div className={cn(styles.container, className, "reports-container")}>
         <div className={cn(styles.noBabyContainer, "reports-no-baby-container")}>
@@ -194,35 +220,39 @@ const Reports: React.FC<ReportsProps> = ({ className }) => {
 
   return (
     <div className={cn(styles.container, className, "reports-container")}>
-      {/* Header with date range picker */}
+      {/* Header with date range picker (hidden on household-wide Care Team tab) */}
       <div className={cn(styles.header, "reports-header")}>
         <h1 className={cn(styles.headerTitle, "reports-header-title")}>
-          {selectedBaby.firstName}{t('\'s Reports')}
+          {activeTab === 'team'
+            ? t('Care Team')
+            : `${selectedBaby?.firstName ?? ''}${t('\'s Reports')}`}
         </h1>
 
-        <div className={cn(styles.dateRangeContainer, "reports-date-range-container")}>
-          <span className={cn(styles.dateRangeLabel, "reports-date-range-label")}>{t('Date Range:')}</span>
-          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={cn(styles.dateRangeButton, "reports-date-range-button")}
-              >
-                <CalendarIcon aria-hidden="true" className={cn(styles.dateRangeIcon, "reports-date-range-icon")} />
-                {formatDateRange()}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className={styles.calendarPopover} align="end">
-              <Calendar
-                mode="range"
-                rangeFrom={dateRange.from}
-                rangeTo={dateRange.to}
-                onRangeChange={handleRangeChange}
-                maxDate={new Date()}
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
+        {activeTab !== 'team' && (
+          <div className={cn(styles.dateRangeContainer, "reports-date-range-container")}>
+            <span className={cn(styles.dateRangeLabel, "reports-date-range-label")}>{t('Date Range:')}</span>
+            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(styles.dateRangeButton, "reports-date-range-button")}
+                >
+                  <CalendarIcon aria-hidden="true" className={cn(styles.dateRangeIcon, "reports-date-range-icon")} />
+                  {formatDateRange()}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className={styles.calendarPopover} align="end">
+                <Calendar
+                  mode="range"
+                  rangeFrom={dateRange.from}
+                  rangeTo={dateRange.to}
+                  onRangeChange={handleRangeChange}
+                  maxDate={new Date()}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        )}
       </div>
 
       {/* Tab navigation */}

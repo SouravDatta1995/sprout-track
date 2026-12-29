@@ -128,6 +128,11 @@ const TIMER_PREFERENCE_ITEMS = [
     labelKey: 'Timer Goal Reached',
     idSlug: 'timer-goal',
   },
+  {
+    eventType: NotificationEventType.WEEKLY_CARE_RECAP,
+    labelKey: 'Weekly Care Recap',
+    idSlug: 'weekly-recap',
+  },
 ] as const;
 
 export default function NotificationSettings({

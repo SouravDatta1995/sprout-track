@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Baby, Unit, Caretaker } from '@prisma/client';
 import { Settings } from '@/app/api/types';
-import { Settings as SettingsIcon, Wrench, Shield } from 'lucide-react';
+import { Settings as SettingsIcon, Wrench, Shield, Trophy } from 'lucide-react';
 import { Contact } from '@/src/components/CalendarEvent/calendar-event.types';
 import { Button } from '@/src/components/ui/button';
 import {
@@ -22,6 +22,7 @@ import { cacheDefaultBottleUnit } from '@/src/utils/defaultBottleUnit';
 import UserSettingsTab from './UserSettingsTab';
 import ConfigTab from './ConfigTab';
 import AdminTab from './AdminTab';
+import GamificationTab from './GamificationTab';
 
 interface FamilyData {
   id: string;
@@ -502,6 +503,16 @@ export default function SettingsForm({
           selectedContact={selectedContact}
           onSelectedContactChange={setSelectedContact}
           onContactFormOpen={handleContactFormOpen}
+        />
+      ),
+    }] : []),
+    ...(isAdmin ? [{
+      id: 'gamification',
+      label: t('Care Team'),
+      icon: Trophy,
+      content: (
+        <GamificationTab
+          activeBabyCount={babies.filter((b) => !b.inactive && !b.deletedAt).length}
         />
       ),
     }] : []),

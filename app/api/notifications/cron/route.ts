@@ -4,6 +4,10 @@ import { ApiResponse } from '../../types';
 import { checkTimerExpirations } from '../../../../src/lib/notifications/timerCheck';
 import { runCleanup } from '../../../../src/lib/notifications/cleanup';
 import { isAnyReminderChannelEnabled } from '../../../../src/lib/notifications/config';
+import {
+  finalizeClosedWeeksForAllFamilies,
+  sendPendingWeeklyDigests,
+} from '../../../../src/lib/gamification/finalizeAndDigest';
 
 /**
  * POST handler for cron-triggered notification checks
@@ -11,19 +15,8 @@ import { isAnyReminderChannelEnabled } from '../../../../src/lib/notifications/c
  * This endpoint will be called by system cron to check for timer expirations
  */
 export async function POST(req: NextRequest) {
-  // Check if any reminder channel (Web Push or ntfy) is enabled
-  if (!(await isAnyReminderChannelEnabled())) {
-    return NextResponse.json<ApiResponse<null>>(
-      {
-        success: false,
-        error: 'Notification reminder channels are disabled',
-      },
-      { status: 503 }
-    );
-  }
-
   try {
-    // Verify secret header
+    // Verify secret header first so week finalization runs even if Web Push/ntfy are off
     const authHeader = req.headers.get('Authorization');
     const expectedSecret = process.env.NOTIFICATION_CRON_SECRET;
 
@@ -67,6 +60,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let weeksFinalized = 0;
+    try {
+      weeksFinalized = await finalizeClosedWeeksForAllFamilies();
+    } catch (error) {
+      console.error('Error finalizing gamification weeks:', error);
+    }
+
+    let digestsSent = 0;
+    try {
+      digestsSent = await sendPendingWeeklyDigests();
+    } catch (error) {
+      console.error('Error sending weekly care digests:', error);
+    }
+
+    // Check if any reminder channel (Web Push or ntfy) is enabled
+    if (!(await isAnyReminderChannelEnabled())) {
+      return NextResponse.json<ApiResponse<null>>(
+        {
+          success: false,
+          error: 'Notification reminder channels are disabled',
+        },
+        { status: 503 }
+      );
+    }
+
     // Run timer check to detect expired timers and send notifications
     let notificationsSent = 0;
     try {
@@ -92,6 +110,8 @@ export async function POST(req: NextRequest) {
       notificationsSent,
       subscriptionsCleaned,
       logsCleaned,
+      weeksFinalized,
+      digestsSent,
     };
 
     return NextResponse.json<ApiResponse<typeof result>>({

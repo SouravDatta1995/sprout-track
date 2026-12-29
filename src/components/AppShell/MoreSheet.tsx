@@ -9,6 +9,7 @@ import {
   Moon,
   Settings,
   Sun,
+  Trophy,
   X,
 } from 'lucide-react';
 import { useLocalization } from '@/src/context/localization';
@@ -113,6 +114,17 @@ export function MoreSheet({
           >
             <BarChart2 size={18} strokeWidth={1.75} className="text-text-muted" aria-hidden="true" />
             <span>{t('Quick Stats')}</span>
+          </button>
+          <button
+            type="button"
+            className={itemClass}
+            onClick={() => {
+              onNavigate(`/${slug}/reports?tab=team`);
+              onClose();
+            }}
+          >
+            <Trophy size={18} strokeWidth={1.75} className="text-text-muted" aria-hidden="true" />
+            <span>{t('Care Team')}</span>
           </button>
 
           <div className="my-2 border-t border-border" />
