@@ -179,6 +179,8 @@ export type ActiveTimerKindValue =
   | 'WAKE_WINDOW'
   | 'CUSTOM';
 
+export type ChimeSound = 'chime' | 'bell' | 'softBeep' | 'doubleChime' | 'none';
+
 export interface ActiveTimerResponse {
   id: string;
   kind: ActiveTimerKindValue;
@@ -196,6 +198,8 @@ export interface ActiveTimerResponse {
   goalSeconds: number | null;
   goalVersion: number;
   targetEndAt: string | null;
+  chimeIntervalSeconds: number | null;
+  chimeSound: ChimeSound | null;
   createdAt: string;
   updatedAt: string;
   babyId: string;
@@ -351,6 +355,8 @@ export interface CustomActivityCreate {
   name: string;
   baseType?: PlayType;
   defaultDurationMinutes?: number | null;
+  chimeIntervalSeconds?: number | null;
+  chimeSound?: ChimeSound | null;
 }
 
 export interface CustomActivityResponse {
@@ -359,6 +365,8 @@ export interface CustomActivityResponse {
   name: string;
   baseType: PlayType;
   defaultDurationMinutes: number | null;
+  chimeIntervalSeconds: number | null;
+  chimeSound: ChimeSound | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

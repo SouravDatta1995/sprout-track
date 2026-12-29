@@ -31,6 +31,8 @@ function makeTimer(overrides: Partial<TimerState> = {}): TimerState {
     goalSeconds: 600,
     goalVersion: 1,
     targetEndAt: new Date('2026-12-26T10:10:00.000Z'),
+    chimeIntervalSeconds: null,
+    chimeSound: null,
     ...overrides,
   };
 }
@@ -100,6 +102,22 @@ describe('ActiveTimer lifecycle helpers', () => {
     expect(backdated.goalVersion).toBe(2);
     expect(backdated.sessionStartTime).toEqual(new Date('2026-12-26T09:50:00.000Z'));
     expect(backdated.targetEndAt).toEqual(new Date('2026-12-26T10:05:00.000Z'));
+  });
+
+  it('updates chimeIntervalSeconds and chimeSound without changing goalVersion or targetEndAt', () => {
+    const targetEndAt = new Date('2026-12-26T10:10:00.000Z');
+    const t = makeTimer({ goalVersion: 3, goalSeconds: 600, targetEndAt });
+    const now = new Date('2026-12-26T10:05:00.000Z');
+
+    const chimeEdited = applyEdit(
+      t,
+      { chimeIntervalSeconds: 60, chimeSound: 'bell' },
+      now
+    );
+    expect(chimeEdited.chimeIntervalSeconds).toBe(60);
+    expect(chimeEdited.chimeSound).toBe('bell');
+    expect(chimeEdited.goalVersion).toBe(3);
+    expect(chimeEdited.targetEndAt).toEqual(targetEndAt);
   });
 
   it('resumes a paused timer with a recomputed targetEndAt', () => {

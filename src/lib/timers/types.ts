@@ -1,6 +1,7 @@
 import type { PlayType } from '@prisma/client';
-import type { ActiveTimerKindValue } from '@/app/api/types';
+import type { ActiveTimerKindValue, ChimeSound } from '@/app/api/types';
 
+export type { ChimeSound };
 export type PumpSide = 'LEFT' | 'RIGHT' | 'BOTH';
 
 export interface TimerTimingFields {
@@ -23,6 +24,8 @@ export interface TimerState extends TimerTimingFields {
   sessionStartTime: Date;
   goalVersion: number;
   targetEndAt: Date | null;
+  chimeIntervalSeconds: number | null;
+  chimeSound: ChimeSound | null;
 }
 
 export interface StartActiveTimerInput {
@@ -35,6 +38,8 @@ export interface StartActiveTimerInput {
   notes?: string | null;
   sessionStartTime?: string | null;
   goalSeconds?: number | null;
+  chimeIntervalSeconds?: number | null;
+  chimeSound?: ChimeSound | null;
 }
 
 export interface TimerEditPatch {
@@ -47,4 +52,6 @@ export interface TimerEditPatch {
   leftDuration?: number;
   rightDuration?: number;
   goalSeconds?: number | null;
+  chimeIntervalSeconds?: number | null;
+  chimeSound?: ChimeSound | null;
 }

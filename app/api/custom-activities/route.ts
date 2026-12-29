@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { PlayType } from '@prisma/client';
 import prisma from '../db';
-import type { ApiResponse, CustomActivityCreate, CustomActivityResponse } from '../types';
+import type { ApiResponse, ChimeSound, CustomActivityCreate, CustomActivityResponse } from '../types';
 import { withAuthContext, type AuthResult } from '../utils/auth';
 import { formatForResponse } from '../utils/timezone';
 import { checkWritePermission } from '../utils/writeProtection';
 import {
   isValidPlayType,
+  normalizeChimeIntervalSeconds,
+  normalizeChimeSound,
   normalizeCountdownMinutes,
   normalizeCustomActivityName,
 } from '@/src/lib/activities/custom';
@@ -17,6 +19,8 @@ function formatCustomActivity(record: {
   name: string;
   baseType: PlayType;
   defaultDurationMinutes: number | null;
+  chimeIntervalSeconds?: number | null;
+  chimeSound?: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -27,6 +31,8 @@ function formatCustomActivity(record: {
     name: record.name,
     baseType: record.baseType,
     defaultDurationMinutes: record.defaultDurationMinutes ?? null,
+    chimeIntervalSeconds: record.chimeIntervalSeconds ?? null,
+    chimeSound: (record.chimeSound as ChimeSound | null | undefined) ?? null,
     createdAt: formatForResponse(record.createdAt) || '',
     updatedAt: formatForResponse(record.updatedAt) || '',
     deletedAt: formatForResponse(record.deletedAt),
@@ -117,6 +123,26 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       );
     }
 
+    const hasChimeInterval = body !== null && 'chimeIntervalSeconds' in body;
+    const chimeInterval = hasChimeInterval
+      ? normalizeChimeIntervalSeconds(body?.chimeIntervalSeconds)
+      : null;
+    if (chimeInterval === undefined) {
+      return NextResponse.json<ApiResponse<null>>(
+        { success: false, error: 'chimeIntervalSeconds must be between 10 and 3600.' },
+        { status: 400 },
+      );
+    }
+
+    const hasChimeSound = body !== null && 'chimeSound' in body;
+    const chimeSound = hasChimeSound ? normalizeChimeSound(body?.chimeSound) : null;
+    if (chimeSound === undefined) {
+      return NextResponse.json<ApiResponse<null>>(
+        { success: false, error: 'Invalid chimeSound.' },
+        { status: 400 },
+      );
+    }
+
     const familyRows = await prisma.customActivity.findMany({
       where: { familyId },
       select: {
@@ -124,6 +150,8 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
         name: true,
         baseType: true,
         defaultDurationMinutes: true,
+        chimeIntervalSeconds: true,
+        chimeSound: true,
         deletedAt: true,
       },
     });
@@ -139,6 +167,10 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
           defaultDurationMinutes: hasDuration
             ? duration
             : existing.defaultDurationMinutes,
+          chimeIntervalSeconds: hasChimeInterval
+            ? chimeInterval
+            : existing.chimeIntervalSeconds ?? null,
+          chimeSound: hasChimeSound ? chimeSound : existing.chimeSound ?? null,
           deletedAt: null,
         },
       });
@@ -154,6 +186,8 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
         name,
         baseType,
         defaultDurationMinutes: duration,
+        chimeIntervalSeconds: chimeInterval,
+        chimeSound,
       },
     });
 
@@ -212,6 +246,8 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
       name?: string;
       baseType?: PlayType;
       defaultDurationMinutes?: number | null;
+      chimeIntervalSeconds?: number | null;
+      chimeSound?: string | null;
     } = {};
 
     if (body?.name !== undefined) {
@@ -244,6 +280,28 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
         );
       }
       data.defaultDurationMinutes = duration;
+    }
+
+    if (body && 'chimeIntervalSeconds' in body) {
+      const chimeInterval = normalizeChimeIntervalSeconds(body.chimeIntervalSeconds);
+      if (chimeInterval === undefined) {
+        return NextResponse.json<ApiResponse<null>>(
+          { success: false, error: 'chimeIntervalSeconds must be between 10 and 3600.' },
+          { status: 400 },
+        );
+      }
+      data.chimeIntervalSeconds = chimeInterval;
+    }
+
+    if (body && 'chimeSound' in body) {
+      const chimeSound = normalizeChimeSound(body.chimeSound);
+      if (chimeSound === undefined) {
+        return NextResponse.json<ApiResponse<null>>(
+          { success: false, error: 'Invalid chimeSound.' },
+          { status: 400 },
+        );
+      }
+      data.chimeSound = chimeSound;
     }
 
     const updated = await prisma.customActivity.update({

@@ -1948,11 +1948,13 @@ model ActiveTimer {
   duration         Int             @default(0) // Accumulated elapsed seconds before currentStartTime
   currentStartTime DateTime?       // Null when paused
   sessionStartTime DateTime        @default(now()) // Editable for backdating/late starts
-  goalSeconds      Int?            // Optional countdown / goal target in seconds
-  goalVersion      Int             @default(1) // Incremented when target shifts so alerts re-arm
-  targetEndAt      DateTime?       // Precomputed fire time when running
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  goalSeconds          Int?            // Optional countdown / goal target in seconds
+  goalVersion          Int             @default(1) // Incremented when target shifts so alerts re-arm
+  targetEndAt          DateTime?       // Precomputed fire time when running
+  chimeIntervalSeconds Int?            // Optional repeating Web Audio chime interval (10..3600s)
+  chimeSound           String?         // 'chime' | 'bell' | 'softBeep' | 'doubleChime' | 'none'
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   baby        Baby       @relation(fields: [babyId], references: [id], onDelete: Cascade)
   babyId      String
@@ -1973,6 +1975,8 @@ model CustomActivity {
   name                   String
   baseType               PlayType  @default(CUSTOM)
   defaultDurationMinutes Int?      // Optional retained countdown goal in minutes
+  chimeIntervalSeconds   Int?      // Optional synced chime interval (10..3600s)
+  chimeSound             String?   // 'chime' | 'bell' | 'softBeep' | 'doubleChime' | 'none'
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
   deletedAt              DateTime?

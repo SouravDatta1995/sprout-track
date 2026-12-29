@@ -55,6 +55,8 @@ vi.mock('@/src/lib/notifications/activityHook', () => ({
 }));
 
 import {
+  normalizeChimeIntervalSeconds,
+  normalizeChimeSound,
   normalizeCountdownMinutes,
   normalizeCustomActivityName,
   formatPlayActivityTitle,
@@ -78,6 +80,23 @@ describe('custom activity helpers', () => {
     expect(normalizeCountdownMinutes(1441)).toBeUndefined();
     expect(formatPlayActivityTitle('CUSTOM', 'Baby Massage', (k) => k)).toBe('Baby Massage');
     expect(formatPlayActivityTitle('CUSTOM', '', (k) => k)).toBe('Custom');
+  });
+
+  it('normalizes chimeIntervalSeconds and chimeSound strictly', () => {
+    expect(normalizeChimeIntervalSeconds(null)).toBeNull();
+    expect(normalizeChimeIntervalSeconds('')).toBeNull();
+    expect(normalizeChimeIntervalSeconds(undefined)).toBeNull();
+    expect(normalizeChimeIntervalSeconds(60)).toBe(60);
+    expect(normalizeChimeIntervalSeconds('120')).toBe(120);
+    expect(normalizeChimeIntervalSeconds(5)).toBeUndefined();
+    expect(normalizeChimeIntervalSeconds(4000)).toBeUndefined();
+    expect(normalizeChimeIntervalSeconds('abc')).toBeUndefined();
+
+    expect(normalizeChimeSound(null)).toBeNull();
+    expect(normalizeChimeSound('')).toBeNull();
+    expect(normalizeChimeSound('doubleChime')).toBe('doubleChime');
+    expect(normalizeChimeSound('none')).toBe('none');
+    expect(normalizeChimeSound('bad')).toBeUndefined();
   });
 });
 
@@ -322,5 +341,84 @@ describe('/api/custom-activities CRUD and countdown retention', () => {
       where: { id: 'ca-1' },
       data: { defaultDurationMinutes: 20 },
     });
+  });
+
+  it('preserves existing chime settings on POST upsert when omitted and updates them on PUT', async () => {
+    mocks.prisma.customActivity.findMany.mockResolvedValueOnce([
+      {
+        id: 'ca-burp',
+        name: 'Burping',
+        baseType: 'CUSTOM',
+        defaultDurationMinutes: 10,
+        chimeIntervalSeconds: 60,
+        chimeSound: 'bell',
+        deletedAt: null,
+      },
+    ]);
+    mocks.prisma.customActivity.update.mockResolvedValueOnce({
+      id: 'ca-burp',
+      familyId: 'fam-1',
+      name: 'Burping',
+      baseType: 'CUSTOM',
+      defaultDurationMinutes: 10,
+      chimeIntervalSeconds: 60,
+      chimeSound: 'bell',
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    });
+
+    const upsertRes = await POST(
+      new NextRequest('http://localhost/api/custom-activities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Burping', defaultDurationMinutes: 10 }),
+      }),
+    );
+    expect(upsertRes.status).toBe(200);
+    expect(mocks.prisma.customActivity.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'ca-burp' },
+        data: expect.objectContaining({
+          chimeIntervalSeconds: 60,
+          chimeSound: 'bell',
+        }),
+      }),
+    );
+
+    mocks.prisma.customActivity.findFirst.mockResolvedValueOnce({
+      id: 'ca-burp',
+      familyId: 'fam-1',
+      name: 'Burping',
+      baseType: 'CUSTOM',
+      defaultDurationMinutes: 10,
+      chimeIntervalSeconds: 60,
+      chimeSound: 'bell',
+      deletedAt: null,
+    });
+    mocks.prisma.customActivity.update.mockResolvedValueOnce({
+      id: 'ca-burp',
+      familyId: 'fam-1',
+      name: 'Burping',
+      baseType: 'CUSTOM',
+      defaultDurationMinutes: 10,
+      chimeIntervalSeconds: 120,
+      chimeSound: 'softBeep',
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    });
+
+    const putRes = await PUT(
+      new NextRequest('http://localhost/api/custom-activities?id=ca-burp', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chimeIntervalSeconds: 120, chimeSound: 'softBeep' }),
+      }),
+    );
+    expect(putRes.status).toBe(200);
+    const json = await putRes.json();
+    expect(json.data.chimeIntervalSeconds).toBe(120);
+    expect(json.data.chimeSound).toBe('softBeep');
   });
 });
